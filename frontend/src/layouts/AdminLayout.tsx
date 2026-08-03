@@ -1,6 +1,6 @@
 import { Outlet, Link } from 'react-router-dom';
-
-export default function AdminLayout() {
+import AuthLayout from "../layouts/AuthLayout2";
+export default function AdminLayout2() {
   return (
     <>
       <header>

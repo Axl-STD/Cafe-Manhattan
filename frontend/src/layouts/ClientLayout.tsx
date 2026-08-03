@@ -1,30 +1,22 @@
-import { Outlet, Link } from 'react-router-dom';
+import { Outlet } from "react-router-dom";
 
-// Esqueleto semántico según el diagrama de arquitectura del cliente.
-// Sin estilos
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
+
 export default function ClientLayout() {
   return (
-    <>
-      <header>
-        <nav>
-          <Link to="/menu">Menú</Link>
-          <Link to="/recompensas">Recompensas</Link>
-          <Link to="/historia">Historia</Link>
-          <Link to="/sobre-el-cafe">Sobre nuestro café</Link>
-          <Link to="/login">Iniciar sesión</Link>
-        </nav>
-      </header>
-      <main>
+    <div className="min-h-screen bg-[#F5F5DC] flex flex-col">
+
+      <Navbar />
+
+      <main className="flex-1">
+
         <Outlet />
+
       </main>
-      <footer>
-        <nav>
-          <span>Enlaces</span>
-          <span>Formas de pago</span>
-          <span>Contáctenos</span>
-          <span>Ubicación</span>
-        </nav>
-      </footer>
-    </>
+
+      <Footer />
+
+    </div>
   );
 }
