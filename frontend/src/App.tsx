@@ -40,9 +40,9 @@ export default function App() {
         <Route path="/sobre-el-cafe" element={<SobreElCafe />} />
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
+        <Route path="/carrito" element={<Carrito />} />
 
         <Route element={<ClienteRoute />}>
-          <Route path="/carrito" element={<Carrito />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/perfil" element={<Perfil />} />
           <Route path="/mis-pedidos" element={<MisPedidos />} />

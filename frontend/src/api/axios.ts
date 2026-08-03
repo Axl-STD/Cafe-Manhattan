@@ -9,4 +9,18 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Interceptor global para limpiar la sesión si el token expira o es inválido
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      // Token inválido o expirado -> forzar cierre de sesión
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+      window.location.href = '/admin/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;
