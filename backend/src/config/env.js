@@ -8,4 +8,9 @@ module.exports = {
   adminEmail: process.env.ADMIN_DEFAULT_EMAIL,
   adminPassword: process.env.ADMIN_DEFAULT_PASSWORD,
   frontendOrigin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+    apiKey: process.env.CLOUDINARY_API_KEY,
+    apiSecret: process.env.CLOUDINARY_API_SECRET,
+  },
 };

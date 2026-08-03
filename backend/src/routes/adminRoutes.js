@@ -1,15 +1,19 @@
 const router = require('express').Router();
 const { requireAuth, requireRole } = require('../middleware/auth');
+const upload = require('../middleware/upload');
 const productoCtrl = require('../controllers/productoController');
 const categoriaCtrl = require('../controllers/categoriaController');
 const pedidoCtrl = require('../controllers/pedidoController');
 const recompensaCtrl = require('../controllers/recompensaController');
 const promocionCtrl = require('../controllers/promocionController');
 const adminCtrl = require('../controllers/adminController');
+const uploadCtrl = require('../controllers/uploadController');
 
 router.use(requireAuth, requireRole('admin'));
 
 router.get('/dashboard', adminCtrl.dashboard);
+
+router.post('/upload', upload.single('imagen'), uploadCtrl.subirImagen);
 
 router.get('/productos', productoCtrl.listarAdmin);
 router.post('/productos', productoCtrl.crear);
