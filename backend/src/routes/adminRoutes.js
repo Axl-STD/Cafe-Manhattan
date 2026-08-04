@@ -29,9 +29,11 @@ router.get('/pedidos/:id', pedidoCtrl.detalleAdmin);
 router.put('/pedidos/:id/estado', pedidoCtrl.cambiarEstado);
 
 router.post('/recompensas', recompensaCtrl.crear);
+router.get('/recompensas', recompensaCtrl.listarAdmin);
 router.put('/recompensas/:id', recompensaCtrl.actualizar);
 router.delete('/recompensas/:id', recompensaCtrl.eliminar);
 
+router.get('/promociones', promocionCtrl.listarAdmin);
 router.post('/promociones', promocionCtrl.crear);
 router.put('/promociones/:id', promocionCtrl.actualizar);
 
