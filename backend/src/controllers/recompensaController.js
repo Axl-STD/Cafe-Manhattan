@@ -1,46 +1,49 @@
-const router = require('express').Router();
-const { requireAuth, requireRole } = require('../middleware/auth');
-const upload = require('../middleware/upload');
-const productoCtrl = require('../controllers/productoController');
-const categoriaCtrl = require('../controllers/categoriaController');
-const pedidoCtrl = require('../controllers/pedidoController');
-const recompensaCtrl = require('../controllers/recompensaController');
-const promocionCtrl = require('../controllers/promocionController');
-const adminCtrl = require('../controllers/adminController');
-const uploadCtrl = require('../controllers/uploadController');
+const db = require('../config/db');
 
-router.use(requireAuth, requireRole('admin'));
+async function listarPublico(req, res, next) {
+  try {
+    const { rows } = await db.query('SELECT * FROM recompensas WHERE activo = true ORDER BY puntos_requeridos');
+    res.json(rows);
+  } catch (err) { next(err); }
+}
 
-router.get('/dashboard', adminCtrl.dashboard);
+async function listarAdmin(req, res, next) {
+  try {
+    const { rows } = await db.query('SELECT * FROM recompensas ORDER BY id DESC');
+    res.json(rows);
+  } catch (err) { next(err); }
+}
 
-router.post('/upload', upload.single('imagen'), uploadCtrl.subirImagen);
+async function crear(req, res, next) {
+  try {
+    const { nombre, descripcion, puntos_requeridos } = req.body;
+    const { rows } = await db.query(
+      'INSERT INTO recompensas (nombre, descripcion, puntos_requeridos) VALUES ($1,$2,$3) RETURNING *',
+      [nombre, descripcion, puntos_requeridos]
+    );
+    res.status(201).json(rows[0]);
+  } catch (err) { next(err); }
+}
 
-router.get('/productos', productoCtrl.listarAdmin);
-router.post('/productos', productoCtrl.crear);
-router.put('/productos/:id', productoCtrl.actualizar);
-router.delete('/productos/:id', productoCtrl.eliminar);
+async function actualizar(req, res, next) {
+  try {
+    const { nombre, descripcion, puntos_requeridos, activo } = req.body;
+    const { rows } = await db.query(
+      `UPDATE recompensas SET nombre = COALESCE($1,nombre), descripcion = COALESCE($2,descripcion),
+       puntos_requeridos = COALESCE($3,puntos_requeridos), activo = COALESCE($4,activo)
+       WHERE id = $5 RETURNING *`,
+      [nombre, descripcion, puntos_requeridos, activo, req.params.id]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Recompensa no encontrada' });
+    res.json(rows[0]);
+  } catch (err) { next(err); }
+}
 
-router.get('/categorias', categoriaCtrl.listarAdmin);
-router.post('/categorias', categoriaCtrl.crear);
-router.put('/categorias/:id', categoriaCtrl.actualizar);
+async function eliminar(req, res, next) {
+  try {
+    await db.query('DELETE FROM recompensas WHERE id = $1', [req.params.id]);
+    res.json({ mensaje: 'Recompensa eliminada' });
+  } catch (err) { next(err); }
+}
 
-router.get('/pedidos', pedidoCtrl.listarTodos);
-router.get('/pedidos/:id', pedidoCtrl.detalleAdmin);
-router.put('/pedidos/:id/estado', pedidoCtrl.cambiarEstado);
-
-router.post('/recompensas', recompensaCtrl.crear);
-router.get('/recompensas', recompensaCtrl.listarAdmin);
-router.put('/recompensas/:id', recompensaCtrl.actualizar);
-router.delete('/recompensas/:id', recompensaCtrl.eliminar);
-
-router.get('/promociones', promocionCtrl.listarAdmin);
-router.post('/promociones', promocionCtrl.crear);
-router.put('/promociones/:id', promocionCtrl.actualizar);
-
-router.get('/usuarios', adminCtrl.listarUsuarios);
-router.get('/usuarios/:id', adminCtrl.detalleUsuario);
-router.put('/usuarios/:id/estado', adminCtrl.cambiarEstadoUsuario);
-
-router.get('/bitacora', adminCtrl.bitacora);
-
-module.exports = router;
+module.exports = { listarPublico, listarAdmin, crear, actualizar, eliminar };
