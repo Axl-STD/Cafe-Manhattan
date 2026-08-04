@@ -41,6 +41,9 @@ router.get('/usuarios', adminCtrl.listarUsuarios);
 router.get('/usuarios/:id', adminCtrl.detalleUsuario);
 router.put('/usuarios/:id/estado', adminCtrl.cambiarEstadoUsuario);
 
+router.get('/promociones', promocionCtrl.listarAdmin);
+router.get('/recompensas', recompensaCtrl.listarAdmin);
+
 router.get('/bitacora', adminCtrl.bitacora);
 
 module.exports = router;

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import Promociones from "../../components/promociones/Promociones";
 
 export default function Home() {
   return (
@@ -39,6 +40,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+      {/* PROMOCIONES */}
+    <Promociones />
     </div>
   );
 }

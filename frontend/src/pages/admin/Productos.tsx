@@ -43,9 +43,12 @@ export default function Productos() {
       ]);
       setProductos(resProd.data);
       setCategorias(resCat.data);
-    } catch (err) {
-      setError('Error al cargar datos.');
-    } finally {
+    } catch (err: any) {
+    setError(
+        err.response?.data?.error ??
+        "Error inesperado."
+    );
+} finally {
       setCargando(false);
     }
   };
@@ -133,9 +136,12 @@ export default function Productos() {
     try {
       await api.delete(`/admin/productos/${id}`);
       cargarDatos();
-    } catch (err) {
-      setError('Error al desactivar el producto.');
-    }
+    } catch (err: any) {
+    setError(
+        err.response?.data?.error ??
+        "Error inesperado."
+    );
+}
   };
 
   return (

@@ -26,7 +26,7 @@ export default function Categorias() {
       setCargando(true);
       const respuesta = await api.get('/admin/categorias');
       setCategorias(respuesta.data);
-    } catch (err) {
+    } catch (err: any) {
       setError('Error al cargar la lista de categorías.');
     } finally {
       setCargando(false);
@@ -155,7 +155,15 @@ export default function Categorias() {
                   type="text" required autoFocus
                   className="w-full p-2 border border-gray-200 rounded-lg focus:ring-coffee-500 focus:border-coffee-500 outline-none"
                   value={categoriaActual.nombre}
-                  onChange={e => setCategoriaActual({...categoriaActual, nombre: e.target.value})}
+                  onChange={(e)=>
+{
+    setCategoriaActual({
+        ...categoriaActual,
+        nombre:e.target.value
+    });
+
+    setError("");
+}}
                 />
               </div>
 

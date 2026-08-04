@@ -40,21 +40,34 @@ export default function PromocionesRecompensas() {
   }, [tabActual]);
 
   const cargarDatos = async () => {
-    try {
-      setCargando(true);
-      if (tabActual === 'promociones') {
-        const res = await api.get('/promociones');
-        setPromociones(res.data);
-      } else {
-        const res = await api.get('/recompensas');
-        setRecompensas(res.data);
-      }
-    } catch (err) {
-      setError('Error al cargar la información.');
-    } finally {
-      setCargando(false);
+  try {
+    setCargando(true);
+
+    if (tabActual === "promociones") {
+
+      const res = await api.get("/admin/promociones");
+
+
+      setPromociones(res.data);
+
+    } else {
+
+      const res = await api.get("/admin/recompensas");
+
+
+      setRecompensas(res.data);
+
     }
-  };
+
+  } catch (err: any) {
+  setError(
+    err.response?.data?.error ||
+    "No fue posible cargar la información."
+  );
+} finally {
+    setCargando(false);
+  }
+};
 
   const guardarPromocion = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,7 +82,10 @@ export default function PromocionesRecompensas() {
       await cargarDatos();
       setModalPromocion(false);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Error al guardar la promoción');
+      setError(
+  err.response?.data?.error ||
+  "Error al guardar la promoción."
+);
     } finally {
       setGuardando(false);
     }
@@ -88,7 +104,10 @@ export default function PromocionesRecompensas() {
       await cargarDatos();
       setModalRecompensa(false);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Error al guardar la recompensa');
+      setError(
+  err.response?.data?.error ||
+  "Error al guardar la recompensa."
+);
     } finally {
       setGuardando(false);
     }
@@ -100,7 +119,7 @@ export default function PromocionesRecompensas() {
       await api.delete(`/admin/recompensas/${id}`);
       cargarDatos();
     } catch (err) {
-      alert('Error al eliminar recompensa');
+      setError("Error al eliminar la recompensa.");
     }
   };
 

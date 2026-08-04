@@ -1,8 +1,9 @@
+
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Package, Tags, ShoppingCart, Users, LogOut, Menu, Award, Search, Bell, X } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import logoSmall from '../assets/images/logo3.png';
+import logoSmall from "../assets/images/logo3.png";
 import api from '../api/axios';
 
 export default function AdminLayout() {
