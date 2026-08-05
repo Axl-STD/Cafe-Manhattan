@@ -11,15 +11,58 @@ interface Producto {
   imagen: string;
   categoria: string;
 }
+interface Promocion {
+  id: number;
+  nombre: string;
+  descripcion: string;
+  descuento: string;
+  imagen: string;
+}
 
 export default function Menu() {
   const [productos, setProductos] = useState<Producto[]>([]);
+  
+  const [promociones] = useState<Promocion[]>([
+  {
+    id: 1,
+    nombre: 'Latte',
+    descripcion: 'Disfruta un 20% de descuento durante toda la semana.',
+    descuento: '20% OFF',
+    imagen:
+      'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600',
+  },
+  {
+    id: 2,
+    nombre: 'pastelitos',
+    descripcion:
+      'Compra cualquier bebida grande y obtén un cup cake al 50% de descuento.',
+    descuento: '50% OFF',
+    imagen:
+      'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=600',
+  },
+  {
+    id: 3,
+    nombre: 'Happy Hour',
+    descripcion:
+      'De 3:00 PM a 5:00 PM disfruta un 15% de descuento en bebidas.',
+    descuento: '15% OFF',
+    imagen:
+      'https://images.unsplash.com/photo-1511920170033-f8396924c348?w=600',
+  },
+]);
   const [categoriaActiva, setCategoriaActiva] = useState<string>('Todos');
   const [busqueda, setBusqueda] = useState<string>('');
   const [cargando, setCargando] = useState<boolean>(true);
   const { agregarAlCarrito } = useCart();
 
-  const categorias = ['Todos', 'Bebidas Calientes', 'Bebidas Frías', 'Postres', 'Panes'];
+const categorias = [
+  'Todos',
+  'Bebidas Calientes',
+  'Bebidas Frías',
+  'Postres',
+  'Panes',
+  'Promociones'
+];
 
   /* Simulación de obtención de datos desde el backend local */
   useEffect(() => {
@@ -118,36 +161,113 @@ export default function Menu() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                {productosFiltrados.map(producto => (
-                  <div key={producto.id} className="bg-white/95 backdrop-blur-md rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 group border border-white/50 flex flex-col">
-                    <div className="relative h-64 overflow-hidden">
-                      <img
-                        src={producto.imagen}
-                        alt={producto.nombre}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                      />
-                      <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300"></div>
-                    </div>
-                    <div className="p-6 flex flex-col flex-grow">
-                      <div className="flex justify-between items-start mb-3">
-                        <h3 className="text-xl font-bold text-coffee-950 font-display">{producto.nombre}</h3>
-                        <span className="text-lg font-bold text-coffee-700 bg-coffee-50 px-3 py-1 rounded-full">
-                          Q{producto.precio.toFixed(2)}
-                        </span>
-                      </div>
-                      <p className="text-coffee-700/80 text-sm mb-6 flex-grow">{producto.descripcion}</p>
-                      <button 
-                        onClick={() => agregarAlCarrito({ ...producto, cantidad: 1 })}
-                        className="w-full py-3 px-4 rounded-xl font-medium transition-all duration-300 bg-coffee-900 text-white hover:bg-coffee-800 flex justify-center items-center gap-2 shadow-md hover:shadow-lg active:scale-95"
-                      >
-                        <ShoppingBag size={18} />
-                        Agregar al Carrito
-                      </button>
-                    </div>
-                  </div>
-                ))}
-                
-                {productosFiltrados.length === 0 && (
+                {categoriaActiva === "Promociones" ? (
+
+  promociones.map((promo) => (
+
+    <div
+      key={promo.id}
+      className="bg-white/95 backdrop-blur-md rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 group border border-white/50 flex flex-col"
+    >
+
+      <div className="relative h-64 overflow-hidden">
+
+        <img
+          src={promo.imagen}
+          alt={promo.nombre}
+          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+        />
+
+        <div className="absolute top-4 right-4 bg-coffee-900 text-white px-4 py-2 rounded-full font-bold shadow-lg">
+          {promo.descuento}
+        </div>
+
+      </div>
+
+      <div className="p-6 flex flex-col flex-grow">
+
+        <h3 className="text-xl font-bold text-coffee-950 font-display mb-3">
+          {promo.nombre}
+        </h3>
+
+        <p className="text-coffee-700/80 text-sm flex-grow">
+          {promo.descripcion}
+        </p>
+
+        <button
+          className="w-full mt-6 py-3 rounded-xl bg-coffee-900 hover:bg-coffee-800 text-white transition-all"
+        >
+          Ver Promoción
+        </button>
+
+      </div>
+
+    </div>
+
+  ))
+
+) : (
+
+
+
+  productosFiltrados.map(producto => (
+
+      <div
+        key={producto.id}
+        className="bg-white/95 backdrop-blur-md rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 group border border-white/50 flex flex-col"
+      >
+
+        <div className="relative h-64 overflow-hidden">
+
+          <img
+            src={producto.imagen}
+            alt={producto.nombre}
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+          />
+
+          <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300"></div>
+
+        </div>
+
+        <div className="p-6 flex flex-col flex-grow">
+
+          <div className="flex justify-between items-start mb-3">
+
+            <h3 className="text-xl font-bold text-coffee-950 font-display">
+              {producto.nombre}
+            </h3>
+
+            <span className="text-lg font-bold text-coffee-700 bg-coffee-50 px-3 py-1 rounded-full">
+              Q{producto.precio.toFixed(2)}
+            </span>
+
+          </div>
+
+          <p className="text-coffee-700/80 text-sm mb-6 flex-grow">
+            {producto.descripcion}
+          </p>
+
+          <button
+            onClick={() =>
+              agregarAlCarrito({
+                ...producto,
+                cantidad: 1,
+              })
+            }
+            className="w-full py-3 px-4 rounded-xl font-medium transition-all duration-300 bg-coffee-900 text-white hover:bg-coffee-800 flex justify-center items-center gap-2 shadow-md hover:shadow-lg active:scale-95"
+          >
+            <ShoppingBag size={18} />
+            Agregar al Carrito
+          </button>
+
+        </div>
+
+      </div>
+
+  ))
+
+)}
+                {categoriaActiva !== "Promociones" && productosFiltrados.length === 0 &&  (
                   <div className="col-span-full flex flex-col items-center justify-center py-20 text-white bg-black/20 rounded-3xl backdrop-blur-md shadow-inner border border-white/10 animate-fade-in">
                     <Search size={56} className="mb-4 opacity-70" />
                     <p className="text-2xl font-medium drop-shadow-sm mb-2">No encontramos lo que buscas</p>
