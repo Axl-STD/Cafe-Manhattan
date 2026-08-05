@@ -19,10 +19,32 @@ export default function Registro() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    
+    // Validación de correo
+    if (!email.includes('@') || !email.endsWith('.com')) {
+      setError('El correo debe contener un "@" y terminar en ".com".');
+      return;
+    }
+
+    // Validación de teléfono (solo números y máximo 8)
+    const telefonoSoloNumeros = telefono.replace(/\D/g, '');
+    if (telefonoSoloNumeros.length !== 8) {
+      setError('El teléfono debe tener exactamente 8 números.');
+      return;
+    }
+
+    // Validación de contraseña segura
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      setError('La contraseña debe contener al menos una mayúscula, una minúscula, un número, un carácter especial y mínimo 8 caracteres en total.');
+      return;
+    }
+
     setCargando(true);
 
     try {
-      // Consumimos el endpoint de registro proporcionado por el backend
+      // Consumo del endpoint de registro real para guardar el nuevo cliente
+
       const respuesta = await api.post('/auth/register', { 
         nombre, 
         email, 
@@ -112,10 +134,11 @@ export default function Registro() {
               <input
                 type="tel"
                 id="telefono"
+                maxLength={8}
                 className="peer w-full pl-12 pr-4 pt-5 pb-2 rounded-xl bg-white/80 border border-coffee-200 text-coffee-900 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:border-transparent transition-all shadow-sm placeholder-transparent"
                 placeholder="Teléfono"
                 value={telefono}
-                onChange={(e) => setTelefono(e.target.value)}
+                onChange={(e) => setTelefono(e.target.value.replace(/\D/g, ''))}
               />
               <label 
                 htmlFor="telefono"
@@ -170,7 +193,7 @@ export default function Registro() {
                 Contraseña
               </label>
             </div>
-            <p className="text-xs text-coffee-500 mt-2 ml-2">Mínimo 8 caracteres, con 1 mayúscula y 1 número.</p>
+            <p className="text-xs text-coffee-500 mt-2 ml-2">Mínimo 8 caracteres, con 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial.</p>
           </div>
 
           {/* Dirección con Floating Label */}

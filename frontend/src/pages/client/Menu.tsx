@@ -68,10 +68,10 @@ const categorias = [
   useEffect(() => {
     const obtenerProductos = async () => {
       const datosMock: Producto[] = [
-        { id: 1, nombre: 'Café Moca', descripcion: 'Espresso con chocolate y leche vaporizada.', precio: 35.50, imagen: 'https://images.unsplash.com/photo-1572442388796-11668a67ef90?w=500', categoria: 'Bebidas Calientes' },
+        { id: 1, nombre: 'Café Moca', descripcion: 'Espresso con chocolate y leche vaporizada.', precio: 35.50, imagen: 'https://images.unsplash.com/photo-1511920170033-f8396924c348?w=500', categoria: 'Bebidas Calientes' },
         { id: 2, nombre: 'Cappuccino', descripcion: 'Espresso clásico con espuma de leche.', precio: 30.00, imagen: 'https://images.unsplash.com/photo-1534778101976-62847782c213?w=500', categoria: 'Bebidas Calientes' },
-        { id: 3, nombre: 'Iced Latte', descripcion: 'Latte servido con hielo para refrescar.', precio: 38.00, imagen: 'https://images.unsplash.com/photo-1461023058943-0708e526a72e?w=500', categoria: 'Bebidas Frías' },
-        { id: 4, nombre: 'Frappé de Caramelo', descripcion: 'Bebida fría mezclada con caramelo y crema.', precio: 45.00, imagen: 'https://images.unsplash.com/photo-1558911046-63e80df077b9?w=500', categoria: 'Bebidas Frías' },
+        { id: 3, nombre: 'Iced Latte', descripcion: 'Latte servido con hielo para refrescar.', precio: 38.00, imagen: 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500', categoria: 'Bebidas Frías' },
+        { id: 4, nombre: 'Frappé de Caramelo', descripcion: 'Bebida fría mezclada con caramelo y crema.', precio: 45.00, imagen: 'https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=500', categoria: 'Bebidas Frías' },
         { id: 5, nombre: 'Pastel de Chocolate', descripcion: 'Rebanada de pastel de chocolate oscuro.', precio: 40.00, imagen: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=500', categoria: 'Postres' },
         { id: 6, nombre: 'Croissant', descripcion: 'Croissant clásico horneado al día.', precio: 25.00, imagen: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=500', categoria: 'Panes' },
       ];

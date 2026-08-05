@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { ShoppingBag, User, Coffee, Menu as MenuIcon, X, MapPin, Phone, Mail } from 'lucide-react';
+import { ShoppingBag, User, Coffee, Menu as MenuIcon, X, MapPin, Phone, Mail, Bell } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -9,6 +9,7 @@ import logo from '../assets/images/logo2.png';
 export default function ClientLayout() {
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [mostrarNotificaciones, setMostrarNotificaciones] = useState(false);
   const { items } = useCart();
   const { usuario } = useAuth();
   
@@ -21,6 +22,11 @@ export default function ClientLayout() {
     if (isAuthenticated) {
       const fetchPedidos = async () => {
         try {
+          const pedidoStr = localStorage.getItem('pedidoSimulado');
+          if (pedidoStr) {
+             setPedidoActivo(JSON.parse(pedidoStr));
+             return;
+          }
           const res = await api.get('/pedidos');
           const activo = res.data.find((p: any) => ['Pendiente', 'En preparación', 'En camino'].includes(p.estado));
           setPedidoActivo(activo || null);
@@ -78,9 +84,50 @@ export default function ClientLayout() {
             {/* Desktop Actions */}
             <div className="hidden md:flex items-center space-x-4">
               {isAuthenticated ? (
-                <Link to="/perfil" className="p-2 text-coffee-100 hover:text-white transition-colors">
-                  <User size={24} />
-                </Link>
+                <>
+                  {pedidoActivo && (
+                    <div className="relative">
+                      <button onClick={() => setMostrarNotificaciones(!mostrarNotificaciones)} className="p-2 text-coffee-100 hover:text-white transition-colors relative">
+                        <Bell size={24} />
+                        <span className="absolute top-1 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border border-[#36221c] animate-pulse"></span>
+                      </button>
+                      {/* Dropdown Notificaciones */}
+                      {mostrarNotificaciones && (
+                        <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 animate-fade-in z-50">
+                          <div className="px-4 py-2 border-b border-gray-50 flex justify-between items-center">
+                            <span className="font-bold text-coffee-900">Notificaciones</span>
+                            <button onClick={() => setMostrarNotificaciones(false)} className="text-gray-400 hover:text-gray-600"><X size={16} /></button>
+                          </div>
+                          <div className="p-4">
+                            <div className="flex gap-3">
+                              <div className="w-2 h-2 mt-1.5 bg-green-500 rounded-full animate-pulse flex-shrink-0"></div>
+                              <div>
+                                <p className="text-sm font-bold text-coffee-900">Pedido #{pedidoActivo.id} en proceso</p>
+                                <p className="text-xs text-coffee-600 mt-1">Estado: <span className="font-bold text-coffee-800">{pedidoActivo.estado}</span></p>
+                                
+                                {pedidoActivo.items && pedidoActivo.items.length > 0 && (
+                                  <div className="mt-2 text-xs text-coffee-700 bg-coffee-50 p-2 rounded">
+                                    <span className="font-bold">Productos:</span>
+                                    <ul className="list-disc list-inside mt-1">
+                                      {pedidoActivo.items.map((it:any, idx:number) => (
+                                        <li key={idx} className="truncate">{it.cantidad}x {it.nombre}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                                
+                                <Link to="/perfil" onClick={() => setMostrarNotificaciones(false)} className="inline-block mt-2 text-xs font-bold text-coffee-500 hover:text-coffee-700 underline">Ver detalles en Perfil</Link>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <Link to="/perfil" className="p-2 text-coffee-100 hover:text-white transition-colors">
+                    <User size={24} />
+                  </Link>
+                </>
               ) : (
                 <Link to="/login" className="px-4 py-2 text-sm font-medium border border-[#8C6B5D] text-coffee-100 hover:bg-[#8C6B5D] hover:text-white rounded-full transition-colors">
                   Iniciar Sesión
@@ -98,6 +145,12 @@ export default function ClientLayout() {
 
             {/* Mobile menu button */}
             <div className="flex md:hidden items-center space-x-4">
+               {isAuthenticated && pedidoActivo && (
+                 <button onClick={() => setMostrarNotificaciones(!mostrarNotificaciones)} className="p-2 text-coffee-100 relative">
+                    <Bell size={24} />
+                    <span className="absolute top-1 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border border-[#36221c] animate-pulse"></span>
+                 </button>
+               )}
                <Link to="/carrito" className="p-2 text-coffee-100 relative">
                 <ShoppingBag size={24} />
                 {cartItemCount > 0 && (
