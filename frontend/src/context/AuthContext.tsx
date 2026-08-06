@@ -1,43 +1,97 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode } from "react";
 
-interface Usuario { id: number; nombre: string; email: string; rol: 'cliente' | 'admin'; }
+export interface Usuario {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: "cliente" | "admin";
+
+  // Datos que iremos usando más adelante
+  telefono?: string;
+  direccion?: string;
+  puntos?: number;
+  nivel?: string;
+  fecha_registro?: string;
+}
+
 interface AuthState {
   usuario: Usuario | null;
   token: string | null;
+
   login: (token: string, usuario: Usuario) => void;
+
   logout: () => void;
+
+  actualizarUsuario: (datos: Partial<Usuario>) => void;
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
-  const [usuario, setUsuario] = useState<Usuario | null>(
-    JSON.parse(localStorage.getItem('usuario') || 'null')
+  const [token, setToken] = useState<string | null>(
+    localStorage.getItem("token")
   );
 
-  function login(t: string, u: Usuario) {
-    localStorage.setItem('token', t);
-    localStorage.setItem('usuario', JSON.stringify(u));
-    setToken(t);
-    setUsuario(u);
+  const [usuario, setUsuario] = useState<Usuario | null>(() => {
+    const data = localStorage.getItem("usuario");
+    return data ? JSON.parse(data) : null;
+  });
+
+  function login(token: string, usuario: Usuario) {
+    localStorage.setItem("token", token);
+    localStorage.setItem("usuario", JSON.stringify(usuario));
+
+    setToken(token);
+    setUsuario(usuario);
   }
+
   function logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('usuario');
+    localStorage.removeItem("token");
+    localStorage.removeItem("usuario");
+
     setToken(null);
     setUsuario(null);
   }
 
+  function actualizarUsuario(datos: Partial<Usuario>) {
+    if (!usuario) return;
+
+    const actualizado = {
+      ...usuario,
+      ...datos,
+    };
+
+    setUsuario(actualizado);
+
+    localStorage.setItem(
+      "usuario",
+      JSON.stringify(actualizado)
+    );
+  }
+
   return (
-    <AuthContext.Provider value={{ usuario, token, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        usuario,
+        token,
+        login,
+        logout,
+        actualizarUsuario,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
 }
 
 export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth debe usarse dentro de AuthProvider');
-  return ctx;
+  const contexto = useContext(AuthContext);
+
+  if (!contexto) {
+    throw new Error(
+      "useAuth debe usarse dentro de AuthProvider"
+    );
+  }
+
+  return contexto;
 }

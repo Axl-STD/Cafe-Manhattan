@@ -10,6 +10,13 @@ async function listarVigentes(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function listarAdmin(req, res, next) {
+  try {
+    const { rows } = await db.query('SELECT * FROM promociones ORDER BY id DESC');
+    res.json(rows);
+  } catch (err) { next(err); }
+}
+
 async function crear(req, res, next) {
   try {
     const { nombre, descripcion, descuento_porcentaje, fecha_inicio, fecha_fin } = req.body;
@@ -36,4 +43,4 @@ async function actualizar(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { listarVigentes, crear, actualizar };
+module.exports = { listarVigentes, listarAdmin, crear, actualizar };

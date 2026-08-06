@@ -7,6 +7,13 @@ async function listarPublico(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function listarAdmin(req, res, next) {
+  try {
+    const { rows } = await db.query('SELECT * FROM recompensas ORDER BY id DESC');
+    res.json(rows);
+  } catch (err) { next(err); }
+}
+
 async function crear(req, res, next) {
   try {
     const { nombre, descripcion, puntos_requeridos } = req.body;
@@ -39,4 +46,4 @@ async function eliminar(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { listarPublico, crear, actualizar, eliminar };
+module.exports = { listarPublico, listarAdmin, crear, actualizar, eliminar };

@@ -36,19 +36,37 @@ export default function Usuarios() {
   };
 
   const cambiarEstado = async (id: number, estadoActual: boolean) => {
-    const accion = estadoActual ? 'desactivar' : 'activar';
-    if (!window.confirm(`¿Seguro que deseas ${accion} este cliente?`)) return;
-    
-    try {
-      setActualizando(id);
-      await api.put(`/admin/usuarios/${id}/estado`, { activo: !estadoActual });
-      setUsuarios(usuarios.map(u => u.id === id ? { ...u, activo: !estadoActual } : u));
-    } catch (err) {
-      alert(`Error al ${accion} el cliente.`);
-    } finally {
-      setActualizando(null);
-    }
-  };
+  const accion = estadoActual ? "desactivar" : "activar";
+
+  if (!window.confirm(`¿Seguro que deseas ${accion} este cliente?`)) {
+    return;
+  }
+
+  try {
+    setActualizando(id);
+    setError("");
+
+    await api.put(`/admin/usuarios/${id}/estado`, {
+      activo: !estadoActual,
+    });
+
+    setUsuarios((prev) =>
+      prev.map((usuario) =>
+        usuario.id === id
+          ? { ...usuario, activo: !estadoActual }
+          : usuario
+      )
+    );
+
+  } catch (err: any) {
+    setError(
+      err.response?.data?.error ||
+      `No fue posible ${accion} el cliente.`
+    );
+  } finally {
+    setActualizando(null);
+  }
+};
 
   return (
     <div className="space-y-6 animate-fade-in text-white">

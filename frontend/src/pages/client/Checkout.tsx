@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, Banknote, CheckCircle, Loader2, Star, MapPin, Plus } from 'lucide-react';
+import { CreditCard, Banknote, CheckCircle, Loader2, Star, MapPin, Plus, Gift, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import api from '../../api/axios';
 
@@ -8,11 +8,12 @@ export default function Checkout() {
   const [metodoPago, setMetodoPago] = useState<'tarjeta' | 'efectivo'>('tarjeta');
   const [canjearPuntos, setCanjearPuntos] = useState(false);
   const [procesando, setProcesando] = useState(false);
+  const [pagoEstado, setPagoEstado] = useState<'idle' | 'banco' | 'autorizando' | 'exito'>('idle');
   const [exitoInfo, setExitoInfo] = useState<{ id: number, estado: string } | null>(null);
   const { total, items, limpiarCarrito } = useCart();
   const navigate = useNavigate();
 
-  // Estados cargados del backend
+  // Estados cargados simulados para la demostración
   const [puntosDisponibles, setPuntosDisponibles] = useState(0);
   const [direcciones, setDirecciones] = useState<any[]>([]);
   const [direccionSeleccionada, setDireccionSeleccionada] = useState<number | null>(null);
@@ -20,26 +21,22 @@ export default function Checkout() {
   const [mostrandoNuevaDireccion, setMostrandoNuevaDireccion] = useState(false);
   const [cargandoDatos, setCargandoDatos] = useState(true);
 
+  // Estado para el modal de puntos
+  const [mostrarModalPuntos, setMostrarModalPuntos] = useState(false);
+  const [declinoPuntos, setDeclinoPuntos] = useState(false);
+
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const res = await api.get('/cliente/perfil');
-        setPuntosDisponibles(res.data.puntos || 0);
-        setDirecciones(res.data.direcciones || []);
-        if (res.data.direcciones?.length > 0) {
-          setDireccionSeleccionada(res.data.direcciones.find((d: any) => d.es_principal)?.id || res.data.direcciones[0].id);
-        }
-      } catch (err) {
-        console.error("Error al cargar datos de checkout", err);
-      } finally {
-        setCargandoDatos(false);
-      }
-    };
-    fetchData();
+    // Simulación de carga de datos para evitar errores de BD vacía
+    setTimeout(() => {
+      setPuntosDisponibles(150); // Simulamos que el usuario tiene puntos para mostrar el modal
+      setDirecciones([{ id: 1, direccion: 'Ciudad, Zona 1, 5ta Avenida', es_principal: true }]);
+      setDireccionSeleccionada(1);
+      setCargandoDatos(false);
+    }, 800);
   }, []);
 
-  const descuentoPuntos = canjearPuntos ? Math.min(15.00, total) : 0;
-  const totalFinal = Math.max(0, total - descuentoPuntos);
+  // Si canjea puntos, se le agrega un producto gratis (Q0.00)
+  const totalFinal = total; // El total no cambia, se agrega un producto gratis
 
   // Datos de tarjeta
   const [numero, setNumero] = useState('');
@@ -53,26 +50,75 @@ export default function Checkout() {
       alert("Por favor selecciona o agrega una dirección de envío.");
       return;
     }
-    
-    setProcesando(true);
-    try {
-      const payload = {
-        items: items.map(i => ({ producto_id: i.id, cantidad: i.cantidad })),
-        direccion_id: direccionSeleccionada,
-        metodo_pago: metodoPago,
-        puntos_a_canjear: canjearPuntos ? 100 : 0,
-        tarjeta: metodoPago === 'tarjeta' ? { numero, cvv: cvc, vencimiento: expiracion } : undefined
-      };
-      
-      const res = await api.post('/pedidos', payload);
-      setExitoInfo({ id: res.data.id, estado: res.data.estado });
-      limpiarCarrito();
-      setTimeout(() => navigate('/'), 4000);
-    } catch (err: any) {
-      alert(err.response?.data?.error || "Error al procesar el pago");
-    } finally {
-      setProcesando(false);
+
+    // Mostrar modal si tiene puntos, no ha canjeado, no ha declinado y paga con tarjeta (o efectivo)
+    if (puntosDisponibles >= 100 && !canjearPuntos && !declinoPuntos) {
+      setMostrarModalPuntos(true);
+      return;
     }
+    
+    iniciarProcesoDePago();
+  };
+
+  const iniciarProcesoDePago = () => {
+    setProcesando(true);
+    
+    if (metodoPago === 'tarjeta') {
+      // Simulación realista del pago con tarjeta
+      setPagoEstado('banco');
+      setTimeout(() => {
+        setPagoEstado('autorizando');
+        setTimeout(() => {
+          setPagoEstado('exito');
+          finalizarPedido();
+        }, 1500);
+      }, 1500);
+    } else {
+      // Efectivo es directo
+      finalizarPedido();
+    }
+  };
+
+  const finalizarPedido = () => {
+    // Simulación de creación de pedido (comentamos el consumo a la BD)
+    /* 
+    const payload = {
+      items: items.map(i => ({ producto_id: i.id, cantidad: i.cantidad })),
+      direccion_id: direccionSeleccionada,
+      metodo_pago: metodoPago,
+      puntos_a_canjear: canjearPuntos ? 100 : 0,
+      tarjeta: metodoPago === 'tarjeta' ? { numero, cvv: cvc, vencimiento: expiracion } : undefined
+    };
+    await api.post('/pedidos', payload); 
+    */
+    
+    setTimeout(() => {
+      const idSimulado = Math.floor(Math.random() * 10000) + 1000;
+      setExitoInfo({ id: idSimulado, estado: 'En preparación' });
+      
+      // Guardar pedido simulado en localStorage para que la campanita lo lea
+      const pedidoSimulado = {
+        id: idSimulado,
+        estado: 'En preparación',
+        items: items.map(i => ({ nombre: i.nombre, cantidad: i.cantidad }))
+      };
+      localStorage.setItem('pedidoSimulado', JSON.stringify(pedidoSimulado));
+      
+      limpiarCarrito();
+      setTimeout(() => navigate('/'), 5000);
+    }, 500);
+  };
+
+  const aceptarCanje = () => {
+    setCanjearPuntos(true);
+    setMostrarModalPuntos(false);
+    iniciarProcesoDePago();
+  };
+
+  const declinarCanje = () => {
+    setDeclinoPuntos(true);
+    setMostrarModalPuntos(false);
+    iniciarProcesoDePago();
   };
 
   if (exitoInfo) {
@@ -81,9 +127,12 @@ export default function Checkout() {
         <div className="bg-white p-12 rounded-[2.5rem] shadow-2xl border border-coffee-100 text-center animate-fade-in max-w-md w-full relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-2 bg-green-500"></div>
           <CheckCircle size={96} className="text-green-500 mx-auto mb-6 drop-shadow-md animate-slow-zoom" />
-          <h2 className="text-3xl font-display font-bold text-coffee-950 mb-2">¡Gracias por tu compra!</h2>
-          <p className="text-coffee-700 mb-2 text-lg">Tu pedido <strong className="text-coffee-900">#{exitoInfo.id}</strong> está <strong className="bg-coffee-100 px-2 py-1 rounded text-coffee-800">{exitoInfo.estado}</strong>.</p>
-          <p className="text-coffee-500 mb-8 text-sm">Podrás darle seguimiento a tu pedido en la página en todo momento.</p>
+          <h2 className="text-3xl font-display font-bold text-coffee-950 mb-2">¡Pago Exitoso!</h2>
+          <p className="text-coffee-700 mb-4 text-lg">Tu pedido <strong className="text-coffee-900">#{exitoInfo.id}</strong> ha sido confirmado.</p>
+          <div className="inline-block bg-coffee-900 px-6 py-2 rounded-full mb-6 border border-coffee-800 shadow-md">
+            <span className="text-[#D4AF37] font-bold tracking-wider uppercase text-sm">Estado: {exitoInfo.estado}</span>
+          </div>
+          <p className="text-coffee-500 mb-8 text-sm">Pronto prepararemos tus bebidas con el mejor café.</p>
           <div className="w-12 h-12 border-4 border-coffee-200 border-t-coffee-600 rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-sm text-coffee-400 font-medium">Redirigiendo a la página principal...</p>
         </div>
@@ -114,7 +163,73 @@ export default function Checkout() {
   };
 
   return (
-    <div className="flex-grow bg-cream py-16 px-4 sm:px-6 lg:px-8">
+    <div className="flex-grow bg-cream py-16 px-4 sm:px-6 lg:px-8 relative">
+      
+      {/* Modal de Puntos */}
+      {mostrarModalPuntos && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/70 backdrop-blur-md animate-fade-in">
+          <div className="bg-white rounded-[2rem] p-8 max-w-2xl w-full shadow-2xl relative animate-slide-up border border-coffee-100">
+            <button onClick={() => setMostrarModalPuntos(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+              <X size={24} />
+            </button>
+            <div className="text-center mb-6">
+              <h3 className="text-3xl font-bold text-coffee-950 mb-2 font-display">Canjear Recompensas</h3>
+              <p className="text-coffee-700">Tienes <span className="font-bold text-coffee-900">{puntosDisponibles} pts</span>. Selecciona un producto para agregarlo gratis a tu pedido.</p>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+              {[
+                { id: 1, nombre: 'Espresso', pts: 100, img: 'https://images.unsplash.com/photo-1510707577719-ae7c14805e3a?w=500' },
+                { id: 2, nombre: 'Americano', pts: 1800, img: 'https://images.unsplash.com/photo-1494314671902-399b18174975?w=500' },
+                { id: 3, nombre: 'Croissant', pts: 2300, img: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500' }
+              ].map(prod => (
+                <div key={prod.id} className="border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                  <div className="h-32 bg-gray-100 relative">
+                    <img src={prod.img} alt={prod.nombre} className="w-full h-full object-cover" />
+                    <div className="absolute top-2 right-2 bg-white/90 px-2 py-1 rounded-full text-xs font-bold text-coffee-900 shadow-sm">{prod.pts} pts</div>
+                  </div>
+                  <div className="p-4 text-center">
+                    <h4 className="font-bold text-coffee-950 mb-3">{prod.nombre}</h4>
+                    <button 
+                      onClick={aceptarCanje}
+                      disabled={puntosDisponibles < prod.pts}
+                      className={`w-full py-2 rounded-lg text-sm font-bold transition-colors ${puntosDisponibles >= prod.pts ? 'bg-coffee-800 text-white hover:bg-coffee-900' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
+                    >
+                      {puntosDisponibles >= prod.pts ? 'Canjear' : 'Bloqueado'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button onClick={declinarCanje} className="w-full text-coffee-500 font-medium py-2 hover:text-coffee-800 transition-colors underline">
+              No gracias, guardar puntos
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Overlay de Carga Realista de Tarjeta */}
+      {procesando && metodoPago === 'tarjeta' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-white/90 backdrop-blur-md animate-fade-in">
+          <div className="text-center">
+            <div className="relative w-24 h-24 mx-auto mb-6">
+              <div className="absolute inset-0 border-4 border-coffee-100 rounded-full"></div>
+              <div className="absolute inset-0 border-4 border-coffee-600 rounded-full border-t-transparent animate-spin"></div>
+              <div className="absolute inset-0 flex items-center justify-center text-coffee-600">
+                <CreditCard size={32} className={pagoEstado === 'exito' ? 'text-green-500' : 'animate-pulse'} />
+              </div>
+            </div>
+            <h2 className="text-2xl font-bold text-coffee-950 mb-2 font-display">
+              {pagoEstado === 'banco' && 'Conectando con tu banco...'}
+              {pagoEstado === 'autorizando' && 'Autorizando transacción...'}
+              {pagoEstado === 'exito' && '¡Pago aprobado!'}
+            </h2>
+            <p className="text-coffee-600 font-medium">Por favor no cierres esta ventana.</p>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-12 animate-fade-in">
           <h1 className="text-4xl font-display font-bold text-coffee-950 mb-4">Finalizar Compra</h1>
@@ -145,15 +260,13 @@ export default function Checkout() {
               ) : (
                 <div className="flex gap-2 animate-fade-in">
                   <input type="text" className="flex-grow bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-coffee-500" placeholder="Ej. 5ta Avenida 12-40 Zona 1..." value={nuevaDireccion} onChange={(e) => setNuevaDireccion(e.target.value)} />
-                  <button type="button" onClick={async () => {
+                  <button type="button" onClick={() => {
                     if(!nuevaDireccion.trim()) return;
-                    try {
-                      const res = await api.post('/cliente/direcciones', { direccion: nuevaDireccion });
-                      setDirecciones([...direcciones, res.data]);
-                      setDireccionSeleccionada(res.data.id);
-                      setMostrandoNuevaDireccion(false);
-                      setNuevaDireccion('');
-                    } catch(err) { alert("Error al agregar dirección"); }
+                    // Simulación visual
+                    setDirecciones([...direcciones, {id: Date.now(), direccion: nuevaDireccion, es_principal: false}]);
+                    setDireccionSeleccionada(Date.now());
+                    setMostrandoNuevaDireccion(false);
+                    setNuevaDireccion('');
                   }} className="bg-coffee-800 text-white px-6 rounded-xl font-bold hover:bg-coffee-900 transition-colors">Guardar</button>
                 </div>
               )}
@@ -187,7 +300,7 @@ export default function Checkout() {
                 <div className="space-y-6 animate-fade-in">
                   <div>
                     <label className="block text-sm font-bold text-coffee-900 mb-2">Número de Tarjeta</label>
-                    <input type="text" required maxLength={19} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:bg-white transition-colors" placeholder="0000 0000 0000 0000" value={numero} onChange={(e) => setNumero(formatCardNumber(e.target.value))} />
+                    <input type="text" required maxLength={19} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:bg-white transition-colors" placeholder="0000 0000 0000 0000" value={numero} onKeyDown={(e) => { if (e.key.length === 1 && !/\d/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault(); }} onChange={(e) => setNumero(formatCardNumber(e.target.value.replace(/\D/g, '')))} />
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-coffee-900 mb-2">Nombre del Titular</label>
@@ -237,17 +350,22 @@ export default function Checkout() {
                 </div>
 
                 <div className="relative z-10">
-                  <div className="text-2xl tracking-widest font-mono mb-4 shadow-sm text-gray-100">
+                  <div className="text-2xl tracking-widest font-mono mb-6 shadow-sm text-gray-100">
                     {numero || '•••• •••• •••• ••••'}
                   </div>
                   <div className="flex justify-between items-end">
                     <div>
                       <div className="text-[10px] opacity-60 mb-1 uppercase tracking-wider">Titular de la tarjeta</div>
-                      <div className="font-medium tracking-wide uppercase truncate w-48 text-sm">{nombre || 'NOMBRE COMPLETO'}</div>
+                      <div className="font-medium tracking-wide uppercase truncate w-40 text-sm">{nombre || 'NOMBRE COMPLETO'}</div>
                     </div>
-                    <div className="text-right">
+                    <div className="text-center px-4">
                       <div className="text-[10px] opacity-60 mb-1 uppercase tracking-wider">Vence</div>
                       <div className="font-medium tracking-wider text-sm">{expiracion || 'MM/YY'}</div>
+                    </div>
+                    <div className="relative w-12 h-8">
+                      {/* Logo Mastercard */}
+                      <div className="absolute right-4 w-8 h-8 bg-[#eb001b] rounded-full opacity-90 mix-blend-screen"></div>
+                      <div className="absolute right-0 w-8 h-8 bg-[#f79e1b] rounded-full opacity-90 mix-blend-screen"></div>
                     </div>
                   </div>
                 </div>
@@ -267,37 +385,22 @@ export default function Checkout() {
                </h3>
                
                <div className="space-y-4 mb-6">
-                 <div className="flex justify-between text-coffee-700">
-                   <span>Subtotal</span>
-                   <span>Q{total.toFixed(2)}</span>
-                 </div>
+                 {items.map((item, idx) => (
+                    <div key={idx} className="flex justify-between text-sm text-coffee-800">
+                      <span className="truncate pr-2">{item.cantidad}x {item.nombre}</span>
+                      <span>Q{(item.precio * item.cantidad).toFixed(2)}</span>
+                    </div>
+                 ))}
                  
-                 {puntosDisponibles >= 100 && (
-                   <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-100">
-                     <label className="flex items-start gap-3 cursor-pointer">
-                       <input 
-                         type="checkbox" 
-                         className="mt-1 w-4 h-4 text-coffee-600 rounded border-gray-300 focus:ring-coffee-500"
-                         checked={canjearPuntos}
-                         onChange={(e) => setCanjearPuntos(e.target.checked)}
-                       />
-                       <div>
-                         <span className="font-bold text-coffee-900 flex items-center gap-1">
-                           <Star size={16} className="text-yellow-500" fill="currentColor"/> Canjear Puntos
-                         </span>
-                         <p className="text-xs text-coffee-600 mt-1">Usar 100 de tus {puntosDisponibles} puntos por Q15.00 de descuento.</p>
-                       </div>
-                     </label>
+                 {/* Si canjeó puntos, mostramos el producto gratis */}
+                 {canjearPuntos && (
+                   <div className="flex justify-between text-sm font-bold text-green-600 bg-green-50 p-2 rounded-lg border border-green-100 mt-2">
+                     <span className="flex items-center gap-1"><Star size={14} /> Producto de Recompensa</span>
+                     <span>Gratis</span>
                    </div>
                  )}
 
-                 {canjearPuntos && (
-                   <div className="flex justify-between text-green-600 font-bold">
-                     <span>Descuento Puntos</span>
-                     <span>-Q{descuentoPuntos.toFixed(2)}</span>
-                   </div>
-                 )}
-                 <div className="flex justify-between text-coffee-700">
+                 <div className="flex justify-between text-coffee-700 pt-4 border-t border-gray-100">
                    <span>Envío</span>
                    <span className="text-green-600 font-medium">Q0.00</span>
                  </div>
