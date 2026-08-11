@@ -6,12 +6,12 @@ export interface Usuario {
   email: string;
   rol: "cliente" | "admin";
 
-  // Datos que iremos usando más adelante
   telefono?: string;
   direccion?: string;
   puntos?: number;
   nivel?: string;
   fecha_registro?: string;
+  direcciones?: any[];
 }
 
 interface AuthState {

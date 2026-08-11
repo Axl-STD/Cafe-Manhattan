@@ -9,11 +9,13 @@ export default function MisPedidos() {
   const [cargando, setCargando] = useState(true);
   
   useEffect(() => {
+    let intervalo: any;
+    
     const fetchPedidos = async () => {
       try {
         const res = await api.get('/pedidos');
         const activos = res.data.filter((p: any) => ['Pendiente', 'En preparación', 'En camino'].includes(p.estado));
-        const entregados = res.data.filter((p: any) => ['Entregado', 'Cancelado'].includes(p.estado));
+        const entregados = res.data.filter((p: any) => !['Pendiente', 'En preparación', 'En camino'].includes(p.estado));
         
         setPedidosActivos(activos);
         setPedidosEntregados(entregados);
@@ -25,6 +27,9 @@ export default function MisPedidos() {
     };
     
     fetchPedidos();
+    intervalo = setInterval(fetchPedidos, 5000); // Polling cada 5 segundos
+    
+    return () => clearInterval(intervalo);
   }, []);
 
   const formatearFecha = (fecha: string) => {

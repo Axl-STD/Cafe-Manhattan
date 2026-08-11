@@ -11,4 +11,8 @@ router.post('/direcciones', [
   body('direccion').trim().isLength({ min: 5, max: 255 }),
 ], checkValidation, ctrl.agregarDireccion);
 
+router.put('/perfil', [
+  body('telefono').optional().isString().isLength({ max: 30 }),
+], checkValidation, ctrl.actualizarPerfil);
+
 module.exports = router;

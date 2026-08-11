@@ -1,17 +1,30 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { CreditCard, Banknote, CheckCircle, Loader2, Star, MapPin, Plus, Gift, X } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import api from '../../api/axios';
 
 export default function Checkout() {
   const [metodoPago, setMetodoPago] = useState<'tarjeta' | 'efectivo'>('tarjeta');
-  const [canjearPuntos, setCanjearPuntos] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [pagoEstado, setPagoEstado] = useState<'idle' | 'banco' | 'autorizando' | 'exito'>('idle');
   const [exitoInfo, setExitoInfo] = useState<{ id: number, estado: string } | null>(null);
   const { total, items, limpiarCarrito } = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Extraer información de recompensas del state
+  const recompensaNombreInicial = location.state?.recompensaNombre || '';
+  const puntosRequeridos = location.state?.puntosRequeridos || 0;
+  const recompensaIdInicial = location.state?.recompensaId || null;
+  const [recompensaId, setRecompensaId] = useState(recompensaIdInicial);
+  const [puntosACanjear, setPuntosACanjear] = useState(puntosRequeridos);
+  const [recompensaActiva, setRecompensaActiva] = useState(recompensaNombreInicial);
+
+  const [mostrarModalPuntos, setMostrarModalPuntos] = useState(false);
+  const [modalMostradoInicialmente, setModalMostradoInicialmente] = useState(false);
+  const [declinoPuntos, setDeclinoPuntos] = useState(false);
+  const [recompensas, setRecompensas] = useState<any[]>([]);
 
   // Estados cargados simulados para la demostración
   const [puntosDisponibles, setPuntosDisponibles] = useState(0);
@@ -21,22 +34,50 @@ export default function Checkout() {
   const [mostrandoNuevaDireccion, setMostrandoNuevaDireccion] = useState(false);
   const [cargandoDatos, setCargandoDatos] = useState(true);
 
-  // Estado para el modal de puntos
-  const [mostrarModalPuntos, setMostrarModalPuntos] = useState(false);
-  const [declinoPuntos, setDeclinoPuntos] = useState(false);
-
   useEffect(() => {
-    // Simulación de carga de datos para evitar errores de BD vacía
-    setTimeout(() => {
-      setPuntosDisponibles(150); // Simulamos que el usuario tiene puntos para mostrar el modal
-      setDirecciones([{ id: 1, direccion: 'Ciudad, Zona 1, 5ta Avenida', es_principal: true }]);
-      setDireccionSeleccionada(1);
-      setCargandoDatos(false);
-    }, 800);
+    api.get('/cliente/perfil')
+      .then(res => {
+        setPuntosDisponibles(res.data.puntos || 0);
+        setDirecciones(res.data.direcciones || []);
+        if (res.data.direcciones && res.data.direcciones.length > 0) {
+          const principal = res.data.direcciones.find((d: any) => d.es_principal);
+          setDireccionSeleccionada(principal ? principal.id : res.data.direcciones[0].id);
+        }
+      })
+      .catch(err => console.error("Error obteniendo perfil:", err))
+      .finally(() => setCargandoDatos(false));
+      
+    api.get('/recompensas')
+      .then(res => {
+          const sorted = res.data.sort((a: any, b: any) => a.puntos_requeridos - b.puntos_requeridos);
+          setRecompensas(sorted);
+      })
+      .catch(err => console.error("Error obteniendo recompensas", err));
   }, []);
 
-  // Si canjea puntos, se le agrega un producto gratis (Q0.00)
-  const totalFinal = total; // El total no cambia, se agrega un producto gratis
+  useEffect(() => {
+    if (!cargandoDatos && recompensas.length > 0 && !modalMostradoInicialmente) {
+      // Si el usuario tiene suficientes puntos y no viene con una recompensa ya seleccionada desde otra pantalla
+      if (puntosDisponibles >= recompensas[0].puntos_requeridos && !puntosACanjear) {
+        setMostrarModalPuntos(true);
+      }
+      setModalMostradoInicialmente(true);
+    }
+  }, [cargandoDatos, recompensas, puntosDisponibles, puntosACanjear, modalMostradoInicialmente]);
+
+  // Calcular el descuento inteligente (Detecta si es % o aplica 10 puntos = Q1)
+  let descuentoPorPuntos = 0;
+  if (recompensaActiva) {
+    const match = recompensaActiva.match(/(\d+)%/);
+    if (match) {
+      descuentoPorPuntos = total * (Number(match[1]) / 100);
+    } else {
+      descuentoPorPuntos = puntosACanjear * 0.10;
+    }
+  }
+
+  const descuentoAplicado = Math.min(descuentoPorPuntos, total);
+  const totalFinal = Math.max(total - descuentoAplicado, 0);
 
   // Datos de tarjeta
   const [numero, setNumero] = useState('');
@@ -48,12 +89,6 @@ export default function Checkout() {
     e.preventDefault();
     if (!direccionSeleccionada) {
       alert("Por favor selecciona o agrega una dirección de envío.");
-      return;
-    }
-
-    // Mostrar modal si tiene puntos, no ha canjeado, no ha declinado y paga con tarjeta (o efectivo)
-    if (puntosDisponibles >= 100 && !canjearPuntos && !declinoPuntos) {
-      setMostrarModalPuntos(true);
       return;
     }
     
@@ -79,48 +114,49 @@ export default function Checkout() {
     }
   };
 
-  const finalizarPedido = () => {
-    // Simulación de creación de pedido (comentamos el consumo a la BD)
-    /* 
-    const payload = {
-      items: items.map(i => ({ producto_id: i.id, cantidad: i.cantidad })),
-      direccion_id: direccionSeleccionada,
-      metodo_pago: metodoPago,
-      puntos_a_canjear: canjearPuntos ? 100 : 0,
-      tarjeta: metodoPago === 'tarjeta' ? { numero, cvv: cvc, vencimiento: expiracion } : undefined
-    };
-    await api.post('/pedidos', payload); 
-    */
-    
-    setTimeout(() => {
-      const idSimulado = Math.floor(Math.random() * 10000) + 1000;
-      setExitoInfo({ id: idSimulado, estado: 'En preparación' });
+  const finalizarPedido = async () => {
+    try {
+      const payload = {
+        items: items.map(i => ({ producto_id: i.id, cantidad: i.cantidad })),
+        direccion_id: direccionSeleccionada,
+        metodo_pago: metodoPago,
+        puntos_a_canjear: puntosACanjear,
+        recompensa_id: recompensaId,
+        tarjeta: metodoPago === 'tarjeta' ? { numero, cvv: cvc, vencimiento: expiracion } : undefined
+      };
+      const res = await api.post('/pedidos', payload);
+      
+      setExitoInfo({ id: res.data.id, estado: res.data.estado || 'En preparación' });
       
       // Guardar pedido simulado en localStorage para que la campanita lo lea
       const pedidoSimulado = {
-        id: idSimulado,
-        estado: 'En preparación',
+        id: res.data.id,
+        estado: res.data.estado || 'En preparación',
         items: items.map(i => ({ nombre: i.nombre, cantidad: i.cantidad }))
       };
       localStorage.setItem('pedidoSimulado', JSON.stringify(pedidoSimulado));
       
       limpiarCarrito();
       setTimeout(() => navigate('/'), 5000);
-    }, 500);
+    } catch (error) {
+      console.error("Error procesando pago:", error);
+      alert("Hubo un error al procesar tu pago. Revisa los datos y puntos.");
+      setPagoEstado('idle');
+      setProcesando(false);
+    }
   };
 
-  const aceptarCanje = () => {
-    setCanjearPuntos(true);
+  const aceptarCanje = (rec: any) => {
+    setRecompensaId(rec.id);
+    setPuntosACanjear(rec.puntos_requeridos);
+    setRecompensaActiva(rec.nombre);
     setMostrarModalPuntos(false);
-    iniciarProcesoDePago();
   };
 
   const declinarCanje = () => {
     setDeclinoPuntos(true);
     setMostrarModalPuntos(false);
-    iniciarProcesoDePago();
   };
-
   if (exitoInfo) {
     return (
       <div className="flex-grow flex items-center justify-center bg-cream min-h-[80vh]">
@@ -165,51 +201,51 @@ export default function Checkout() {
   return (
     <div className="flex-grow bg-cream py-16 px-4 sm:px-6 lg:px-8 relative">
       
-      {/* Modal de Puntos */}
+      {/* Modal de Puntos Interceptado */}
       {mostrarModalPuntos && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/70 backdrop-blur-md animate-fade-in">
-          <div className="bg-white rounded-[2rem] p-8 max-w-2xl w-full shadow-2xl relative animate-slide-up border border-coffee-100">
+          <div className="bg-white rounded-[2rem] p-8 max-w-3xl w-full shadow-2xl relative animate-slide-up border border-coffee-100">
             <button onClick={() => setMostrarModalPuntos(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
               <X size={24} />
             </button>
             <div className="text-center mb-6">
               <h3 className="text-3xl font-bold text-coffee-950 mb-2 font-display">Canjear Recompensas</h3>
-              <p className="text-coffee-700">Tienes <span className="font-bold text-coffee-900">{puntosDisponibles} pts</span>. Selecciona un producto para agregarlo gratis a tu pedido.</p>
+              <p className="text-coffee-700">Tienes <span className="font-bold text-coffee-900">{puntosDisponibles} pts</span>. ¿Deseas usar tus puntos en esta compra?</p>
             </div>
             
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-              {[
-                { id: 1, nombre: 'Espresso', pts: 100, img: 'https://images.unsplash.com/photo-1510707577719-ae7c14805e3a?w=500' },
-                { id: 2, nombre: 'Americano', pts: 1800, img: 'https://images.unsplash.com/photo-1494314671902-399b18174975?w=500' },
-                { id: 3, nombre: 'Croissant', pts: 2300, img: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500' }
-              ].map(prod => (
-                <div key={prod.id} className="border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-8 max-h-[50vh] overflow-y-auto p-2">
+              {recompensas.map(prod => (
+                <div key={prod.id} className="border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col">
                   <div className="h-32 bg-gray-100 relative">
-                    <img src={prod.img} alt={prod.nombre} className="w-full h-full object-cover" />
-                    <div className="absolute top-2 right-2 bg-white/90 px-2 py-1 rounded-full text-xs font-bold text-coffee-900 shadow-sm">{prod.pts} pts</div>
+                    {prod.imagen_url ? (
+                        <img src={prod.imagen_url} alt={prod.nombre} className="w-full h-full object-cover" />
+                    ) : (
+                        <div className="w-full h-full bg-gray-300 flex items-center justify-center text-gray-500 font-medium">Sin imagen</div>
+                    )}
+                    <div className="absolute top-2 right-2 bg-white/90 px-2 py-1 rounded-full text-xs font-bold text-coffee-900 shadow-sm">{prod.puntos_requeridos} pts</div>
                   </div>
-                  <div className="p-4 text-center">
-                    <h4 className="font-bold text-coffee-950 mb-3">{prod.nombre}</h4>
+                  <div className="p-4 text-center flex flex-col flex-grow">
+                    <h4 className="font-bold text-coffee-950 mb-3 text-sm line-clamp-2">{prod.nombre}</h4>
                     <button 
-                      onClick={aceptarCanje}
-                      disabled={puntosDisponibles < prod.pts}
-                      className={`w-full py-2 rounded-lg text-sm font-bold transition-colors ${puntosDisponibles >= prod.pts ? 'bg-coffee-800 text-white hover:bg-coffee-900' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
+                      type="button"
+                      onClick={() => aceptarCanje(prod)}
+                      disabled={puntosDisponibles < prod.puntos_requeridos}
+                      className={`w-full mt-auto py-2 rounded-lg text-sm font-bold transition-colors ${puntosDisponibles >= prod.puntos_requeridos ? 'bg-coffee-800 text-white hover:bg-coffee-900' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
                     >
-                      {puntosDisponibles >= prod.pts ? 'Canjear' : 'Bloqueado'}
+                      {puntosDisponibles >= prod.puntos_requeridos ? 'Canjear' : 'Bloqueado'}
                     </button>
                   </div>
                 </div>
               ))}
             </div>
 
-            <button onClick={declinarCanje} className="w-full text-coffee-500 font-medium py-2 hover:text-coffee-800 transition-colors underline">
-              No gracias, guardar puntos
+            <button type="button" onClick={declinarCanje} className="w-full text-coffee-500 font-medium py-2 hover:text-coffee-800 transition-colors underline">
+              No gracias, pagar el total completo
             </button>
           </div>
         </div>
       )}
 
-      {/* Overlay de Carga Realista de Tarjeta */}
       {procesando && metodoPago === 'tarjeta' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-white/90 backdrop-blur-md animate-fade-in">
           <div className="text-center">
@@ -260,13 +296,18 @@ export default function Checkout() {
               ) : (
                 <div className="flex gap-2 animate-fade-in">
                   <input type="text" className="flex-grow bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-coffee-500" placeholder="Ej. 5ta Avenida 12-40 Zona 1..." value={nuevaDireccion} onChange={(e) => setNuevaDireccion(e.target.value)} />
-                  <button type="button" onClick={() => {
+                  <button type="button" onClick={async () => {
                     if(!nuevaDireccion.trim()) return;
-                    // Simulación visual
-                    setDirecciones([...direcciones, {id: Date.now(), direccion: nuevaDireccion, es_principal: false}]);
-                    setDireccionSeleccionada(Date.now());
-                    setMostrandoNuevaDireccion(false);
-                    setNuevaDireccion('');
+                    try {
+                      const res = await api.post('/cliente/direcciones', { direccion: nuevaDireccion, es_principal: false });
+                      setDirecciones([...direcciones, res.data]);
+                      setDireccionSeleccionada(res.data.id);
+                      setMostrandoNuevaDireccion(false);
+                      setNuevaDireccion('');
+                    } catch(err) {
+                      console.error("Error guardando dirección", err);
+                      alert("Error guardando dirección");
+                    }
                   }} className="bg-coffee-800 text-white px-6 rounded-xl font-bold hover:bg-coffee-900 transition-colors">Guardar</button>
                 </div>
               )}
@@ -387,16 +428,18 @@ export default function Checkout() {
                <div className="space-y-4 mb-6">
                  {items.map((item, idx) => (
                     <div key={idx} className="flex justify-between text-sm text-coffee-800">
-                      <span className="truncate pr-2">{item.cantidad}x {item.nombre}</span>
+                      <span className="truncate pr-2">
+                        <span className="font-bold text-coffee-950">Cantidad: {item.cantidad}</span> - {item.nombre}
+                      </span>
                       <span>Q{(item.precio * item.cantidad).toFixed(2)}</span>
                     </div>
                  ))}
                  
-                 {/* Si canjeó puntos, mostramos el producto gratis */}
-                 {canjearPuntos && (
-                   <div className="flex justify-between text-sm font-bold text-green-600 bg-green-50 p-2 rounded-lg border border-green-100 mt-2">
-                     <span className="flex items-center gap-1"><Star size={14} /> Producto de Recompensa</span>
-                     <span>Gratis</span>
+                 {/* Si canjeó puntos, mostramos el descuento */}
+                 {puntosACanjear > 0 && (
+                   <div className="flex justify-between text-sm text-coffee-800 pt-2 pb-2">
+                     <span>Descuento Recompensa ({recompensaActiva})</span>
+                     <span className="text-red-600 font-medium">-Q{descuentoAplicado.toFixed(2)}</span>
                    </div>
                  )}
 

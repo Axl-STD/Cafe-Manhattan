@@ -1,45 +1,40 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, ShoppingBag } from 'lucide-react';
+import { X, ShoppingBag, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 
 interface PromoModalProps {
-  productoPromo?: any;
+  promociones?: any[];
+  isOpen: boolean;
+  onClose: () => void;
 }
 
-export default function PromotionModal({ productoPromo }: PromoModalProps) {
-  const [open, setOpen] = useState(false);
+export default function PromotionModal({ promociones = [], isOpen, onClose }: PromoModalProps) {
+  const [currentIndex, setCurrentIndex] = useState(0);
   const navigate = useNavigate();
   const { usuario } = useAuth();
   const cartContext = useCart();
   const agregarAlCarrito = cartContext?.agregarAlCarrito;
 
-  // Definición del producto promocional
-  const producto: any = productoPromo || {
+  // Definición del producto promocional actual
+  const producto: any = promociones[currentIndex] || {
     id: 999,
     nombre: "Café Especial Moca Latte",
     precio: 25.00,
-    imagen: "https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=800",
+    imagen_url: "https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=800",
     descripcion: "¡Aprovecha un 20% de descuento solo por hoy!"
   };
 
-  useEffect(() => {
-    // Se ejecuta solo una vez por sesión del navegador
-    const yaMostrado = sessionStorage.getItem('promo_modal_visto');
-    if (!yaMostrado) {
-      setOpen(true);
-    }
-  }, []);
+  const nextPromo = () => setCurrentIndex((prev) => (prev + 1) % promociones.length);
+  const prevPromo = () => setCurrentIndex((prev) => (prev - 1 + promociones.length) % promociones.length);
 
   const handleCerrar = () => {
-    sessionStorage.setItem('promo_modal_visto', 'true');
-    setOpen(false);
+    onClose();
   };
 
   const handleOrdenar = () => {
-    sessionStorage.setItem('promo_modal_visto', 'true');
-    setOpen(false);
+    onClose();
 
     const estaAutenticado = Boolean(usuario || localStorage.getItem('token'));
 
@@ -60,44 +55,90 @@ export default function PromotionModal({ productoPromo }: PromoModalProps) {
     }
   };
 
-  if (!open) return null;
+  if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl relative border border-coffee-100">
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in"
+      onClick={handleCerrar}
+    >
+      <div 
+        className="bg-[#f0f2f5] rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl relative"
+        onClick={(e) => e.stopPropagation()}
+      >
         
         {/* Botón de cerrar */}
         <button 
           onClick={handleCerrar}
-          className="absolute top-3 right-3 z-10 bg-white/80 hover:bg-white text-coffee-900 p-2 rounded-full shadow-md transition-all"
+          className="absolute top-4 right-4 z-10 bg-white/40 hover:bg-white/60 backdrop-blur-md text-gray-800 p-2 rounded-full transition-all"
         >
-          <X size={18} />
+          <X size={16} strokeWidth={2.5} />
         </button>
 
         {/* Imagen Promocional */}
-        <div className="relative h-48 w-full">
-          <img src={producto.imagen} alt={producto.nombre} className="w-full h-full object-cover" />
-          <span className="absolute bottom-3 left-3 bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow">
-            ¡Promoción Especial!
+        <div className="relative h-56 w-full">
+          {producto.imagen_url ? (
+            <img src={producto.imagen_url} alt={producto.nombre} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full bg-gray-300 flex items-center justify-center">
+              <span className="text-gray-500 font-medium text-sm">Sin imagen</span>
+            </div>
+          )}
+          <span className="absolute bottom-4 left-4 bg-yellow-400 text-coffee-950 text-[10px] font-black px-3 py-1.5 rounded-full uppercase tracking-widest flex items-center gap-1 shadow">
+            PROMOCIÓN ESPECIAL
           </span>
+          {promociones.length > 1 && (
+            <>
+              <button 
+                onClick={prevPromo}
+                className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/50 hover:bg-white text-coffee-900 p-1 rounded-full shadow transition-all"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button 
+                onClick={nextPromo}
+                className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/50 hover:bg-white text-coffee-900 p-1 rounded-full shadow transition-all"
+              >
+                <ChevronRight size={20} />
+              </button>
+            </>
+          )}
         </div>
 
         {/* Información y Botón */}
-        <div className="p-6 text-center">
-          <h3 className="text-xl font-bold text-coffee-950 mb-1">{producto.nombre}</h3>
-          <p className="text-xs text-coffee-600 mb-4">{producto.descripcion}</p>
+        <div className="p-8 text-center bg-[#e4e7ec]">
+          <p className="text-[10px] text-gray-500 uppercase tracking-[0.2em] font-bold mb-2">Cafetería Manhattan</p>
+          <div className="min-h-[90px]">
+            <h3 className="text-2xl font-black text-gray-800 mb-2 font-display leading-tight">{producto.nombre}</h3>
+            <p className="text-xs text-gray-500 max-w-sm mx-auto leading-relaxed px-2 line-clamp-2">{producto.descripcion}</p>
+          </div>
           
-          <div className="text-2xl font-black text-coffee-800 mb-6">
-            Q{Number(producto.precio).toFixed(2)}
+          <div className="text-3xl font-black text-gray-700 mb-8 mt-2 flex justify-center items-center gap-3">
+            {producto.precio_original && <span className="text-sm text-gray-400 line-through">Q{producto.precio_original}</span>}
+            Q{Number(producto.precio || 0).toFixed(2)}
           </div>
 
-          <button
-            onClick={handleOrdenar}
-            className="w-full py-3.5 bg-coffee-800 hover:bg-coffee-900 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all"
-          >
-            <ShoppingBag size={18} />
-            <span>Ordenar y Añadir al Carrito</span>
-          </button>
+          <div className="flex items-center justify-between mt-2">
+            <button onClick={onClose} className="text-gray-500 hover:text-gray-800 font-medium text-xs transition-colors px-2">
+              Ver menú completo
+            </button>
+            <button
+              onClick={handleOrdenar}
+              className="py-3 px-5 bg-[#665345] hover:bg-[#4d3e33] text-white text-sm font-medium rounded-xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all"
+            >
+              <ShoppingBag size={16} />
+              <span>Añadir al carrito</span>
+            </button>
+          </div>
+          
+          {/* Indicadores */}
+          {promociones.length > 1 && (
+            <div className="flex justify-center gap-1.5 mt-5">
+              {promociones.map((_, idx) => (
+                <div key={idx} className={`h-1.5 rounded-full transition-all ${idx === currentIndex ? 'w-4 bg-[#665345]' : 'w-1.5 bg-gray-300'}`} />
+              ))}
+            </div>
+          )}
         </div>
 
       </div>

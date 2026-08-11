@@ -35,4 +35,15 @@ async function puntos(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { perfil, agregarDireccion, puntos };
+async function actualizarPerfil(req, res, next) {
+  try {
+    const { telefono } = req.body;
+    const { rows } = await db.query(
+      'UPDATE usuarios SET telefono = COALESCE($1, telefono) WHERE id = $2 RETURNING id, nombre, email, telefono, puntos',
+      [telefono, req.user.id]
+    );
+    res.json(rows[0]);
+  } catch (err) { next(err); }
+}
+
+module.exports = { perfil, agregarDireccion, puntos, actualizarPerfil };
