@@ -23,9 +23,12 @@ async function crear(req, res, next) {
     const detalle = items.map((item) => {
       const p = productos.find((x) => x.id === item.producto_id);
       if (!p || !p.disponible) throw Object.assign(new Error('Producto no disponible'), { status: 400 });
-      const cantidad = Number(item.cantidad) || 1;
-      subtotal += Number(p.precio) * cantidad;
-      return { producto_id: p.id, cantidad, precio_unitario: p.precio };
+      const cantidad    = Number(item.cantidad) || 1;
+      const esCanje     = !!item.es_canje;
+      // Si el ítem es un canje de recompensa usa Q0.01, nunca el precio enviado por el cliente
+      const precioUnitario = esCanje ? 0.01 : Number(p.precio);
+      subtotal += precioUnitario * cantidad;
+      return { producto_id: p.id, cantidad, precio_unitario: precioUnitario, es_canje: esCanje };
     });
 
     // Canje de puntos
@@ -45,7 +48,12 @@ async function crear(req, res, next) {
     }
 
     const total = Math.max(subtotal - descuento, 0);
-    const puntosGanados = calcularPuntosGanados(total);
+
+    // Solo los ítems que NO son canje generan puntos
+    const totalSinCanjes = detalle
+      .filter((d) => !d.es_canje)
+      .reduce((sum, d) => sum + Number(d.precio_unitario) * d.cantidad, 0);
+    const puntosGanados = calcularPuntosGanados(Math.max(totalSinCanjes - descuento, 0));
 
     const { rows: pedidoRows } = await client.query(
       `INSERT INTO pedidos (usuario_id, direccion_id, subtotal, descuento, total, metodo_pago, puntos_canjeados, puntos_ganados)
@@ -56,8 +64,17 @@ async function crear(req, res, next) {
 
     for (const d of detalle) {
       await client.query(
-        'INSERT INTO pedido_detalle (pedido_id, producto_id, cantidad, precio_unitario) VALUES ($1,$2,$3,$4)',
-        [pedido.id, d.producto_id, d.cantidad, d.precio_unitario]
+        'INSERT INTO pedido_detalle (pedido_id, producto_id, cantidad, precio_unitario, es_canje) VALUES ($1,$2,$3,$4,$5)',
+        [pedido.id, d.producto_id, d.cantidad, d.precio_unitario, d.es_canje || false]
+      );
+    }
+
+    // Registrar movimiento EARN en el ledger si ganó puntos
+    if (puntosGanados > 0) {
+      await client.query(
+        `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
+         VALUES ($1, 'EARN', $2, 'ORDER', $3)`,
+        [req.user.id, puntosGanados, pedido.id]
       );
     }
 
