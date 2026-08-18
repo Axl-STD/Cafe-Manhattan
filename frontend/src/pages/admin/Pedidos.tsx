@@ -53,12 +53,17 @@ export default function Pedidos() {
   const [error, setError] = useState('');
 
   const [busqueda, setBusqueda] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>('Todos');
+  const [filtroEstado, setFiltroEstado] =
+    useState<FiltroEstado>('Todos');
 
-  const [modalAbierto, setModalAbierto] = useState(false);
+  const [modalAbierto, setModalAbierto] =
+    useState(false);
+
   const [pedidoDetalle, setPedidoDetalle] =
     useState<PedidoDetalleCompleto | null>(null);
-  const [cargandoDetalle, setCargandoDetalle] = useState(false);
+
+  const [cargandoDetalle, setCargandoDetalle] =
+    useState(false);
 
   const [pedidoActualizando, setPedidoActualizando] =
     useState<number | null>(null);
@@ -89,13 +94,19 @@ export default function Pedidos() {
       setPedidoDetalle(null);
       setModalAbierto(true);
 
-      const { data } = await api.get(`/admin/pedidos/${id}`);
+      const { data } = await api.get(
+        `/admin/pedidos/${id}`
+      );
 
       setPedidoDetalle(data);
     } catch (err) {
       console.error('Error cargando detalle:', err);
+
       setModalAbierto(false);
-      alert('Error al cargar el detalle del pedido.');
+
+      alert(
+        'Error al cargar el detalle del pedido.'
+      );
     } finally {
       setCargandoDetalle(false);
     }
@@ -131,7 +142,8 @@ export default function Pedidos() {
             ? {
                 ...pedido,
                 ...data,
-                estado: data?.estado ?? nuevoEstado,
+                estado:
+                  data?.estado ?? nuevoEstado,
               }
             : pedido
         )
@@ -143,13 +155,17 @@ export default function Pedidos() {
             ? {
                 ...actual,
                 ...data,
-                estado: data?.estado ?? nuevoEstado,
+                estado:
+                  data?.estado ?? nuevoEstado,
               }
             : actual
         );
       }
     } catch (err: any) {
-      console.error('Error cambiando estado:', err);
+      console.error(
+        'Error cambiando estado:',
+        err
+      );
 
       setError(
         err.response?.data?.error ||
@@ -160,7 +176,13 @@ export default function Pedidos() {
     }
   };
 
-  const formatearMoneda = (valor: number | string) => {
+  const marcarEntregado = (id: number) => {
+    cambiarEstado(id, 'Entregado', true);
+  };
+
+  const formatearMoneda = (
+    valor: number | string
+  ) => {
     const numero = Number(valor);
 
     if (Number.isNaN(numero)) {
@@ -186,7 +208,9 @@ export default function Pedidos() {
     });
   };
 
-  const obtenerConfiguracionEstado = (estado: string) => {
+  const obtenerConfiguracionEstado = (
+    estado: string
+  ) => {
     switch (estado) {
       case 'Pendiente':
         return {
@@ -194,7 +218,6 @@ export default function Pedidos() {
           icon: Clock3,
           badge:
             'border-amber-200 bg-amber-50 text-amber-700',
-          dot: 'bg-amber-500',
         };
 
       case 'En preparación':
@@ -203,7 +226,6 @@ export default function Pedidos() {
           icon: Package,
           badge:
             'border-blue-200 bg-blue-50 text-blue-700',
-          dot: 'bg-blue-500',
         };
 
       case 'En camino':
@@ -212,7 +234,6 @@ export default function Pedidos() {
           icon: Truck,
           badge:
             'border-violet-200 bg-violet-50 text-violet-700',
-          dot: 'bg-violet-500',
         };
 
       case 'Entregado':
@@ -221,7 +242,6 @@ export default function Pedidos() {
           icon: CheckCircle2,
           badge:
             'border-emerald-200 bg-emerald-50 text-emerald-700',
-          dot: 'bg-emerald-500',
         };
 
       case 'Cancelado':
@@ -230,7 +250,6 @@ export default function Pedidos() {
           icon: XCircle,
           badge:
             'border-red-200 bg-red-50 text-red-700',
-          dot: 'bg-red-500',
         };
 
       default:
@@ -239,13 +258,18 @@ export default function Pedidos() {
           icon: Clock3,
           badge:
             'border-gray-200 bg-gray-50 text-gray-600',
-          dot: 'bg-gray-400',
         };
     }
   };
 
-  const EstadoBadge = ({ estado }: { estado: string }) => {
-    const config = obtenerConfiguracionEstado(estado);
+  const EstadoBadge = ({
+    estado,
+  }: {
+    estado: string;
+  }) => {
+    const config =
+      obtenerConfiguracionEstado(estado);
+
     const Icon = config.icon;
 
     return (
@@ -258,7 +282,9 @@ export default function Pedidos() {
     );
   };
 
-  const obtenerSiguienteEstado = (estado: string) => {
+  const obtenerSiguienteEstado = (
+    estado: string
+  ) => {
     switch (estado) {
       case 'Pendiente':
         return {
@@ -287,7 +313,8 @@ export default function Pedidos() {
   };
 
   const pedidosFiltrados = useMemo(() => {
-    const texto = busqueda.trim().toLowerCase();
+    const texto =
+      busqueda.trim().toLowerCase();
 
     return pedidos.filter((pedido) => {
       const coincideEstado =
@@ -296,27 +323,39 @@ export default function Pedidos() {
 
       const coincideBusqueda =
         texto.length === 0 ||
-        pedido.cliente?.toLowerCase().includes(texto) ||
+        pedido.cliente
+          ?.toLowerCase()
+          .includes(texto) ||
         String(pedido.id).includes(texto);
 
-      return coincideEstado && coincideBusqueda;
+      return (
+        coincideEstado && coincideBusqueda
+      );
     });
   }, [pedidos, busqueda, filtroEstado]);
 
   const resumen = useMemo(
     () => ({
       todos: pedidos.length,
+
       pendientes: pedidos.filter(
-        (pedido) => pedido.estado === 'Pendiente'
+        (pedido) =>
+          pedido.estado === 'Pendiente'
       ).length,
+
       preparando: pedidos.filter(
-        (pedido) => pedido.estado === 'En preparación'
+        (pedido) =>
+          pedido.estado === 'En preparación'
       ).length,
+
       entregando: pedidos.filter(
-        (pedido) => pedido.estado === 'En camino'
+        (pedido) =>
+          pedido.estado === 'En camino'
       ).length,
+
       entregados: pedidos.filter(
-        (pedido) => pedido.estado === 'Entregado'
+        (pedido) =>
+          pedido.estado === 'Entregado'
       ).length,
     }),
     [pedidos]
@@ -368,8 +407,9 @@ export default function Pedidos() {
           </h1>
 
           <p className="admin-page-description">
-            Supervisa las órdenes y avanza cada pedido durante
-            su proceso de preparación y entrega.
+            Supervisa las órdenes y actualiza su
+            estado durante la preparación y
+            entrega.
           </p>
         </div>
 
@@ -381,8 +421,11 @@ export default function Pedidos() {
         >
           <RefreshCw
             size={16}
-            className={cargando ? 'animate-spin' : ''}
+            className={
+              cargando ? 'animate-spin' : ''
+            }
           />
+
           Actualizar
         </button>
       </div>
@@ -397,7 +440,8 @@ export default function Pedidos() {
 
           <div className="flex-1">
             <p className="text-sm font-semibold">
-              No fue posible completar la operación
+              No fue posible completar la
+              operación
             </p>
 
             <p className="mt-1 text-sm text-red-600">
@@ -408,123 +452,127 @@ export default function Pedidos() {
           <button
             type="button"
             onClick={() => setError('')}
-            className="text-red-400 transition-colors hover:text-red-700"
+            className="text-red-400 hover:text-red-700"
           >
             <X size={18} />
           </button>
         </div>
       )}
 
-      {/* Resumen */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {/* Resumen compacto */}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <button
           type="button"
-          onClick={() => setFiltroEstado('Pendiente')}
+          onClick={() =>
+            setFiltroEstado('Pendiente')
+          }
           className={`rounded-2xl border p-4 text-left transition-all ${
             filtroEstado === 'Pendiente'
-              ? 'border-amber-300 bg-amber-50 shadow-sm'
+              ? 'border-amber-300 bg-amber-50'
               : 'border-gray-200 bg-white hover:border-amber-200'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Clock3 size={18} />
-            </div>
+            <Clock3
+              size={18}
+              className="text-amber-600"
+            />
 
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
+            <span className="text-xs text-gray-400">
+              Pendientes
+            </span>
           </div>
 
           <p className="mt-4 font-display text-2xl font-bold text-gray-950">
             {resumen.pendientes}
           </p>
-
-          <p className="mt-1 text-xs font-medium text-gray-500">
-            Pendientes
-          </p>
         </button>
 
         <button
           type="button"
-          onClick={() => setFiltroEstado('En preparación')}
+          onClick={() =>
+            setFiltroEstado('En preparación')
+          }
           className={`rounded-2xl border p-4 text-left transition-all ${
             filtroEstado === 'En preparación'
-              ? 'border-blue-300 bg-blue-50 shadow-sm'
+              ? 'border-blue-300 bg-blue-50'
               : 'border-gray-200 bg-white hover:border-blue-200'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Package size={18} />
-            </div>
+            <Package
+              size={18}
+              className="text-blue-600"
+            />
 
-            <span className="h-2 w-2 rounded-full bg-blue-500" />
+            <span className="text-xs text-gray-400">
+              Preparando
+            </span>
           </div>
 
           <p className="mt-4 font-display text-2xl font-bold text-gray-950">
             {resumen.preparando}
           </p>
-
-          <p className="mt-1 text-xs font-medium text-gray-500">
-            Preparando
-          </p>
         </button>
 
         <button
           type="button"
-          onClick={() => setFiltroEstado('En camino')}
+          onClick={() =>
+            setFiltroEstado('En camino')
+          }
           className={`rounded-2xl border p-4 text-left transition-all ${
             filtroEstado === 'En camino'
-              ? 'border-violet-300 bg-violet-50 shadow-sm'
+              ? 'border-violet-300 bg-violet-50'
               : 'border-gray-200 bg-white hover:border-violet-200'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <Truck size={18} />
-            </div>
+            <Truck
+              size={18}
+              className="text-violet-600"
+            />
 
-            <span className="h-2 w-2 rounded-full bg-violet-500" />
+            <span className="text-xs text-gray-400">
+              Entregando
+            </span>
           </div>
 
           <p className="mt-4 font-display text-2xl font-bold text-gray-950">
             {resumen.entregando}
           </p>
-
-          <p className="mt-1 text-xs font-medium text-gray-500">
-            Entregando
-          </p>
         </button>
 
         <button
           type="button"
-          onClick={() => setFiltroEstado('Entregado')}
+          onClick={() =>
+            setFiltroEstado('Entregado')
+          }
           className={`rounded-2xl border p-4 text-left transition-all ${
             filtroEstado === 'Entregado'
-              ? 'border-emerald-300 bg-emerald-50 shadow-sm'
+              ? 'border-emerald-300 bg-emerald-50'
               : 'border-gray-200 bg-white hover:border-emerald-200'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2 size={18} />
-            </div>
+            <CheckCircle2
+              size={18}
+              className="text-emerald-600"
+            />
 
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="text-xs text-gray-400">
+              Entregados
+            </span>
           </div>
 
           <p className="mt-4 font-display text-2xl font-bold text-gray-950">
             {resumen.entregados}
           </p>
-
-          <p className="mt-1 text-xs font-medium text-gray-500">
-            Entregados
-          </p>
         </button>
       </section>
 
-      {/* Tabla */}
+      {/* Pedidos */}
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        {/* Herramientas */}
+        {/* Filtros */}
         <div className="flex flex-col gap-4 border-b border-gray-100 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full max-w-md">
             <Search
@@ -554,7 +602,7 @@ export default function Pedidos() {
                 className={`flex flex-shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                   filtroEstado === filtro.value
                     ? 'bg-gray-900 text-white'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-800'
+                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                 }`}
               >
                 {filtro.label}
@@ -584,7 +632,7 @@ export default function Pedidos() {
               ))}
             </div>
           ) : pedidosFiltrados.length > 0 ? (
-            <table className="w-full min-w-[950px] text-left">
+            <table className="w-full min-w-[1050px] text-left">
               <thead className="bg-gray-50/80">
                 <tr className="text-xs uppercase tracking-wider text-gray-400">
                   <th className="px-6 py-4 font-semibold">
@@ -608,120 +656,163 @@ export default function Pedidos() {
                   </th>
 
                   <th className="px-6 py-4 text-right font-semibold">
-                    Acción
+                    Acciones
                   </th>
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-gray-100">
-                {pedidosFiltrados.map((pedido) => {
-                  const siguiente =
-                    obtenerSiguienteEstado(pedido.estado);
+                {pedidosFiltrados.map(
+                  (pedido) => {
+                    const siguiente =
+                      obtenerSiguienteEstado(
+                        pedido.estado
+                      );
 
-                  const actualizando =
-                    pedidoActualizando === pedido.id;
+                    const actualizando =
+                      pedidoActualizando ===
+                      pedido.id;
 
-                  return (
-                    <tr
-                      key={pedido.id}
-                      className="transition-colors hover:bg-gray-50/70"
-                    >
-                      <td className="px-6 py-5">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-500">
-                            <ShoppingBag size={18} />
+                    const puedeFinalizar =
+                      pedido.estado !==
+                        'Entregado' &&
+                      pedido.estado !==
+                        'Cancelado';
+
+                    return (
+                      <tr
+                        key={pedido.id}
+                        className="transition-colors hover:bg-gray-50/70"
+                      >
+                        <td className="px-6 py-5">
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-500">
+                              <ShoppingBag
+                                size={18}
+                              />
+                            </div>
+
+                            <div>
+                              <p className="font-semibold text-gray-900">
+                                #{pedido.id}
+                              </p>
+
+                              <p className="mt-0.5 text-xs capitalize text-gray-400">
+                                {pedido.metodo_pago ||
+                                  'No especificado'}
+                              </p>
+                            </div>
                           </div>
+                        </td>
 
-                          <div>
-                            <p className="font-semibold text-gray-900">
-                              #{pedido.id}
-                            </p>
-
-                            <p className="mt-0.5 text-xs capitalize text-gray-400">
-                              {pedido.metodo_pago ||
-                                'Método no especificado'}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-6 py-5">
-                        <p className="font-medium text-gray-800">
+                        <td className="px-6 py-5 font-medium text-gray-800">
                           {pedido.cliente ||
                             'Cliente no disponible'}
-                        </p>
-                      </td>
+                        </td>
 
-                      <td className="px-6 py-5 text-sm text-gray-500">
-                        {formatearFecha(
-                          pedido.created_at
-                        )}
-                      </td>
+                        <td className="px-6 py-5 text-sm text-gray-500">
+                          {formatearFecha(
+                            pedido.created_at
+                          )}
+                        </td>
 
-                      <td className="px-6 py-5">
-                        <p className="font-semibold text-gray-900">
-                          {formatearMoneda(pedido.total)}
-                        </p>
-                      </td>
+                        <td className="px-6 py-5 font-semibold text-gray-900">
+                          {formatearMoneda(
+                            pedido.total
+                          )}
+                        </td>
 
-                      <td className="px-6 py-5">
-                        <EstadoBadge
-                          estado={pedido.estado}
-                        />
-                      </td>
-
-                      <td className="px-6 py-5">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              verDetalle(pedido.id)
+                        <td className="px-6 py-5">
+                          <EstadoBadge
+                            estado={
+                              pedido.estado
                             }
-                            className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition-colors hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900"
-                            title="Ver detalle"
-                          >
-                            <Eye size={16} />
-                          </button>
+                          />
+                        </td>
 
-                          {siguiente && (
+                        <td className="px-6 py-5">
+                          <div className="flex items-center justify-end gap-2">
+                            {/* Detalle */}
                             <button
                               type="button"
-                              disabled={actualizando}
                               onClick={() =>
-                                cambiarEstado(
-                                  pedido.id,
-                                  siguiente.estado
+                                verDetalle(
+                                  pedido.id
                                 )
                               }
-                              className="inline-flex min-w-[112px] items-center justify-center gap-2 rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-semibold text-white transition-all hover:bg-coffee-700 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900"
+                              title="Ver detalle"
                             >
-                              {actualizando ? (
-                                <RefreshCw
-                                  size={14}
-                                  className="animate-spin"
-                                />
-                              ) : (
-                                <>
-                                  <siguiente.icon
-                                    size={14}
-                                  />
-
-                                  {siguiente.texto}
-
-                                  <ArrowRight
-                                    size={13}
-                                  />
-                                </>
-                              )}
+                              <Eye size={16} />
                             </button>
-                          )}
 
-                          {pedido.estado !== 'Entregado' &&
-                            pedido.estado !==
-                              'Cancelado' && (
+                            {/* Flujo normal */}
+                            {siguiente && (
                               <button
                                 type="button"
-                                disabled={actualizando}
+                                disabled={
+                                  actualizando
+                                }
+                                onClick={() =>
+                                  cambiarEstado(
+                                    pedido.id,
+                                    siguiente.estado
+                                  )
+                                }
+                                className="inline-flex min-w-[108px] items-center justify-center gap-2 rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-coffee-700 disabled:opacity-50"
+                              >
+                                {actualizando ? (
+                                  <RefreshCw
+                                    size={14}
+                                    className="animate-spin"
+                                  />
+                                ) : (
+                                  <>
+                                    <siguiente.icon
+                                      size={14}
+                                    />
+
+                                    {
+                                      siguiente.texto
+                                    }
+
+                                    <ArrowRight
+                                      size={13}
+                                    />
+                                  </>
+                                )}
+                              </button>
+                            )}
+
+                            {/* NUEVO: entregar directamente */}
+                            {puedeFinalizar && (
+                              <button
+                                type="button"
+                                disabled={
+                                  actualizando
+                                }
+                                onClick={() =>
+                                  marcarEntregado(
+                                    pedido.id
+                                  )
+                                }
+                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50"
+                                title="Marcar directamente como entregado"
+                              >
+                                <CheckCircle2
+                                  size={14}
+                                />
+                                Entregado
+                              </button>
+                            )}
+
+                            {/* Cancelar */}
+                            {puedeFinalizar && (
+                              <button
+                                type="button"
+                                disabled={
+                                  actualizando
+                                }
                                 onClick={() =>
                                   cambiarEstado(
                                     pedido.id,
@@ -729,17 +820,18 @@ export default function Pedidos() {
                                     true
                                   )
                                 }
-                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-100 bg-white text-red-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-100 bg-white text-red-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                                 title="Cancelar pedido"
                               >
                                 <X size={16} />
                               </button>
                             )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
+                )}
               </tbody>
             </table>
           ) : (
@@ -753,8 +845,9 @@ export default function Pedidos() {
               </h3>
 
               <p className="mt-1 max-w-sm text-sm text-gray-400">
-                No existen pedidos que coincidan con la
-                búsqueda o el estado seleccionado.
+                No existen pedidos que coincidan
+                con la búsqueda o el estado
+                seleccionado.
               </p>
 
               {(busqueda ||
@@ -765,7 +858,7 @@ export default function Pedidos() {
                     setBusqueda('');
                     setFiltroEstado('Todos');
                   }}
-                  className="mt-4 text-sm font-semibold text-coffee-700 hover:text-coffee-800"
+                  className="mt-4 text-sm font-semibold text-coffee-700"
                 >
                   Limpiar filtros
                 </button>
@@ -775,10 +868,11 @@ export default function Pedidos() {
         </div>
       </section>
 
-      {/* Modal */}
+      {/* Modal detalle */}
       {modalAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
           <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+            {/* Header */}
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-coffee-600">
@@ -786,7 +880,8 @@ export default function Pedidos() {
                 </p>
 
                 <h2 className="mt-1 text-xl font-bold text-gray-900">
-                  Pedido #{pedidoDetalle?.id ?? ''}
+                  Pedido #
+                  {pedidoDetalle?.id ?? ''}
                 </h2>
               </div>
 
@@ -795,7 +890,7 @@ export default function Pedidos() {
                 onClick={() =>
                   setModalAbierto(false)
                 }
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700"
               >
                 <X size={20} />
               </button>
@@ -809,7 +904,7 @@ export default function Pedidos() {
                 </div>
               ) : pedidoDetalle ? (
                 <div className="space-y-6">
-                  {/* Cliente */}
+                  {/* Datos principales */}
                   <div className="grid grid-cols-1 gap-4 rounded-2xl bg-gray-50 p-5 sm:grid-cols-2">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -817,7 +912,9 @@ export default function Pedidos() {
                       </p>
 
                       <p className="mt-2 font-semibold text-gray-900">
-                        {pedidoDetalle.cliente}
+                        {
+                          pedidoDetalle.cliente
+                        }
                       </p>
 
                       <p className="mt-1 text-sm text-gray-500">
@@ -859,7 +956,9 @@ export default function Pedidos() {
                       </p>
 
                       <EstadoBadge
-                        estado={pedidoDetalle.estado}
+                        estado={
+                          pedidoDetalle.estado
+                        }
                       />
                     </div>
                   </div>
@@ -872,7 +971,7 @@ export default function Pedidos() {
                       </h3>
                     </div>
 
-                    <div className="admin-scrollbar overflow-x-auto">
+                    <div className="overflow-x-auto">
                       <table className="w-full min-w-[560px] text-left text-sm">
                         <thead className="bg-gray-50">
                           <tr className="text-xs uppercase tracking-wider text-gray-400">
@@ -896,14 +995,23 @@ export default function Pedidos() {
 
                         <tbody className="divide-y divide-gray-100">
                           {pedidoDetalle.detalle.map(
-                            (item, index) => (
-                              <tr key={index}>
+                            (
+                              item,
+                              index
+                            ) => (
+                              <tr
+                                key={index}
+                              >
                                 <td className="px-5 py-4 font-medium text-gray-800">
-                                  {item.nombre}
+                                  {
+                                    item.nombre
+                                  }
                                 </td>
 
                                 <td className="px-5 py-4 text-center text-gray-500">
-                                  {item.cantidad}
+                                  {
+                                    item.cantidad
+                                  }
                                 </td>
 
                                 <td className="px-5 py-4 text-right text-gray-500">
@@ -928,9 +1036,9 @@ export default function Pedidos() {
                     </div>
                   </div>
 
-                  {/* Totales */}
+                  {/* Total */}
                   <div className="ml-auto w-full max-w-sm space-y-3 rounded-2xl bg-gray-50 p-5">
-                    <div className="flex items-center justify-between text-sm">
+                    <div className="flex justify-between text-sm">
                       <span className="text-gray-500">
                         Subtotal
                       </span>
@@ -942,7 +1050,7 @@ export default function Pedidos() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-sm">
+                    <div className="flex justify-between text-sm">
                       <span className="text-gray-500">
                         Descuento
                       </span>
@@ -970,7 +1078,7 @@ export default function Pedidos() {
                     </div>
                   </div>
 
-                  {/* Acciones del pedido */}
+                  {/* Acciones */}
                   <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
                     <button
                       type="button"
@@ -982,29 +1090,52 @@ export default function Pedidos() {
                       Cerrar
                     </button>
 
-                    <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="flex flex-wrap justify-end gap-2">
                       {pedidoDetalle.estado !==
                         'Entregado' &&
                         pedidoDetalle.estado !==
                           'Cancelado' && (
-                          <button
-                            type="button"
-                            disabled={
-                              pedidoActualizando ===
-                              pedidoDetalle.id
-                            }
-                            onClick={() =>
-                              cambiarEstado(
-                                pedidoDetalle.id,
-                                'Cancelado',
-                                true
-                              )
-                            }
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
-                          >
-                            <XCircle size={16} />
-                            Cancelar pedido
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              disabled={
+                                pedidoActualizando ===
+                                pedidoDetalle.id
+                              }
+                              onClick={() =>
+                                cambiarEstado(
+                                  pedidoDetalle.id,
+                                  'Cancelado',
+                                  true
+                                )
+                              }
+                              className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                            >
+                              <XCircle
+                                size={16}
+                              />
+                              Cancelar
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={
+                                pedidoActualizando ===
+                                pedidoDetalle.id
+                              }
+                              onClick={() =>
+                                marcarEntregado(
+                                  pedidoDetalle.id
+                                )
+                              }
+                              className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                            >
+                              <CheckCircle2
+                                size={16}
+                              />
+                              Marcar entregado
+                            </button>
+                          </>
                         )}
 
                       {(() => {
@@ -1013,7 +1144,9 @@ export default function Pedidos() {
                             pedidoDetalle.estado
                           );
 
-                        if (!siguiente) return null;
+                        if (!siguiente) {
+                          return null;
+                        }
 
                         const Icon =
                           siguiente.icon;
@@ -1040,12 +1173,18 @@ export default function Pedidos() {
                                 className="animate-spin"
                               />
                             ) : (
-                              <Icon size={16} />
+                              <Icon
+                                size={16}
+                              />
                             )}
 
-                            {siguiente.texto}
+                            {
+                              siguiente.texto
+                            }
 
-                            <ArrowRight size={15} />
+                            <ArrowRight
+                              size={15}
+                            />
                           </button>
                         );
                       })()}
@@ -1060,8 +1199,8 @@ export default function Pedidos() {
                   />
 
                   <p className="mt-3 text-sm text-gray-500">
-                    No fue posible cargar la información
-                    del pedido.
+                    No fue posible cargar la
+                    información del pedido.
                   </p>
                 </div>
               )}
