@@ -1,13 +1,12 @@
 const db = require('../config/db');
 const { calcularPuntosGanados, valorDescuentoPorPuntos } = require('../utils/puntos');
 
-// Crea un pedido de forma transaccional: valida productos/precios en servidor
-// (nunca confía en precios enviados desde el cliente), calcula totales,
-// aplica canje de puntos si corresponde y descuenta el inventario de puntos.
+// Crea un pedido de forma transaccional: valida productos/precios en servidor,
+// calcula totales, aplica canje de puntos y/o promociones si corresponden.
 async function crear(req, res, next) {
   const client = await db.pool.connect();
   try {
-    const { items, direccion_id, metodo_pago, puntos_a_canjear, tarjeta } = req.body;
+    const { items, direccion_id, metodo_pago, puntos_a_canjear, tarjeta, promocion_id } = req.body;
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'El pedido debe contener al menos un producto' });
     }
@@ -25,21 +24,35 @@ async function crear(req, res, next) {
       if (!p || !p.disponible) throw Object.assign(new Error('Producto no disponible'), { status: 400 });
       const cantidad    = Number(item.cantidad) || 1;
       const esCanje     = !!item.es_canje;
-      // Si el ítem es un canje de recompensa usa Q0.01, nunca el precio enviado por el cliente
       const precioUnitario = esCanje ? 0.01 : Number(p.precio);
       subtotal += precioUnitario * cantidad;
       return { producto_id: p.id, cantidad, precio_unitario: precioUnitario, es_canje: esCanje };
     });
 
-    // Canje de puntos
-    let descuento = 0;
+    // 1. Canje de puntos
+    let descuentoPuntos = 0;
     let puntosCanjeados = 0;
     if (puntos_a_canjear && puntos_a_canjear > 0) {
       const { rows: userRows } = await client.query('SELECT puntos FROM usuarios WHERE id = $1 FOR UPDATE', [req.user.id]);
       const disponibles = userRows[0]?.puntos || 0;
       if (puntos_a_canjear > disponibles) throw Object.assign(new Error('Puntos insuficientes'), { status: 400 });
       puntosCanjeados = puntos_a_canjear;
-      descuento = Math.min(valorDescuentoPorPuntos(puntosCanjeados), subtotal);
+      descuentoPuntos = Math.min(valorDescuentoPorPuntos(puntosCanjeados), subtotal);
+    }
+
+    // 2. Descuento por Promoción
+    let descuentoPromo = 0;
+    if (promocion_id) {
+      const { rows: promoRows } = await client.query(
+        `SELECT descuento_porcentaje FROM promociones 
+         WHERE id = $1 AND activo = true AND CURRENT_DATE BETWEEN fecha_inicio AND fecha_fin`,
+        [promocion_id]
+      );
+      if (promoRows.length === 0) {
+        throw Object.assign(new Error('La promoción no existe o ya no está vigente'), { status: 400 });
+      }
+      const porcentaje = Number(promoRows[0].descuento_porcentaje) || 0;
+      descuentoPromo = (subtotal * porcentaje) / 100;
     }
 
     if (metodo_pago === 'tarjeta') {
@@ -47,18 +60,20 @@ async function crear(req, res, next) {
       if (!valido) throw Object.assign(new Error('Datos de tarjeta inválidos'), { status: 400 });
     }
 
-    const total = Math.max(subtotal - descuento, 0);
+    // Sumar descuentos totales (sin exceder el subtotal)
+    const descuentoTotal = Math.min(descuentoPuntos + descuentoPromo, subtotal);
+    const total = Math.max(subtotal - descuentoTotal, 0);
 
     // Solo los ítems que NO son canje generan puntos
     const totalSinCanjes = detalle
       .filter((d) => !d.es_canje)
       .reduce((sum, d) => sum + Number(d.precio_unitario) * d.cantidad, 0);
-    const puntosGanados = calcularPuntosGanados(Math.max(totalSinCanjes - descuento, 0));
+    const puntosGanados = calcularPuntosGanados(Math.max(totalSinCanjes - descuentoTotal, 0));
 
     const { rows: pedidoRows } = await client.query(
       `INSERT INTO pedidos (usuario_id, direccion_id, subtotal, descuento, total, metodo_pago, puntos_canjeados, puntos_ganados)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [req.user.id, direccion_id, subtotal, descuento, total, metodo_pago || 'efectivo', puntosCanjeados, puntosGanados]
+      [req.user.id, direccion_id, subtotal, descuentoTotal, total, metodo_pago || 'efectivo', puntosCanjeados, puntosGanados]
     );
     const pedido = pedidoRows[0];
 
@@ -69,11 +84,11 @@ async function crear(req, res, next) {
       );
     }
 
-    // Registrar movimiento EARN en el ledger si ganó puntos
+    // Registrar movimiento 'Ganar' en el ledger si acumuló puntos
     if (puntosGanados > 0) {
       await client.query(
         `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
-         VALUES ($1, 'EARN', $2, 'ORDER', $3)`,
+         VALUES ($1, 'Ganar', $2, 'PEDIDO', $3)`,
         [req.user.id, puntosGanados, pedido.id]
       );
     }
@@ -97,7 +112,7 @@ function validarTarjeta(t) {
   if (!t) return false;
   const numero = String(t.numero || '').replace(/\s/g, '');
   const cvv = String(t.cvv || '');
-  const vencimiento = String(t.vencimiento || ''); // MM/AA
+  const vencimiento = String(t.vencimiento || '');
   return /^\d{16}$/.test(numero) && /^\d{3,4}$/.test(cvv) && /^(0[1-9]|1[0-2])\/\d{2}$/.test(vencimiento);
 }
 
@@ -111,7 +126,6 @@ async function misPedidos(req, res, next) {
   } catch (err) { next(err); }
 }
 
-// --- Admin ---
 async function listarTodos(req, res, next) {
   try {
     const { rows } = await db.query(
@@ -153,4 +167,10 @@ async function cambiarEstado(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { crear, misPedidos, listarTodos, detalleAdmin, cambiarEstado };
+module.exports = { 
+  crear, 
+  misPedidos, 
+  listarTodos, 
+  detalleAdmin, 
+  cambiarEstado 
+};
