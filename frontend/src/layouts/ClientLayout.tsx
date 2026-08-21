@@ -22,11 +22,6 @@ export default function ClientLayout() {
     if (isAuthenticated) {
       const fetchPedidos = async () => {
         try {
-          const pedidoStr = localStorage.getItem('pedidoSimulado');
-          if (pedidoStr) {
-             setPedidoActivo(JSON.parse(pedidoStr));
-             return;
-          }
           const res = await api.get('/pedidos');
           const activo = res.data.find((p: any) => ['Pendiente', 'En preparación', 'En camino'].includes(p.estado));
           setPedidoActivo(activo || null);
@@ -35,8 +30,8 @@ export default function ClientLayout() {
         }
       };
       fetchPedidos();
-      
-      const interval = setInterval(fetchPedidos, 30000); // Refrescar cada 30 segundos
+      const interval = setInterval(fetchPedidos, 5000); // Refrescar cada 5 segundos
+
       return () => clearInterval(interval);
     } else {
       setPedidoActivo(null);

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { ShoppingBag, Search } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import api from '../../api/axios';
 
 /* Interfaz para definir la estructura de los productos */
 interface Producto {
@@ -8,48 +9,22 @@ interface Producto {
   nombre: string;
   descripcion: string;
   precio: number;
-  imagen: string;
+  imagen_url: string;
   categoria: string;
 }
 interface Promocion {
   id: number;
   nombre: string;
   descripcion: string;
-  descuento: string;
-  imagen: string;
+  descuento_porcentaje: number;
+  imagen_url?: string;
+  precio?: number;
 }
 
 export default function Menu() {
   const [productos, setProductos] = useState<Producto[]>([]);
   
-  const [promociones] = useState<Promocion[]>([
-  {
-    id: 1,
-    nombre: 'Latte',
-    descripcion: 'Disfruta un 20% de descuento durante toda la semana.',
-    descuento: '20% OFF',
-    imagen:
-      'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600',
-  },
-  {
-    id: 2,
-    nombre: 'pastelitos',
-    descripcion:
-      'Compra cualquier bebida grande y obtén un cup cake al 50% de descuento.',
-    descuento: '50% OFF',
-    imagen:
-      'https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=600',
-  },
-  {
-    id: 3,
-    nombre: 'Happy Hour',
-    descripcion:
-      'De 3:00 PM a 5:00 PM disfruta un 15% de descuento en bebidas.',
-    descuento: '15% OFF',
-    imagen:
-      'https://images.unsplash.com/photo-1511920170033-f8396924c348?w=600',
-  },
-]);
+  const [promociones, setPromociones] = useState<Promocion[]>([]);
   const [categoriaActiva, setCategoriaActiva] = useState<string>('Todos');
   const [busqueda, setBusqueda] = useState<string>('');
   const [cargando, setCargando] = useState<boolean>(true);
@@ -64,25 +39,24 @@ const categorias = [
   'Promociones'
 ];
 
-  /* Simulación de obtención de datos desde el backend local */
+  /* Obtención de datos desde el backend */
   useEffect(() => {
-    const obtenerProductos = async () => {
-      const datosMock: Producto[] = [
-        { id: 1, nombre: 'Café Moca', descripcion: 'Espresso con chocolate y leche vaporizada.', precio: 35.50, imagen: 'https://images.unsplash.com/photo-1511920170033-f8396924c348?w=500', categoria: 'Bebidas Calientes' },
-        { id: 2, nombre: 'Cappuccino', descripcion: 'Espresso clásico con espuma de leche.', precio: 30.00, imagen: 'https://images.unsplash.com/photo-1534778101976-62847782c213?w=500', categoria: 'Bebidas Calientes' },
-        { id: 3, nombre: 'Iced Latte', descripcion: 'Latte servido con hielo para refrescar.', precio: 38.00, imagen: 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500', categoria: 'Bebidas Frías' },
-        { id: 4, nombre: 'Frappé de Caramelo', descripcion: 'Bebida fría mezclada con caramelo y crema.', precio: 45.00, imagen: 'https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=500', categoria: 'Bebidas Frías' },
-        { id: 5, nombre: 'Pastel de Chocolate', descripcion: 'Rebanada de pastel de chocolate oscuro.', precio: 40.00, imagen: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=500', categoria: 'Postres' },
-        { id: 6, nombre: 'Croissant', descripcion: 'Croissant clásico horneado al día.', precio: 25.00, imagen: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=500', categoria: 'Panes' },
-      ];
-      
-      setTimeout(() => {
-        setProductos(datosMock);
+    const obtenerDatos = async () => {
+      try {
+        const [resProductos, resPromos] = await Promise.all([
+          api.get('/productos'),
+          api.get('/promociones')
+        ]);
+        setProductos(resProductos.data);
+        setPromociones(resPromos.data);
+      } catch (error) {
+        console.error("Error cargando el menú", error);
+      } finally {
         setCargando(false);
-      }, 500);
+      }
     };
 
-    obtenerProductos();
+    obtenerDatos();
   }, []);
 
   const productosFiltrados = useMemo(() => {
@@ -172,14 +146,20 @@ const categorias = [
 
       <div className="relative h-64 overflow-hidden">
 
-        <img
-          src={promo.imagen}
-          alt={promo.nombre}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-        />
+        {promo.imagen_url ? (
+          <img
+            src={promo.imagen_url}
+            alt={promo.nombre}
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+          />
+        ) : (
+          <div className="w-full h-full bg-gray-300 flex items-center justify-center group-hover:scale-110 transition-transform duration-700">
+            <span className="text-gray-500 font-medium">Sin imagen</span>
+          </div>
+        )}
 
         <div className="absolute top-4 right-4 bg-coffee-900 text-white px-4 py-2 rounded-full font-bold shadow-lg">
-          {promo.descuento}
+          {promo.descuento_porcentaje}% OFF
         </div>
 
       </div>
@@ -220,7 +200,7 @@ const categorias = [
         <div className="relative h-64 overflow-hidden">
 
           <img
-            src={producto.imagen}
+            src={producto.imagen_url || "https://images.unsplash.com/photo-1511920170033-f8396924c348?w=500"}
             alt={producto.nombre}
             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
           />
@@ -238,7 +218,7 @@ const categorias = [
             </h3>
 
             <span className="text-lg font-bold text-coffee-700 bg-coffee-50 px-3 py-1 rounded-full">
-              Q{producto.precio.toFixed(2)}
+              Q{Number(producto.precio).toFixed(2)}
             </span>
 
           </div>
@@ -250,7 +230,10 @@ const categorias = [
           <button
             onClick={() =>
               agregarAlCarrito({
-                ...producto,
+                id: producto.id,
+                nombre: producto.nombre,
+                precio: Number(producto.precio),
+                imagen: producto.imagen_url || "https://images.unsplash.com/photo-1511920170033-f8396924c348?w=500",
                 cantidad: 1,
               })
             }

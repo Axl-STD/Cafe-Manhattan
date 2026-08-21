@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import RewardHeader from "../../components/recompensas/RewardHeader";
@@ -5,12 +6,20 @@ import RewardProgress from "../../components/recompensas/RewardProgress";
 import RewardCards from "../../components/recompensas/RewardCards";
 import RewardInfo from "../../components/recompensas/RewardInfo";
 import { Lock, ShoppingBag } from "lucide-react";
+import api from "../../api/axios";
 
 export default function Recompensas() {
     const { usuario } = useAuth();
     
-    // Simulación de puntos, iniciando en 0 para mostrar el mensaje requerido
-    const puntos = 0;
+    const [puntos, setPuntos] = useState(0);
+
+    useEffect(() => {
+        if (usuario) {
+            api.get('/cliente/puntos')
+                .then(res => setPuntos(res.data.puntos))
+                .catch(err => console.error("Error obteniendo puntos", err));
+        }
+    }, [usuario]);
 
     return (
         <div className="relative flex-grow min-h-screen flex flex-col">

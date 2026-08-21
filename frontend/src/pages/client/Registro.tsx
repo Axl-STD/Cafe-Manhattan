@@ -45,13 +45,11 @@ export default function Registro() {
     try {
       // Consumo del endpoint de registro real para guardar el nuevo cliente
 
-      const respuesta = await api.post('/auth/register', { 
-        nombre, 
-        email, 
-        password,
-        telefono,
-        direccion
-      });
+      const payload: any = { nombre, email, password };
+      if (telefono.trim()) payload.telefono = telefono.trim();
+      if (direccion.trim()) payload.direccion = direccion.trim();
+      
+      const respuesta = await api.post('/auth/register', payload);
       
       if (respuesta.data.token && respuesta.data.usuario) {
         login(respuesta.data.token, respuesta.data.usuario);
@@ -61,11 +59,11 @@ export default function Registro() {
       const data = err.response?.data;
       if (data?.detalles && Array.isArray(data.detalles)) {
         const mensajes = data.detalles.map((d: any) => {
-          if (d.path === 'password') return 'La contraseña debe tener al menos 8 caracteres, una mayúscula y un número.';
+          if (d.path === 'password') return 'La contraseña debe tener al menos 8 caracteres, una mayúscula, un número y un símbolo.';
           if (d.path === 'email') return 'El correo electrónico no es válido.';
-          return `Dato inválido en: ${d.path}`;
+          return d.msg ? `${d.path}: ${d.msg}` : `Dato inválido en: ${d.path}`;
         });
-        setError(mensajes[0]);
+        setError(mensajes[0] || 'Verifica los datos ingresados.');
       } else {
         setError(data?.error || data?.message || 'Ocurrió un error al registrarte. Verifica los datos.');
       }

@@ -1,7 +1,26 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import api from '../../api/axios';
+import PromotionModal from '../../components/promociones/PromotionModal';
+
+let promoHomeMostrada = false;
 
 export default function Home() {
+  const [promociones, setPromociones] = useState<any[]>([]);
+  const [mostrarPromo, setMostrarPromo] = useState(false);
+
+  useEffect(() => {
+    if (!promoHomeMostrada) {
+      api.get('/promociones').then(res => {
+        if (res.data.length > 0) {
+          setPromociones(res.data);
+          setMostrarPromo(true);
+          promoHomeMostrada = true;
+        }
+      }).catch(err => console.error("Error al obtener promociones:", err));
+    }
+  }, []);
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
@@ -39,6 +58,14 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {promociones.length > 0 && (
+        <PromotionModal
+          isOpen={mostrarPromo}
+          onClose={() => setMostrarPromo(false)}
+          promociones={promociones}
+        />
+      )}
     </div>
   );
 }

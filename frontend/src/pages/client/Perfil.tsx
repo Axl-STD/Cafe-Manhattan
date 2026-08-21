@@ -8,10 +8,12 @@ import api from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
 
 export default function Perfil() {
-    const { usuario } = useAuth();
+    const { usuario, actualizarUsuario } = useAuth();
     const [actividad, setActividad] = useState<any[]>([]);
+    const [puntos, setPuntos] = useState(0);
 
     useEffect(() => {
+        let intervalo: any;
         if (usuario) {
             const fetchActividad = async () => {
                 let pedidosActivos: any[] = [];
@@ -30,29 +32,20 @@ export default function Perfil() {
                     console.error("Error al obtener pedidos:", err);
                 }
 
-                // Leer pedido simulado para que se vea el flujo completo frontend
-                const simuladoStr = localStorage.getItem('pedidoSimulado');
-                if (simuladoStr) {
-                    const sim = JSON.parse(simuladoStr);
-                    // Verificamos que no esté duplicado si por alguna razón la BD lo devolviera
-                    if (!pedidosActivos.find(p => p.id === sim.id)) {
-                        pedidosActivos.unshift({
-                            id: sim.id,
-                            producto: `Pedido #${sim.id} (En curso)`,
-                            fecha: new Date().toLocaleDateString(),
-                            total: sim.items ? sim.items.reduce((acc: number, it: any) => acc + (it.cantidad * 30), 0) : 0, // precio estimado para el total
-                            estado: sim.estado
-                        });
-                    }
+                try {
+                    const res = await api.get('/cliente/perfil');
+                    setPuntos(res.data.puntos || 0);
+                    actualizarUsuario(res.data);
+                } catch (err) {
+                    console.error("Error al obtener perfil completo:", err);
                 }
-
-                setActividad(pedidosActivos);
             };
             fetchActividad();
+            intervalo = setInterval(fetchActividad, 5000); // Polling cada 5 segundos
         }
+        return () => clearInterval(intervalo);
     }, [usuario]);
 
-    const puntos = 0;
     const favoritos = 0;
     const pedidos = actividad.length;
 
