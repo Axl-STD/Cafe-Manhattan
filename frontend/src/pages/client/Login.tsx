@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, AlertCircle } from 'lucide-react';
+import { Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
 import logo from '../../assets/images/logo2.png';
@@ -17,12 +17,11 @@ export default function Login() {
     e.preventDefault();
     setError('');
     setCargando(true);
-
+  
     try {
       const respuesta = await api.post('/auth/login', { email, password });
       
       if (respuesta.data.token && respuesta.data.usuario) {
-        // Bloquear acceso a administradores en el portal de clientes
         const rolNormalizado = respuesta.data.usuario.rol.toLowerCase();
         if (rolNormalizado.includes('admin')) {
           setError('Acceso denegado. Utiliza el portal de administración para iniciar sesión.');
@@ -40,96 +39,104 @@ export default function Login() {
   };
 
   return (
-    <div className="relative flex-grow min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      {/* Imagen de fondo de cafetería (clientes cómodos) */}
-      <div className="fixed inset-0 z-0">
-        <img 
-          src="https://images.unsplash.com/photo-1525610553991-2bede1a236e2?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80" 
-          alt="Clientes en cafetería" 
-          className="w-full h-full object-cover scale-105 animate-slow-zoom"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/50 to-black/80 backdrop-blur-[2px]"></div>
-      </div>
+    <div className="flex-grow bg-[#FAF6F0] min-h-[calc(100vh-4rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 text-[#382320] animate-fade-in relative overflow-hidden">
+      
+      {/* Resplandores ambientales estilo Apple Glass */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-[#8c6756]/10 rounded-full blur-[140px] pointer-events-none"></div>
+      <div className="absolute bottom-10 right-1/4 w-[450px] h-[250px] bg-amber-600/10 rounded-full blur-[120px] pointer-events-none"></div>
 
-      <div className="relative z-10 max-w-md w-full bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/40 p-10 animate-fade-in">
-        <div className="text-center mb-10">
-          <div className="mx-auto flex justify-center mb-4">
-            <img src={logo} alt="Logo Manhattan" className="h-16 w-auto object-contain drop-shadow-md" />
+      {/* Tarjeta de Inicio de Sesión Amplia y Acogedora en Apple Glass Pro */}
+      <div className="max-w-xl w-full bg-white/75 backdrop-blur-3xl rounded-[3rem] border border-white/90 p-8 sm:p-12 shadow-[0_8px_32px_-4px_rgba(56,35,32,0.10),0_32px_80px_-12px_rgba(140,103,86,0.18),0_2px_8px_0_rgba(255,255,255,0.8)_inset] animate-slide-up text-[#382320] relative z-10 my-4">
+        
+        {/* Encabezado y Logo */}
+        <div className="text-center mb-9">
+
+          <div className="w-20 h-20 bg-white/60 backdrop-blur-md rounded-3xl border border-white/80 flex items-center justify-center mx-auto mb-4 shadow-2xs">
+            <img src={logo} alt="Logo Manhattan" className="h-12 w-auto object-contain" />
           </div>
-          <h2 className="text-3xl font-display font-bold text-coffee-950">Bienvenido de nuevo</h2>
-          <p className="text-coffee-700/90 mt-2 font-medium">Ingresa a tu cuenta para continuar</p>
+
+          <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-[#382320] tracking-tight">
+            ¡Qué gusto verte de nuevo!
+          </h2>
+
+          <p className="text-stone-500 text-xs sm:text-sm font-medium mt-2 max-w-sm mx-auto">
+            Ingresa a tu cuenta para disfrutar de tu café favorito y tus puntos acumulados.
+          </p>
         </div>
 
         {error && (
-          <div className="bg-red-50/90 text-red-600 p-4 rounded-xl flex items-start gap-3 mb-6 border border-red-200 shadow-sm animate-slide-up">
-            <AlertCircle size={20} className="mt-0.5 flex-shrink-0" />
-            <p className="text-sm font-medium">{error}</p>
+          <div className="bg-red-50/90 backdrop-blur-md text-red-600 p-4 rounded-2xl flex items-start gap-3 mb-6 border border-red-200 text-xs font-medium animate-slide-up shadow-2xs">
+            <AlertCircle size={18} className="mt-0.5 flex-shrink-0" />
+            <p>{error}</p>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Email con Floating Label */}
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-coffee-400">
-              <Mail size={20} />
+          {/* Email en Cápsula de Cristal */}
+          <div className="relative group">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-stone-400 group-focus-within:text-[#382320] transition-colors">
+              <Mail size={18} />
             </div>
             <input
               type="email"
               id="email"
               required
-              className="peer w-full pl-12 pr-4 pt-5 pb-2 rounded-xl bg-white/80 border border-coffee-200 text-coffee-900 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:border-transparent transition-all shadow-sm placeholder-transparent"
+              className="peer w-full pl-11 pr-4 pt-5 pb-2 rounded-2xl bg-white/60 backdrop-blur-md border border-stone-200/80 text-[#382320] focus:outline-none focus:ring-4 focus:ring-[#382320]/10 focus:border-[#382320] focus:bg-white transition-all duration-300 text-xs sm:text-sm font-medium placeholder-transparent shadow-2xs"
               placeholder="Correo Electrónico"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
             <label 
               htmlFor="email"
-              className="absolute left-12 top-1.5 text-coffee-700 text-xs transition-all peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-coffee-500 peer-focus:top-1.5 peer-focus:text-xs peer-focus:text-coffee-700 font-medium cursor-text"
+              className="absolute left-11 top-1.5 text-stone-500 text-[10px] transition-all peer-placeholder-shown:text-xs peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-stone-400 peer-focus:top-1.5 peer-focus:text-[10px] peer-focus:text-[#382320] font-extrabold uppercase tracking-wider cursor-text"
             >
               Correo Electrónico
             </label>
           </div>
 
-          {/* Contraseña con Floating Label */}
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-coffee-400">
-              <Lock size={20} />
+          {/* Contraseña en Cápsula de Cristal */}
+          <div className="relative group">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-stone-400 group-focus-within:text-[#382320] transition-colors">
+              <Lock size={18} />
             </div>
             <input
               type="password"
               id="password"
               required
-              className="peer w-full pl-12 pr-4 pt-5 pb-2 rounded-xl bg-white/80 border border-coffee-200 text-coffee-900 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:border-transparent transition-all shadow-sm placeholder-transparent"
+              className="peer w-full pl-11 pr-4 pt-5 pb-2 rounded-2xl bg-white/60 backdrop-blur-md border border-stone-200/80 text-[#382320] focus:outline-none focus:ring-4 focus:ring-[#382320]/10 focus:border-[#382320] focus:bg-white transition-all duration-300 text-xs sm:text-sm font-medium placeholder-transparent shadow-2xs"
               placeholder="Contraseña"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
             <label 
               htmlFor="password"
-              className="absolute left-12 top-1.5 text-coffee-700 text-xs transition-all peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-coffee-500 peer-focus:top-1.5 peer-focus:text-xs peer-focus:text-coffee-700 font-medium cursor-text"
+              className="absolute left-11 top-1.5 text-stone-500 text-[10px] transition-all peer-placeholder-shown:text-xs peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-stone-400 peer-focus:top-1.5 peer-focus:text-[10px] peer-focus:text-[#382320] font-extrabold uppercase tracking-wider cursor-text"
             >
               Contraseña
             </label>
           </div>
           
-          <div className="flex justify-end mt-2">
-            <a href="#" className="text-sm text-coffee-600 hover:text-coffee-800 font-medium transition-colors hover:underline">¿Olvidaste tu contraseña?</a>
+          <div className="flex justify-end pt-1">
+            <a href="#" className="text-xs text-[#8c6756] font-extrabold hover:underline transition-colors">
+              ¿Olvidaste tu contraseña?
+            </a>
           </div>
 
           <button 
             type="submit" 
             disabled={cargando}
-            className={`w-full bg-coffee-800 text-white font-medium text-lg rounded-xl flex justify-center py-3.5 shadow-md hover:shadow-lg hover:bg-coffee-900 transition-all active:scale-[0.98] ${cargando ? 'opacity-70 cursor-not-allowed' : ''}`}
+            className={`w-full bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-widest rounded-2xl py-4 shadow-md hover:shadow-lg transition-all duration-300 active:scale-95 border border-[#4e362e] cursor-pointer flex items-center justify-center gap-2 ${cargando ? 'opacity-70 cursor-not-allowed' : ''}`}
           >
-            {cargando ? 'Iniciando sesión...' : 'Iniciar Sesión'}
+            <span>{cargando ? 'Iniciando sesión...' : 'Iniciar Sesión'}</span>
+            {!cargando && <ArrowRight size={16} />}
           </button>
         </form>
 
-        <div className="mt-8 text-center pt-6 border-t border-coffee-100/60">
-          <p className="text-coffee-700">
-            ¿No tienes una cuenta?{' '}
-            <Link to="/registro" className="text-coffee-900 font-bold hover:underline transition-all">
-              Regístrate aquí
+        <div className="mt-9 text-center pt-6 border-t border-stone-200/60">
+          <p className="text-stone-500 text-xs sm:text-sm font-medium">
+            ¿Aún no tienes cuenta?{' '}
+            <Link to="/registro" className="text-[#382320] font-extrabold hover:underline transition-all">
+              Crea tu cuenta aquí
             </Link>
           </p>
         </div>

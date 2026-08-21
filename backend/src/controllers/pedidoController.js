@@ -40,7 +40,7 @@ async function crear(req, res, next) {
       if (recRows[0]) {
         const rec = recRows[0];
         puntosCanjeados = rec.puntos_requeridos;
-        const match = rec.nombre.match(/(\d+)%/);
+        const match = (rec.nombre || '').match(/(\d+)%/);
         if (match) {
            descuento = subtotal * (Number(match[1]) / 100);
         } else {
@@ -50,6 +50,10 @@ async function crear(req, res, next) {
     } else if (puntos_a_canjear && puntos_a_canjear > 0) {
       puntosCanjeados = puntos_a_canjear;
       descuento = Math.min(valorDescuentoPorPuntos(puntosCanjeados), subtotal);
+    } else if (req.body.descuento_porcentaje && Number(req.body.descuento_porcentaje) > 0) {
+      descuento = subtotal * (Number(req.body.descuento_porcentaje) / 100);
+    } else if (req.body.descuento_monto && Number(req.body.descuento_monto) > 0) {
+      descuento = Math.min(Number(req.body.descuento_monto), subtotal);
     }
 
     if (puntosCanjeados > 0) {
@@ -83,14 +87,28 @@ async function crear(req, res, next) {
         'INSERT INTO pedido_detalle (pedido_id, producto_id, cantidad, precio_unitario, es_canje) VALUES ($1,$2,$3,$4,$5)',
         [pedido.id, d.producto_id, d.cantidad, d.precio_unitario, d.es_canje || false]
       );
+      // Descontar el stock atómicamente en PostgreSQL
+      await client.query(
+        'UPDATE productos SET stock = GREATEST(COALESCE(stock, 0) - $1, 0) WHERE id = $2',
+        [d.cantidad, d.producto_id]
+      );
     }
 
-    // Registrar movimiento EARN en el ledger si ganó puntos
+    // Registrar movimiento GANAR en el ledger si ganó puntos
     if (puntosGanados > 0) {
       await client.query(
         `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
-         VALUES ($1, 'EARN', $2, 'ORDER', $3)`,
+         VALUES ($1, 'Ganar', $2, 'ORDER', $3)`,
         [req.user.id, puntosGanados, pedido.id]
+      );
+    }
+
+    // Registrar movimiento CANJEAR en el ledger si usó puntos
+    if (puntosCanjeados > 0) {
+      await client.query(
+        `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
+         VALUES ($1, 'Canjear', $2, 'ORDER', $3)`,
+        [req.user.id, -puntosCanjeados, pedido.id]
       );
     }
 
@@ -167,4 +185,21 @@ async function cambiarEstado(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { crear, misPedidos, listarTodos, detalleAdmin, cambiarEstado };
+async function detalleCliente(req, res, next) {
+  try {
+    const { rows } = await db.query(
+      `SELECT p.id, p.subtotal, p.descuento, p.total, p.metodo_pago, p.estado, p.created_at, d.direccion
+       FROM pedidos p LEFT JOIN direcciones d ON d.id = p.direccion_id
+       WHERE p.id = $1 AND p.usuario_id = $2`, [req.params.id, req.user.id]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Pedido no encontrado' });
+    const detalle = await db.query(
+      `SELECT pd.cantidad, pd.precio_unitario, pd.es_canje, pr.nombre, pr.imagen_url
+       FROM pedido_detalle pd
+       JOIN productos pr ON pr.id = pd.producto_id WHERE pd.pedido_id = $1`, [req.params.id]
+    );
+    res.json({ ...rows[0], detalle: detalle.rows });
+  } catch (err) { next(err); }
+}
+
+module.exports = { crear, misPedidos, detalleCliente, listarTodos, detalleAdmin, cambiarEstado };

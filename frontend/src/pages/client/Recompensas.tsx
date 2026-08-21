@@ -4,70 +4,62 @@ import { useAuth } from "../../context/AuthContext";
 import RewardHeader from "../../components/recompensas/RewardHeader";
 import RewardProgress from "../../components/recompensas/RewardProgress";
 import RewardCards from "../../components/recompensas/RewardCards";
-import RewardInfo from "../../components/recompensas/RewardInfo";
 import { Lock, ShoppingBag } from "lucide-react";
 import api from "../../api/axios";
 
 export default function Recompensas() {
     const { usuario } = useAuth();
-    
     const [puntos, setPuntos] = useState(0);
 
     useEffect(() => {
         if (usuario) {
-            api.get('/cliente/puntos')
-                .then(res => setPuntos(res.data.puntos))
+            api.get('/cliente/perfil')
+                .then(res => setPuntos(res.data.puntos ?? 0))
                 .catch(err => console.error("Error obteniendo puntos", err));
         }
     }, [usuario]);
 
     return (
-        <div className="relative flex-grow min-h-screen flex flex-col">
-            {/* Imagen de fondo */}
-            <div className="fixed inset-0 z-0">
-                <img
-                    src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80"
-                    className="w-full h-full object-cover"
-                    alt="Cafe"
-                />
-                <div className="absolute inset-0 bg-black/40"></div>
-            </div>
+        <div className="flex-grow py-12 px-4 sm:px-6 lg:px-8 text-[#382320] min-h-[85vh] animate-fade-in relative">
+            <div className="max-w-5xl mx-auto">
+                
+                <RewardHeader />
 
-            <div className="relative z-10 pt-16 pb-20 flex-grow flex flex-col">
-                <div className="max-w-7xl mx-auto px-4 w-full">
-                    
-                    <RewardHeader />
-                    
-                    {!usuario ? (
-                        // Estado cuando no hay sesión iniciada (reemplaza al progreso de puntos)
-                        <div className="flex flex-col items-center justify-center text-center bg-white/10 backdrop-blur-md rounded-3xl p-10 border border-white/20 shadow-xl my-10">
-                            <Lock size={48} className="text-white mb-4 opacity-80" />
-                            <h2 className="text-3xl font-display font-bold text-white mb-3">Inicia sesión para acumular puntos</h2>
-                            <p className="text-white/80 max-w-md mb-6 text-lg">Descubre cuántos puntos has acumulado y canjéalos por tus bebidas y postres favoritos.</p>
-                            <Link to="/login" className="bg-coffee-600 hover:bg-coffee-700 text-white font-bold py-3 px-8 rounded-full transition-all shadow-lg text-lg">
+                {!usuario ? (
+                    <div className="flex flex-col items-center justify-center text-center bg-white/65 backdrop-blur-2xl rounded-[2.5rem] p-10 border border-white/80 shadow-[0_8px_32px_-4px_rgba(56,35,32,0.10),0_32px_80px_-12px_rgba(140,103,86,0.18)] my-8 text-[#382320] relative overflow-hidden">
+                        {/* Luz interna cálida */}
+                        <div className="absolute inset-0 pointer-events-none">
+                            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[80%] h-32 bg-[#8c6756]/10 rounded-full blur-[60px]"></div>
+                        </div>
+                        <div className="relative z-10">
+                            <div className="w-16 h-16 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center text-[#8c6756] mb-4 shadow-sm border border-white/80">
+                                <Lock size={32} />
+                            </div>
+                            <h2 className="text-3xl font-extrabold text-[#382320] font-display mb-3">Inicia sesión para acumular puntos</h2>
+                            <p className="text-stone-500 max-w-md mb-6 text-base font-medium">Descubre cuántos puntos has acumulado y canjéalos por tus bebidas y alimentos favoritos.</p>
+                            <Link to="/login" className="bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold py-3.5 px-8 rounded-2xl transition-all shadow-md active:scale-95 text-sm uppercase tracking-wider">
                                 Iniciar Sesión
                             </Link>
                         </div>
-                    ) : (
-                        // Estado cuando sí hay sesión iniciada
-                        puntos === 0 ? (
-                            // Estado cuando hay sesión pero los puntos son 0
-                            <div className="bg-white/10 backdrop-blur-md rounded-3xl p-10 border border-white/20 shadow-xl text-center my-10 animate-fade-in">
-                                <ShoppingBag size={56} className="text-white mx-auto mb-4 opacity-80" />
-                                <h3 className="text-2xl font-bold text-white mb-2 font-display">Empieza a comprar para acumular puntos</h3>
-                                <p className="text-white/80 mb-6">Cada compra que realizas te acerca a obtener recompensas exclusivas y productos gratis.</p>
-                                <Link to="/menu" className="inline-block bg-white text-coffee-900 font-bold py-3 px-8 rounded-full transition-all hover:scale-105 shadow-md">
-                                    Ir al Menú
-                                </Link>
+                    </div>
+                ) : (
+                    puntos === 0 ? (
+                        <div className="bg-white/80 backdrop-blur-2xl rounded-[2.5rem] p-10 border border-white/80 shadow-sm text-center my-8 animate-fade-in text-[#382320]">
+                            <div className="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center text-[#8c6756] mx-auto mb-4">
+                                <ShoppingBag size={32} />
                             </div>
-                        ) : (
-                            <RewardProgress puntos={puntos} />
-                        )
-                    )}
-                    
-                    <RewardCards puntosUsuario={usuario ? puntos : 0} />
-                    <RewardInfo />
-                </div>
+                            <h3 className="text-2xl font-extrabold text-[#382320] mb-2 font-display">Empieza a comprar para acumular puntos</h3>
+                            <p className="text-stone-500 mb-6 font-medium max-w-md mx-auto text-sm">Cada compra que realizas te acerca a obtener recompensas exclusivas y productos gratis.</p>
+                            <Link to="/menu" className="inline-block bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold py-3.5 px-8 rounded-2xl transition-all shadow-md active:scale-95 text-sm uppercase tracking-wider">
+                                Ir al Menú
+                            </Link>
+                        </div>
+                    ) : (
+                        <RewardProgress puntos={puntos} />
+                    )
+                )}
+
+                <RewardCards puntosUsuario={usuario ? puntos : 0} />
             </div>
         </div>
     );

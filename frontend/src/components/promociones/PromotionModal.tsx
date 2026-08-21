@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, ShoppingBag, Tag, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { X, ArrowRight, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface PromoModalProps {
   promociones?: any[];
@@ -12,134 +12,140 @@ interface PromoModalProps {
 
 export default function PromotionModal({ promociones = [], isOpen, onClose }: PromoModalProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [mensajeAplicado, setMensajeAplicado] = useState(false);
   const navigate = useNavigate();
+  const { aplicarPromocion } = useCart();
   const { usuario } = useAuth();
-  const cartContext = useCart();
-  const agregarAlCarrito = cartContext?.agregarAlCarrito;
 
-  // Definición del producto promocional actual
-  const producto: any = promociones[currentIndex] || {
-    id: 999,
-    nombre: "Café Especial Moca Latte",
-    precio: 25.00,
-    imagen_url: "https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=800",
-    descripcion: "¡Aprovecha un 20% de descuento solo por hoy!"
+  /* Temporizador automático de 10 minutos (600,000 ms) */
+  useEffect(() => {
+    if (!isOpen || promociones.length === 0) return;
+
+    const timer = setTimeout(() => {
+      onClose();
+    }, 600000);
+
+    return () => clearTimeout(timer);
+  }, [isOpen, currentIndex, promociones, onClose]);
+
+  if (!isOpen || promociones.length === 0) return null;
+
+  const promoActual = promociones[currentIndex] || promociones[0];
+
+  const nextPromo = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setMensajeAplicado(false);
+    setCurrentIndex((prev) => (prev + 1) % promociones.length);
+  };
+  
+  const prevPromo = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setMensajeAplicado(false);
+    setCurrentIndex((prev) => (prev - 1 + promociones.length) % promociones.length);
   };
 
-  const nextPromo = () => setCurrentIndex((prev) => (prev + 1) % promociones.length);
-  const prevPromo = () => setCurrentIndex((prev) => (prev - 1 + promociones.length) % promociones.length);
-
-  const handleCerrar = () => {
-    onClose();
-  };
-
-  const handleOrdenar = () => {
-    onClose();
-
-    const estaAutenticado = Boolean(usuario || localStorage.getItem('token'));
-
-    if (estaAutenticado) {
-      if (typeof agregarAlCarrito === 'function') {
-        agregarAlCarrito(producto as any);
-      }
-      navigate('/carrito');
-    } else {
-      // Si NO está autenticado, pasa la orden pendiente a la pantalla de Login
-      navigate('/login', {
-        state: {
-          fromPromo: true,
-          productoPendiente: producto,
-          redirectTo: '/carrito'
-        }
-      });
+  const handleBotonAccion = () => {
+    if (!usuario) {
+      onClose();
+      navigate('/login');
+      return;
     }
-  };
 
-  if (!isOpen) return null;
+    aplicarPromocion({
+      id: promoActual.id,
+      nombre: promoActual.nombre,
+      descuento_porcentaje: Number(promoActual.descuento_porcentaje || 0)
+    });
+
+    setMensajeAplicado(true);
+    setTimeout(() => {
+      onClose();
+      navigate('/menu');
+    }, 1200);
+  };
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in"
-      onClick={handleCerrar}
+      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 max-w-xs sm:max-w-sm w-full animate-slide-up pointer-events-auto"
     >
+      {/* Banner Casual Suave en Cristal Apple Glassmorphism */}
       <div 
-        className="bg-[#f0f2f5] rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl relative"
-        onClick={(e) => e.stopPropagation()}
+        className="bg-white/90 backdrop-blur-3xl rounded-[2.5rem] overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.15)] relative border border-white/90 text-[#382320] p-5 sm:p-6"
       >
-        
         {/* Botón de cerrar */}
         <button 
-          onClick={handleCerrar}
-          className="absolute top-4 right-4 z-10 bg-white/40 hover:bg-white/60 backdrop-blur-md text-gray-800 p-2 rounded-full transition-all"
+          onClick={onClose}
+          className="absolute top-4 right-4 z-20 bg-stone-100 hover:bg-stone-200 text-stone-600 p-2 rounded-full transition-all shadow-xs cursor-pointer"
+          aria-label="Cerrar"
         >
           <X size={16} strokeWidth={2.5} />
         </button>
 
-        {/* Imagen Promocional */}
-        <div className="relative h-56 w-full">
-          {producto.imagen_url ? (
-            <img src={producto.imagen_url} alt={producto.nombre} className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full bg-gray-300 flex items-center justify-center">
-              <span className="text-gray-500 font-medium text-sm">Sin imagen</span>
-            </div>
-          )}
-          <span className="absolute bottom-4 left-4 bg-yellow-400 text-coffee-950 text-[10px] font-black px-3 py-1.5 rounded-full uppercase tracking-widest flex items-center gap-1 shadow">
+        {/* Encabezado Limpio */}
+        <div className="flex items-center gap-2 mb-3">
+          <span className="text-[10px] font-extrabold text-[#8c6756] uppercase tracking-widest font-display">
             PROMOCIÓN ESPECIAL
           </span>
-          {promociones.length > 1 && (
-            <>
-              <button 
-                onClick={prevPromo}
-                className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/50 hover:bg-white text-coffee-900 p-1 rounded-full shadow transition-all"
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <button 
-                onClick={nextPromo}
-                className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/50 hover:bg-white text-coffee-900 p-1 rounded-full shadow transition-all"
-              >
-                <ChevronRight size={20} />
-              </button>
-            </>
-          )}
         </div>
 
-        {/* Información y Botón */}
-        <div className="p-8 text-center bg-[#e4e7ec]">
-          <p className="text-[10px] text-gray-500 uppercase tracking-[0.2em] font-bold mb-2">Cafetería Manhattan</p>
-          <div className="min-h-[90px]">
-            <h3 className="text-2xl font-black text-gray-800 mb-2 font-display leading-tight">{producto.nombre}</h3>
-            <p className="text-xs text-gray-500 max-w-sm mx-auto leading-relaxed px-2 line-clamp-2">{producto.descripcion}</p>
-          </div>
-          
-          <div className="text-3xl font-black text-gray-700 mb-8 mt-2 flex justify-center items-center gap-3">
-            {producto.precio_original && <span className="text-sm text-gray-400 line-through">Q{producto.precio_original}</span>}
-            Q{Number(producto.precio || 0).toFixed(2)}
-          </div>
+        {/* Detalles de la Promoción */}
+        <h3 className="text-lg font-extrabold text-[#382320] mb-1 font-display tracking-tight leading-snug">
+          {promoActual.nombre}
+        </h3>
 
-          <div className="flex items-center justify-between mt-2">
-            <button onClick={onClose} className="text-gray-500 hover:text-gray-800 font-medium text-xs transition-colors px-2">
-              Ver menú completo
-            </button>
-            <button
-              onClick={handleOrdenar}
-              className="py-3 px-5 bg-[#665345] hover:bg-[#4d3e33] text-white text-sm font-medium rounded-xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transition-all"
+        <p className="text-stone-500 text-xs font-medium leading-relaxed mb-4 line-clamp-2">
+          {promoActual.descripcion}
+        </p>
+
+        {/* Flechas de navegación si hay múltiples promociones */}
+        {promociones.length > 1 && (
+          <div className="flex items-center justify-between mb-4">
+            <button 
+              onClick={prevPromo}
+              className="text-stone-500 hover:text-[#382320] text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
-              <ShoppingBag size={16} />
-              <span>Añadir al carrito</span>
+              <ChevronLeft size={16} /> Anterior
+            </button>
+            <span className="text-[10px] font-extrabold text-stone-400 font-mono">
+              {currentIndex + 1} / {promociones.length}
+            </span>
+            <button 
+              onClick={nextPromo}
+              className="text-stone-500 hover:text-[#382320] text-xs font-bold flex items-center gap-1 cursor-pointer"
+            >
+              Siguiente <ChevronRight size={16} />
             </button>
           </div>
-          
-          {/* Indicadores */}
-          {promociones.length > 1 && (
-            <div className="flex justify-center gap-1.5 mt-5">
-              {promociones.map((_, idx) => (
-                <div key={idx} className={`h-1.5 rounded-full transition-all ${idx === currentIndex ? 'w-4 bg-[#665345]' : 'w-1.5 bg-gray-300'}`} />
-              ))}
-            </div>
-          )}
-        </div>
+        )}
+
+        {/* Mensaje de Confirmación o Botón dinámico según autenticación */}
+        {mensajeAplicado ? (
+          <div className="p-3 bg-stone-100 border border-stone-200 text-[#382320] rounded-2xl flex items-center justify-center gap-2 text-xs font-extrabold animate-fade-in">
+            <Check size={16} className="text-emerald-600" />
+            <span>¡Descuento de {Number(promoActual.descuento_porcentaje).toFixed(0)}% activado!</span>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {/* Botón Principal: ¡APLICAR! o "INICIA SESIÓN PARA APLICAR DESCUENTO" si no hay sesión */}
+            <button
+              onClick={handleBotonAccion}
+              className="w-full py-3 px-4 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl flex items-center justify-center transition-all active:scale-95 cursor-pointer border border-[#4e362e] text-center"
+            >
+              <span>{usuario ? '¡APLICAR!' : 'INICIA SESIÓN PARA APLICAR DESCUENTO'}</span>
+            </button>
+
+            <button
+              onClick={() => {
+                onClose();
+                navigate('/menu');
+              }}
+              className="w-full py-2.5 px-4 bg-stone-100 hover:bg-stone-200 text-[#382320] font-extrabold text-xs rounded-2xl flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs"
+            >
+              <span>Explorar el Menú</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        )}
 
       </div>
     </div>

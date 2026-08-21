@@ -1,137 +1,357 @@
 import { useState, useEffect } from 'react';
-import { Truck, CheckCircle, PackageSearch, Clock, ChevronRight, Loader2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Truck, Clock, ChevronRight, ShoppingBag, CheckCircle, X, MapPin, CreditCard, Calendar, Coffee } from 'lucide-react';
 import api from '../../api/axios';
 
 export default function MisPedidos() {
-  const [pedidosActivos, setPedidosActivos] = useState<any[]>([]);
-  const [pedidosEntregados, setPedidosEntregados] = useState<any[]>([]);
-  const [cargando, setCargando] = useState(true);
-  
-  useEffect(() => {
-    let intervalo: any;
-    
-    const fetchPedidos = async () => {
-      try {
-        const res = await api.get('/pedidos');
-        const activos = res.data.filter((p: any) => ['Pendiente', 'En preparación', 'En camino'].includes(p.estado));
-        const entregados = res.data.filter((p: any) => !['Pendiente', 'En preparación', 'En camino'].includes(p.estado));
-        
-        setPedidosActivos(activos);
-        setPedidosEntregados(entregados);
-      } catch (err) {
-        console.error("Error al obtener el historial de pedidos:", err);
-      } finally {
-        setCargando(false);
-      }
+    const [pedidos, setPedidos] = useState<any[]>(() => {
+        try {
+            const cached = localStorage.getItem('manhattan_mis_pedidos');
+            return cached ? JSON.parse(cached) : [];
+        } catch {
+            return [];
+        }
+    });
+    const [cargando, setCargando] = useState<boolean>(() => {
+        try {
+            const cached = localStorage.getItem('manhattan_mis_pedidos');
+            return !cached; // Si hay caché, no mostramos el spinner inicialmente
+        } catch {
+            return true;
+        }
+    });
+    const [modalAbierto, setModalAbierto] = useState(false);
+    const [pedidoDetalle, setPedidoDetalle] = useState<any | null>(null);
+    const [cargandoDetalle, setCargandoDetalle] = useState(false);
+
+    const cargarPedidos = async (mostrarSpinner = false) => {
+        try {
+            if (mostrarSpinner) setCargando(true);
+            const res = await api.get('/pedidos');
+            const data = res.data || [];
+            setPedidos(data);
+            try {
+                localStorage.setItem('manhattan_mis_pedidos', JSON.stringify(data));
+            } catch (e) {
+                console.error("Error guardando caché de pedidos:", e);
+            }
+        } catch (err) {
+            console.error("Error al cargar mis pedidos:", err);
+        } finally {
+            if (mostrarSpinner) setCargando(false);
+        }
     };
-    
-    fetchPedidos();
-    intervalo = setInterval(fetchPedidos, 5000); // Polling cada 5 segundos
-    
-    return () => clearInterval(intervalo);
-  }, []);
 
-  const formatearFecha = (fecha: string) => {
-    return new Date(fecha).toLocaleDateString('es-GT', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
-  };
+    useEffect(() => {
+        // Carga inicial: solo muestra el spinner si no hay caché
+        const tieneCache = !!localStorage.getItem('manhattan_mis_pedidos');
+        cargarPedidos(!tieneCache);
 
-  if (cargando) {
+        // Actualizar periódicamente sin mostrar el spinner
+        const interval = setInterval(() => cargarPedidos(false), 8000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const abrirDetalle = async (id: number) => {
+        try {
+            setCargandoDetalle(true);
+            setModalAbierto(true);
+            const res = await api.get(`/pedidos/${id}`);
+            setPedidoDetalle(res.data);
+        } catch (err) {
+            console.error("Error al cargar detalle del pedido:", err);
+        } finally {
+            setCargandoDetalle(false);
+        }
+    };
+
+    const pedidosEnProceso = pedidos.filter(p => p.estado !== 'Entregado' && p.estado !== 'Cancelado');
+    const pedidosCompletados = pedidos.filter(p => p.estado === 'Entregado' || p.estado === 'Cancelado');
+
+    const formatearFecha = (fechaStr: string) => {
+        try {
+            if (!fechaStr) return '';
+            const f = new Date(fechaStr);
+            return new Intl.DateTimeFormat('es-GT', { 
+                timeZone: 'America/Guatemala',
+                day: '2-digit', 
+                month: 'short', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            }).format(f);
+        } catch {
+            return fechaStr;
+        }
+    };
+
     return (
-      <div className="flex-grow flex items-center justify-center bg-cream min-h-screen">
-        <Loader2 className="animate-spin text-coffee-500" size={64} />
-      </div>
+        <div className="flex-grow py-12 px-4 sm:px-6 lg:px-8 text-[#382320] min-h-[85vh] animate-fade-in">
+            <div className="max-w-4xl mx-auto">
+                
+                {/* Encabezado Principal Calcado de media_1787287692654.png */}
+                <div className="text-center mb-10">
+                    <h1 className="text-4xl sm:text-5xl font-display font-extrabold text-[#382320] mb-3 tracking-tight">
+                        Mis Pedidos
+                    </h1>
+                    <p className="text-stone-500 text-base font-medium">
+                        Revisa el estado de tus compras y tu historial.
+                    </p>
+                </div>
+
+                {cargando ? (
+                    <div className="text-center py-20">
+                        <div className="w-12 h-12 border-4 border-[#8c6756] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                        <p className="text-stone-500 font-bold text-sm">Cargando tus compras...</p>
+                    </div>
+                ) : (
+                    <div className="space-y-10">
+                        
+                        {/* SECCIÓN 1: Pedidos en Proceso */}
+                        <div>
+                            <div className="flex items-center gap-2 mb-6 text-[#382320]">
+                                <Truck size={22} className="text-[#8c6756]" />
+                                <h2 className="text-lg font-extrabold font-display tracking-tight text-[#382320]">
+                                    Pedidos en Proceso
+                                </h2>
+                            </div>
+
+                            {pedidosEnProceso.length === 0 ? (
+                                <div className="bg-white rounded-[2.5rem] border border-slate-100 p-8 text-center shadow-sm">
+                                    <ShoppingBag size={48} className="mx-auto text-stone-300 mb-3" />
+                                    <h3 className="text-base font-extrabold text-[#382320] font-display">
+                                        No tienes pedidos en proceso actualmente
+                                    </h3>
+                                    <p className="text-stone-500 text-xs font-medium mt-1">
+                                        Tus órdenes de consumo recién solicitadas aparecerán aquí.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {pedidosEnProceso.map((pedido) => (
+                                        <div
+                                            key={pedido.id}
+                                            onClick={() => abrirDetalle(pedido.id)}
+                                            className="bg-white rounded-[2.5rem] border border-slate-100 p-6 sm:p-8 shadow-sm hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-4 group"
+                                        >
+                                            <div className="flex items-center gap-5">
+                                                {/* Icono de Reloj en Círculo Suave Calcado */}
+                                                <div className="w-14 h-14 rounded-full bg-stone-100 border border-stone-200/80 flex items-center justify-center text-[#8c6756] flex-shrink-0">
+                                                    <Clock size={24} />
+                                                </div>
+                                                <div>
+                                                    <span className="text-[11px] font-extrabold text-stone-400 uppercase tracking-widest block">
+                                                        ORDEN #{pedido.id}
+                                                    </span>
+                                                    <h3 className="text-xl font-extrabold text-[#382320] font-display mt-0.5">
+                                                        {pedido.estado}
+                                                    </h3>
+                                                    <p className="text-stone-500 text-xs font-medium mt-1">
+                                                        {formatearFecha(pedido.fecha || pedido.created_at)}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-4 text-right">
+                                                <div>
+                                                    <span className="text-[11px] font-extrabold text-stone-400 uppercase tracking-widest block">
+                                                        TOTAL
+                                                    </span>
+                                                    <span className="text-2xl font-black text-[#382320] font-mono">
+                                                        Q{Number(pedido.total || 0).toFixed(2)}
+                                                    </span>
+                                                </div>
+                                                <ChevronRight size={22} className="text-stone-400 group-hover:text-[#382320] group-hover:translate-x-1 transition-all" />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* SECCIÓN 2: Historial de Pedidos Completados */}
+                        <div>
+                            <div className="flex items-center gap-2 mb-6 text-[#382320]">
+                                <CheckCircle size={22} className="text-[#8c6756]" />
+                                <h2 className="text-lg font-extrabold font-display tracking-tight text-[#382320]">
+                                    Historial de Compras
+                                </h2>
+                            </div>
+
+                            {pedidosCompletados.length === 0 ? (
+                                <div className="bg-white rounded-[2.5rem] border border-slate-100 p-8 text-center shadow-sm">
+                                    <ShoppingBag size={48} className="mx-auto text-stone-300 mb-3" />
+                                    <h3 className="text-base font-extrabold text-[#382320] font-display">
+                                        Aún no tienes pedidos completados en tu historial
+                                    </h3>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {pedidosCompletados.map((pedido) => (
+                                        <div
+                                            key={pedido.id}
+                                            onClick={() => abrirDetalle(pedido.id)}
+                                            className="bg-white/80 rounded-[2.5rem] border border-slate-100 p-6 sm:p-8 shadow-sm hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-4 group"
+                                        >
+                                            <div className="flex items-center gap-5">
+                                                <div className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 flex-shrink-0">
+                                                    <CheckCircle size={24} />
+                                                </div>
+                                                <div>
+                                                    <span className="text-[11px] font-extrabold text-stone-400 uppercase tracking-widest block">
+                                                        ORDEN #{pedido.id}
+                                                    </span>
+                                                    <h3 className="text-xl font-extrabold text-[#382320] font-display mt-0.5">
+                                                        {pedido.estado}
+                                                    </h3>
+                                                    <p className="text-stone-500 text-xs font-medium mt-1">
+                                                        {formatearFecha(pedido.fecha || pedido.created_at)}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-4 text-right">
+                                                <div>
+                                                    <span className="text-[11px] font-extrabold text-stone-400 uppercase tracking-widest block">
+                                                        TOTAL
+                                                    </span>
+                                                    <span className="text-2xl font-black text-[#382320] font-mono">
+                                                        Q{Number(pedido.total || 0).toFixed(2)}
+                                                    </span>
+                                                </div>
+                                                <ChevronRight size={22} className="text-stone-400 group-hover:text-[#382320] group-hover:translate-x-1 transition-all" />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                    </div>
+                )}
+            </div>
+
+            {/* Modal de Detalle de Pedido */}
+            {modalAbierto && (
+                <div 
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-lg animate-fade-in overflow-y-auto"
+                    onClick={() => setModalAbierto(false)}
+                >
+                    <div 
+                        className="bg-white rounded-[2.5rem] p-8 sm:p-10 max-w-lg w-full shadow-2xl relative border border-slate-100 animate-slide-up text-[#382320] max-h-[90vh] overflow-y-auto my-auto"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <button 
+                            onClick={() => setModalAbierto(false)} 
+                            className="absolute top-6 right-6 text-stone-500 hover:text-[#382320] bg-stone-100 hover:bg-stone-200 rounded-full p-2 transition-all cursor-pointer shadow-xs"
+                            aria-label="Cerrar"
+                        >
+                            <X size={20} />
+                        </button>
+
+                        {cargandoDetalle ? (
+                            <div className="text-center py-16">
+                                <div className="animate-spin w-10 h-10 border-4 border-[#382320] border-t-transparent rounded-full mx-auto mb-4"></div>
+                                <p className="text-stone-500 font-bold text-sm">Cargando productos de tu compra...</p>
+                            </div>
+                        ) : pedidoDetalle ? (
+                            <div>
+                                <div className="flex items-center gap-3 mb-6">
+                                    <div className="w-12 h-12 bg-[#382320] text-white rounded-2xl flex items-center justify-center shadow-md">
+                                        <Coffee size={24} />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-2xl font-extrabold font-display tracking-tight text-[#382320]">
+                                            Detalle de Orden #{pedidoDetalle.id}
+                                        </h3>
+                                        <span className={`inline-block text-xs font-bold px-3 py-1 rounded-full mt-1 ${
+                                            pedidoDetalle.estado === 'Entregado' ? 'bg-green-100 text-green-800' :
+                                            pedidoDetalle.estado === 'En camino' ? 'bg-blue-100 text-blue-800' :
+                                            'bg-amber-100 text-amber-800'
+                                        }`}>
+                                            {pedidoDetalle.estado}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Información general */}
+                                <div className="bg-stone-50 rounded-2xl p-4 mb-6 space-y-2 border border-stone-200/70 text-xs font-medium text-stone-700">
+                                    <div className="flex items-center gap-2">
+                                        <Calendar size={16} className="text-[#8c6756]" />
+                                        <span>Fecha: {formatearFecha(pedidoDetalle.created_at)}</span>
+                                    </div>
+                                    {pedidoDetalle.direccion && (
+                                        <div className="flex items-center gap-2">
+                                            <MapPin size={16} className="text-[#8c6756]" />
+                                            <span>Entrega: {pedidoDetalle.direccion}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex items-center gap-2">
+                                        <CreditCard size={16} className="text-[#8c6756]" />
+                                        <span>Pago: {pedidoDetalle.metodo_pago === 'tarjeta' ? 'Tarjeta de Crédito / Débito' : 'Efectivo contra entrega'}</span>
+                                    </div>
+                                </div>
+
+                                {/* Lista de Productos Comprados */}
+                                <h4 className="font-extrabold text-[#382320] text-base mb-3 font-display">Productos Adquiridos:</h4>
+                                <div className="space-y-3 mb-6 max-h-60 overflow-y-auto pr-1">
+                                    {pedidoDetalle.detalle && pedidoDetalle.detalle.map((item: any, idx: number) => (
+                                        <div key={idx} className="bg-white border border-stone-200/80 rounded-xl p-3.5 flex justify-between items-center shadow-2xs">
+                                            <div className="flex items-center gap-3">
+                                                {item.imagen_url ? (
+                                                    <img src={item.imagen_url} alt={item.nombre} className="w-12 h-12 rounded-lg object-cover" />
+                                                ) : (
+                                                    <div className="w-12 h-12 bg-stone-100 rounded-lg flex items-center justify-center text-[#8c6756]">
+                                                        <Coffee size={20} />
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <h5 className="font-bold text-[#382320] text-sm leading-snug">
+                                                        {item.nombre}
+                                                    </h5>
+                                                    <div className="flex items-center gap-2 text-xs text-stone-500 mt-0.5">
+                                                        <span>Cantidad: <strong>{item.cantidad}</strong></span>
+                                                        <span>•</span>
+                                                        <span>P/U: Q{Number(item.precio_unitario || 0).toFixed(2)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <span className="font-extrabold text-[#382320] text-base font-mono">
+                                                Q{(Number(item.precio_unitario || 0) * item.cantidad).toFixed(2)}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {/* Totales */}
+                                <div className="border-t border-stone-200 pt-4 space-y-1.5 text-sm">
+                                    <div className="flex justify-between text-stone-600 font-medium">
+                                        <span>Subtotal</span>
+                                        <span className="font-bold text-[#382320]">Q{Number(pedidoDetalle.subtotal || 0).toFixed(2)}</span>
+                                    </div>
+                                    {Number(pedidoDetalle.descuento || 0) > 0 && (
+                                        <div className="flex justify-between text-green-700 font-bold">
+                                            <span>Descuento Aplicado</span>
+                                            <span>-Q{Number(pedidoDetalle.descuento || 0).toFixed(2)}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex justify-between text-xl font-black text-[#382320] pt-2 border-t border-stone-200 font-display">
+                                        <span>Total Pagado</span>
+                                        <span className="text-2xl font-black text-[#382320] font-mono">Q{Number(pedidoDetalle.total || 0).toFixed(2)}</span>
+                                    </div>
+                                </div>
+
+                                <button 
+                                    onClick={() => setModalAbierto(false)}
+                                    className="w-full mt-6 py-3.5 bg-[#382320] hover:bg-[#4e362e] text-white font-bold text-base rounded-2xl transition-all shadow-md active:scale-95 cursor-pointer uppercase tracking-wider text-xs"
+                                >
+                                    Cerrar Detalle
+                                </button>
+                            </div>
+                        ) : null}
+                    </div>
+                </div>
+            )}
+        </div>
     );
-  }
-
-  return (
-    <div className="flex-grow bg-cream py-16 px-4 sm:px-6 lg:px-8 relative">
-      <div className="max-w-4xl mx-auto z-10 relative">
-        <div className="text-center animate-fade-in mb-10">
-          <h1 className="text-4xl md:text-5xl font-display font-bold text-coffee-950 mb-4 tracking-tight">
-            Mis Pedidos
-          </h1>
-          <p className="text-coffee-600 text-lg font-medium">Revisa el estado de tus compras y tu historial.</p>
-        </div>
-
-        {/* Sección: Pedidos en Proceso */}
-        <div className="mb-12 animate-slide-up">
-          <h2 className="text-xl font-bold text-coffee-900 mb-6 flex items-center gap-2 border-b border-coffee-200 pb-3">
-            <Truck size={24} className="text-coffee-600" strokeWidth={1.5} /> 
-            Pedidos en Proceso
-          </h2>
-          
-          {pedidosActivos.length > 0 ? (
-            <div className="space-y-4">
-              {pedidosActivos.map(pedido => (
-                <div key={pedido.id} className="bg-white/40 backdrop-blur-md rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/60 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-4 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-0.5 transition-all duration-300">
-                  <div className="flex items-center gap-6 w-full md:w-auto">
-                    <div className="p-4 bg-white rounded-full text-coffee-500 shadow-sm border border-coffee-100/50">
-                      <Clock size={28} strokeWidth={1.5} />
-                    </div>
-                    <div>
-                      <span className="text-xs text-coffee-500 uppercase tracking-widest font-bold">Orden #{pedido.id}</span>
-                      <h3 className="text-xl font-bold text-coffee-950 mb-1">{pedido.estado}</h3>
-                      <p className="text-coffee-600 text-sm font-medium">{formatearFecha(pedido.created_at)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between md:justify-end w-full md:w-auto gap-8">
-                    <div className="text-right">
-                      <p className="text-xs text-coffee-500 uppercase tracking-wider font-bold">Total</p>
-                      <p className="text-2xl font-bold text-coffee-950 font-display">Q{Number(pedido.total).toFixed(2)}</p>
-                    </div>
-                    <button className="text-coffee-400 hover:text-coffee-900 transition-colors hidden sm:block p-2">
-                      <ChevronRight size={24} strokeWidth={1.5} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-white/40 backdrop-blur-md border border-white/60 rounded-3xl p-10 text-center shadow-sm">
-              <PackageSearch size={48} className="mx-auto text-coffee-300 mb-4" strokeWidth={1} />
-              <p className="text-coffee-700 font-medium text-lg">No tienes pedidos en proceso actualmente.</p>
-              <Link to="/menu" className="text-coffee-900 font-bold mt-4 inline-flex items-center border-b-2 border-coffee-900 pb-1 hover:text-coffee-700 hover:border-coffee-700 transition-colors">
-                Hacer un pedido
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Sección: Historial (Entregados) */}
-        <div className="animate-slide-up" style={{ animationDelay: '0.1s' }}>
-          <h2 className="text-xl font-bold text-coffee-900 mb-6 flex items-center gap-2 border-b border-coffee-200 pb-3">
-            <CheckCircle size={24} className="text-coffee-600" strokeWidth={1.5} /> 
-            Historial de Entregas
-          </h2>
-          
-          {pedidosEntregados.length > 0 ? (
-            <div className="space-y-4">
-              {pedidosEntregados.map(pedido => (
-                <div key={pedido.id} className={`bg-white/40 backdrop-blur-sm rounded-3xl shadow-sm border border-white/60 p-6 flex flex-col md:flex-row items-center justify-between gap-4 transition-all duration-300 ${pedido.estado === 'Cancelado' ? 'opacity-60' : 'hover:bg-white/60'}`}>
-                  <div className="flex items-center gap-6 w-full md:w-auto">
-                    <div>
-                      <span className="text-xs text-coffee-500 uppercase tracking-widest font-bold">Orden #{pedido.id}</span>
-                      <h3 className={`text-lg font-bold ${pedido.estado === 'Cancelado' ? 'text-red-700' : 'text-coffee-900'}`}>{pedido.estado}</h3>
-                      <p className="text-coffee-600 text-sm font-medium">{formatearFecha(pedido.created_at)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between md:justify-end w-full md:w-auto gap-8">
-                    <div className="text-right">
-                      <p className="text-2xl font-bold text-coffee-950 font-display">Q{Number(pedido.total).toFixed(2)}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-white/40 backdrop-blur-md border border-white/60 rounded-3xl p-10 text-center shadow-sm">
-              <p className="text-coffee-600 font-medium">Aún no tienes un historial de pedidos.</p>
-            </div>
-          )}
-        </div>
-
-      </div>
-    </div>
-  );
 }

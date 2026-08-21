@@ -1,29 +1,29 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
-import { ShoppingBag, X } from "lucide-react";
+import { X, Coffee, ChevronDown, ChevronUp } from "lucide-react";
 import api from "../../api/axios";
 
 interface Recompensa {
-    id:number;
-    nombre:string;
-    descripcion:string;
-    puntos_requeridos:number;
-    imagen_url?:string;
+    id: number;
+    nombre: string;
+    descripcion: string;
+    puntos_requeridos: number;
+    imagen_url?: string;
 }
 
-interface Props{
-    puntosUsuario:number;
+interface Props {
+    puntosUsuario: number;
 }
 
-export default function RewardCards({puntosUsuario}:Props){
+export default function RewardCards({ puntosUsuario }: Props) {
     const { usuario } = useAuth();
-    const { items } = useCart();
-    const navigate = useNavigate();
-
+    const { items, agregarAlCarrito } = useCart();
     const [recompensas, setRecompensas] = useState<Recompensa[]>([]);
     const [mostrarAlerta, setMostrarAlerta] = useState(false);
+    const [exitoToast, setExitoToast] = useState<string | null>(null);
+    const [expandidos, setExpandidos] = useState<{ [key: number]: boolean }>({});
 
     useEffect(() => {
         api.get('/recompensas')
@@ -31,107 +31,162 @@ export default function RewardCards({puntosUsuario}:Props){
             .catch(err => console.error("Error cargando recompensas", err));
     }, []);
 
-    const handleCanjear = (recompensa: Recompensa) => {
+    const toggleExpandir = (id: number) => {
+        setExpandidos(prev => ({ ...prev, [id]: !prev[id] }));
+    };
+
+    const handleCanjear = (recompensa: any) => {
         if (items.length === 0) {
             setMostrarAlerta(true);
             return;
         }
-        navigate('/checkout', { 
-            state: { 
-                recompensaId: recompensa.id,
-                puntosRequeridos: recompensa.puntos_requeridos,
-                recompensaNombre: recompensa.nombre 
-            } 
+
+        const nombreProd = recompensa.nombre_producto || recompensa.nombre || 'Producto Recompensa';
+        const recId = recompensa.recompensa_id || recompensa.id;
+        const prodId = recompensa.producto_id || recompensa.id;
+
+        agregarAlCarrito({
+            id: Number(prodId),
+            nombre: `${nombreProd} (Canje)`,
+            precio: 0.01,
+            imagen: recompensa.imagen_url || '',
+            cantidad: 1,
+            es_canje: true,
+            recompensa_id: Number(recId),
+            puntos_requeridos: Number(recompensa.puntos_requeridos)
         });
+
+        setExitoToast(`¡${nombreProd} agregada a tu carrito!`);
+        setTimeout(() => setExitoToast(null), 3500);
     };
 
-    return(
-        <div className="grid md:grid-cols-3 gap-8 mt-10">
-            {recompensas.map((recompensa)=>{
+    return (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {recompensas.map((recompensa: any) => {
+                const recId = recompensa.recompensa_id || recompensa.id;
                 const desbloqueada = usuario ? puntosUsuario >= recompensa.puntos_requeridos : false;
+                const nombreMostrar = recompensa.nombre_producto || recompensa.nombre || 'Recompensa';
+                const esExpandido = expandidos[recId] || false;
+                const tieneDescripcionLarga = recompensa.descripcion && recompensa.descripcion.length > 80;
 
-                return(
+                return (
                     <div
-                        key={recompensa.id}
-                        className="bg-white/95 backdrop-blur-md rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 border border-white/40 flex flex-col"
+                        key={recId}
+                        className="bg-white/70 backdrop-blur-3xl rounded-[2.5rem] border border-white/80 p-7 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.06)] hover:shadow-xl transition-all duration-500 flex flex-col justify-between text-[#382320]"
                     >
-                        <div className="relative h-56 overflow-hidden">
-                            {recompensa.imagen_url ? (
-                                <img
-                                    src={recompensa.imagen_url}
-                                    alt={recompensa.nombre}
-                                    className="w-full h-full object-cover"
-                                />
-                            ) : (
-                                <div className="w-full h-full bg-gray-300 flex items-center justify-center">
-                                    <span className="text-gray-500 font-medium">Sin imagen</span>
+                        <div>
+                            {/* Imagen con Insignia de Puntos en Cristal */}
+                            <div className="relative h-52 rounded-[1.8rem] overflow-hidden mb-5 bg-stone-100/80 border border-white/80 shadow-2xs group">
+                                {recompensa.imagen_url ? (
+                                    <img
+                                        src={recompensa.imagen_url}
+                                        alt={nombreMostrar}
+                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                                    />
+                                ) : (
+                                    <div className="w-full h-full bg-stone-100 flex items-center justify-center text-stone-400">
+                                        <Coffee size={36} />
+                                    </div>
+                                )}
+                                <div className="absolute top-3.5 right-3.5 bg-[#382320] text-white px-3.5 py-1.5 rounded-full text-xs font-black uppercase font-mono shadow-md border border-[#4e362e]">
+                                    {recompensa.puntos_requeridos} PTS
                                 </div>
-                            )}
-                            <div className={`absolute top-4 right-4 px-4 py-2 rounded-full text-sm font-semibold
-                            ${desbloqueada
-                                ? "bg-[#6F4E37] text-white"
-                                : "bg-white text-[#4B2E2B]"}`}>
-                                {desbloqueada ? "Disponible" : `${recompensa.puntos_requeridos} pts`}
+                            </div>
+
+                            <h3 className="text-xl font-extrabold text-[#382320] font-display tracking-tight mb-2">
+                                {nombreMostrar}
+                            </h3>
+                            
+                            {/* Descripción Compacta con Opción de Expandir */}
+                            <div className="mb-6">
+                                <p className={`text-stone-500 text-xs font-medium leading-relaxed transition-all ${!esExpandido ? 'line-clamp-2' : ''}`}>
+                                    {recompensa.descripcion}
+                                </p>
+                                {tieneDescripcionLarga && (
+                                    <button 
+                                        onClick={() => toggleExpandir(recId)}
+                                        className="text-[#8c6756] font-extrabold text-[11px] mt-1 hover:underline flex items-center gap-1 cursor-pointer focus:outline-none"
+                                    >
+                                        {esExpandido ? (
+                                            <>Mostrar menos <ChevronUp size={12} /></>
+                                        ) : (
+                                            <>Leer descripción completa... <ChevronDown size={12} /></>
+                                        )}
+                                    </button>
+                                )}
                             </div>
                         </div>
-                        <div className="p-6 flex flex-col flex-grow">
-                            <h3 className="text-2xl font-bold text-coffee-950">
-                                {recompensa.nombre}
-                            </h3>
-                            <p className="text-coffee-700 mt-4 flex-grow">
-                                {recompensa.descripcion}
-                            </p>
-                            <button
-                                disabled={!desbloqueada}
-                                onClick={() => handleCanjear(recompensa)}
-                                className={`mt-8 py-3 rounded-xl transition font-medium shadow-sm
-                                ${desbloqueada
-                                    ? "bg-coffee-900 text-white hover:bg-coffee-800 hover:shadow-md"
+
+                        <button
+                            disabled={!desbloqueada}
+                            onClick={() => handleCanjear(recompensa)}
+                            className={`w-full py-4 rounded-2xl transition-all font-extrabold text-xs uppercase tracking-wider shadow-xs cursor-pointer ${
+                                desbloqueada
+                                    ? "bg-[#382320] hover:bg-[#4e362e] text-white shadow-md active:scale-95 border border-[#4e362e]"
                                     : !usuario 
-                                        ? "bg-coffee-100 text-coffee-800 cursor-not-allowed border border-coffee-200"
-                                        : "bg-gray-200 text-gray-500 cursor-not-allowed"
-                                }`}
-                            >
-                                {desbloqueada
-                                    ? "Canjear recompensa"
-                                    : !usuario 
-                                        ? "Inicia sesión para canjear"
-                                        : "Bloqueada"}
-                            </button>
-                        </div>
+                                        ? "bg-white/60 text-stone-400 cursor-not-allowed border border-white/80"
+                                        : "bg-white/60 text-stone-400 cursor-not-allowed border border-white/80"
+                            }`}
+                        >
+                            {desbloqueada
+                                ? "CANJEAR RECOMPENSA"
+                                : !usuario 
+                                    ? "INICIA SESIÓN PARA CANJEAR"
+                                    : "SIGUE COMPRANDO PARA ACUMULAR PUNTOS"}
+                        </button>
                     </div>
-                )
+                );
             })}
 
-            {/* Custom Alert Modal for Empty Cart */}
+            {/* Modal emergente Estilo Apple Glassmorphism de Carrito Vacío */}
             {mostrarAlerta && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-                    <div className="bg-white rounded-[2rem] p-8 max-w-sm w-full shadow-2xl relative text-center border border-coffee-100">
+                <div 
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/50 backdrop-blur-xl animate-fade-in overflow-y-auto"
+                    onClick={() => setMostrarAlerta(false)}
+                >
+                    <div 
+                        className="bg-white/80 backdrop-blur-3xl rounded-[2.5rem] p-8 sm:p-10 max-w-sm w-full shadow-2xl relative text-center border border-white/90 animate-slide-up my-auto text-[#382320]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <button 
                             onClick={() => setMostrarAlerta(false)} 
-                            className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 bg-gray-100 rounded-full p-2"
+                            className="absolute top-5 right-5 text-stone-500 hover:text-[#382320] bg-stone-100 hover:bg-stone-200 rounded-full p-2 transition-all cursor-pointer shadow-xs"
+                            aria-label="Cerrar"
                         >
-                            <X size={20} />
+                            <X size={18} />
                         </button>
-                        
-                        <div className="bg-coffee-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 mt-4">
-                            <ShoppingBag size={40} className="text-coffee-600" />
+
+                        <div className="w-16 h-16 bg-[#382320] text-white rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg border border-[#4e362e]">
+                            <Coffee size={32} />
                         </div>
-                        
-                        <h3 className="text-2xl font-bold text-coffee-950 mb-3 font-display">Carrito Vacío</h3>
-                        <p className="text-coffee-700 mb-8">
-                            Para poder aplicar el descuento de tus puntos, primero necesitas agregar deliciosos productos a tu carrito.
+
+                        <h3 className="text-2xl font-extrabold text-[#382320] mb-2 font-display tracking-tight">
+                            Selección de Recompensas
+                        </h3>
+
+                        <p className="text-stone-500 text-xs font-medium leading-relaxed mb-6">
+                            Las recompensas exclusivas por puntos se agregan a un pedido activo. Agrega al menos un producto desde el menú a tu carrito para disfrutar este beneficio.
                         </p>
-                        
+
                         <Link 
                             to="/menu"
-                            className="block w-full py-3.5 bg-coffee-900 text-white font-bold rounded-xl hover:bg-black transition-all shadow-md"
+                            className="block w-full py-4 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl transition-all shadow-md active:scale-95 text-center border border-[#4e362e]"
                         >
-                            Ir al Menú
+                            Explorar el Menú
                         </Link>
                     </div>
                 </div>
             )}
+
+            {/* Toast de Éxito al Agregar Recompensa */}
+            {exitoToast && (
+                <div className="fixed bottom-6 right-6 z-50 bg-[#382320] text-white px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-md border border-[#4e362e] flex items-center gap-3 animate-slide-up font-extrabold text-sm">
+                    <span>{exitoToast}</span>
+                    <Link to="/carrito" className="ml-2 bg-white text-[#382320] px-3 py-1.5 rounded-xl text-xs font-black hover:bg-stone-100 transition-colors uppercase">
+                        Ver Carrito
+                    </Link>
+                </div>
+            )}
         </div>
-    )
+    );
 }

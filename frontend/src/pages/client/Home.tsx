@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { Truck, ArrowRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import api from '../../api/axios';
 import PromotionModal from '../../components/promociones/PromotionModal';
@@ -21,43 +21,55 @@ export default function Home() {
       }).catch(err => console.error("Error al obtener promociones:", err));
     }
   }, []);
-  return (
-    <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center overflow-hidden">
-        {/* Background Image with Overlay */}
-        <div className="absolute inset-0 z-0">
-          <img 
-            src="https://images.unsplash.com/photo-1497935586351-b67a49e012bf?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80" 
-            alt="Fondo Cafetería" 
-            className="w-full h-full object-cover"
-          />
-          {/* Overlay mejorado: con un muy ligero desenfoque y un gradiente limpio para resaltar el texto */}
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent backdrop-blur-[2px]"></div>
-        </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full pt-8">
-          <div className="max-w-2xl animate-fade-in">
-            <h1 className="text-5xl md:text-7xl font-display font-bold text-white mb-6 leading-tight drop-shadow-lg">
-              Despierta tus <br/>
-              {/* Tono dorado para combinar con el Logo2 */}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-500 drop-shadow-sm">sentidos.</span>
-            </h1>
-            <p className="text-lg md:text-xl text-white/90 mb-10 max-w-lg leading-relaxed drop-shadow-md">
-              Descubre el verdadero sabor del café de especialidad. Tostado con perfección, preparado con pasión en el corazón de la ciudad.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Link to="/menu" className="btn-primary text-lg px-8 py-4 flex items-center justify-center gap-2 group">
-                Explorar el Menú
-                <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <Link to="/historia" className="btn-outline border-white text-white hover:bg-white hover:text-coffee-900 text-lg px-8 py-4 flex items-center justify-center">
-                Nuestra Historia
-              </Link>
-            </div>
+  return (
+    /* Imagen de fondo de pantalla completa + overlay crema suave */
+    <div className="flex-grow relative min-h-[calc(100vh-4rem)] flex items-center overflow-hidden animate-fade-in">
+
+      {/* Imagen de fondo extendida a pantalla completa */}
+      <div className="absolute inset-0 z-0">
+        <img
+          src="https://images.unsplash.com/photo-1497935586351-b67a49e012bf?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80"
+          alt="Café de Especialidad Manhattan"
+          className="w-full h-full object-cover"
+        />
+        {/* Overlay suave crema/oscuro para mantener legibilidad con el estilo actual */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FAF6F0]/95 via-[#FAF6F0]/75 to-[#FAF6F0]/20"></div>
+      </div>
+
+      {/* Contenido sobre la imagen */}
+      <div className="relative z-10 max-w-7xl w-full mx-auto px-6 sm:px-10 lg:px-16 py-20">
+        <div className="max-w-2xl animate-slide-up">
+
+          <h1 className="text-5xl sm:text-7xl md:text-8xl font-display font-extrabold text-[#382320] mb-6 leading-[1.05] tracking-tight drop-shadow-sm">
+            Despierta tus <br/>
+            <span className="text-[#8c6756]">sentidos.</span>
+          </h1>
+
+          <p className="text-stone-700 text-base sm:text-xl mb-10 leading-relaxed font-medium max-w-lg">
+            Descubre el verdadero sabor del café de especialidad. Tostado con perfección, preparado con pasión en el corazón de la Ciudad de Guatemala.
+          </p>
+
+          {/* Botones de Acción Apple Glassmorphism */}
+          <div className="flex flex-col sm:flex-row gap-4">
+            <Link
+              to="/menu"
+              className="bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-sm uppercase tracking-wider px-8 py-4 rounded-2xl shadow-md transition-all duration-300 flex items-center justify-center gap-2.5 active:scale-95 border border-[#4e362e]"
+            >
+              <Truck size={20} className="text-amber-400" />
+              <span>¡Ordenar ahora!</span>
+            </Link>
+
+            <Link
+              to="/historia"
+              className="bg-white/70 backdrop-blur-2xl hover:bg-white text-[#382320] font-extrabold text-sm uppercase tracking-wider px-8 py-4 rounded-2xl border border-white/80 transition-all duration-300 flex items-center justify-center gap-2 shadow-sm active:scale-95"
+            >
+              <span>Nuestra Historia</span>
+              <ArrowRight size={18} />
+            </Link>
           </div>
         </div>
-      </section>
+      </div>
 
       {promociones.length > 0 && (
         <PromotionModal
