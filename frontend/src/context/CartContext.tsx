@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 export interface ProductoCarrito {
   id: number;
@@ -6,14 +6,29 @@ export interface ProductoCarrito {
   precio: number;
   imagen: string;
   cantidad: number;
+  stock?: number;
+  es_canje?: boolean;
+  recompensa_id?: number;
+  puntos_requeridos?: number;
+}
+
+export interface PromocionAplicada {
+  id: number;
+  nombre: string;
+  descuento_porcentaje: number;
 }
 
 interface CartState {
   items: ProductoCarrito[];
   agregarAlCarrito: (producto: ProductoCarrito) => void;
-  removerDelCarrito: (id: number) => void;
-  actualizarCantidad: (id: number, cantidad: number) => void;
+  removerDelCarrito: (id: number, es_canje?: boolean) => void;
+  actualizarCantidad: (id: number, cantidad: number, maxStock?: number, es_canje?: boolean) => void;
   limpiarCarrito: () => void;
+  promocionAplicada: PromocionAplicada | null;
+  aplicarPromocion: (promo: PromocionAplicada) => void;
+  removerPromocion: () => void;
+  subtotal: number;
+  descuentoPromocion: number;
   total: number;
 }
 
@@ -21,32 +36,86 @@ const CartContext = createContext<CartState | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ProductoCarrito[]>([]);
+  const [promocionAplicada, setPromocionAplicada] = useState<PromocionAplicada | null>(() => {
+    try {
+      const saved = localStorage.getItem('promocionAplicada');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    if (promocionAplicada) {
+      localStorage.setItem('promocionAplicada', JSON.stringify(promocionAplicada));
+    } else {
+      localStorage.removeItem('promocionAplicada');
+    }
+  }, [promocionAplicada]);
 
   const agregarAlCarrito = (producto: ProductoCarrito) => {
     setItems(prev => {
-      const existente = prev.find(p => p.id === producto.id);
+      const existente = prev.find(p => p.id === producto.id && !!p.es_canje === !!producto.es_canje);
+      const stockDisponible = producto.stock ?? existente?.stock ?? 9999;
+
       if (existente) {
-        return prev.map(p => p.id === producto.id ? { ...p, cantidad: p.cantidad + producto.cantidad } : p);
+        const nuevaCantidad = Math.min(existente.cantidad + producto.cantidad, stockDisponible);
+        return prev.map(p => (p.id === producto.id && !!p.es_canje === !!producto.es_canje) ? { ...p, cantidad: nuevaCantidad, stock: stockDisponible } : p);
       }
-      return [...prev, producto];
+      
+      const cantidadInicial = Math.min(producto.cantidad, stockDisponible);
+      return [...prev, { ...producto, cantidad: cantidadInicial }];
     });
   };
 
-  const removerDelCarrito = (id: number) => {
-    setItems(prev => prev.filter(p => p.id !== id));
+  const removerDelCarrito = (id: number, es_canje?: boolean) => {
+    setItems(prev => prev.filter(p => !(p.id === id && !!p.es_canje === !!es_canje)));
   };
 
-  const actualizarCantidad = (id: number, cantidad: number) => {
+  const actualizarCantidad = (id: number, cantidad: number, maxStock?: number, es_canje?: boolean) => {
     if (cantidad < 1) return;
-    setItems(prev => prev.map(p => p.id === id ? { ...p, cantidad } : p));
+    setItems(prev => prev.map(p => {
+      if (p.id !== id || !!p.es_canje !== !!es_canje) return p;
+      const limite = maxStock ?? p.stock ?? 9999;
+      const cantidadValida = Math.min(cantidad, limite);
+      return { ...p, cantidad: cantidadValida };
+    }));
   };
 
-  const limpiarCarrito = () => setItems([]);
+  const aplicarPromocion = (promo: PromocionAplicada) => {
+    setPromocionAplicada(promo);
+  };
 
-  const total = items.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+  const removerPromocion = () => {
+    setPromocionAplicada(null);
+  };
+
+  const limpiarCarrito = () => {
+    setItems([]);
+    setPromocionAplicada(null);
+  };
+
+  const subtotal = items.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+  const porcentaje = Number(promocionAplicada?.descuento_porcentaje || 0);
+  const descuentoPromocion = (subtotal * porcentaje) / 100;
+  const total = Math.max(subtotal - descuentoPromocion, 0);
 
   return (
-    <CartContext.Provider value={{ items, agregarAlCarrito, removerDelCarrito, actualizarCantidad, limpiarCarrito, total }}>
+    <CartContext.Provider 
+      value={{ 
+        items, 
+        agregarAlCarrito, 
+        removerDelCarrito, 
+        actualizarCantidad, 
+        limpiarCarrito, 
+        promocionAplicada, 
+        aplicarPromocion, 
+        removerPromocion, 
+        subtotal, 
+        descuentoPromocion, 
+        total 
+      }}
+    >
       {children}
     </CartContext.Provider>
   );

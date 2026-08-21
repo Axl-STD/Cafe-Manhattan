@@ -16,18 +16,16 @@ export default function Perfil() {
         let intervalo: any;
         if (usuario) {
             const fetchActividad = async () => {
-                let pedidosActivos: any[] = [];
                 try {
                     const res = await api.get('/pedidos');
-                    const activos = res.data.filter((p: any) => ['Pendiente', 'En preparación', 'En camino'].includes(p.estado));
-                    const mapeados = activos.map((p: any) => ({
+                    const mapeados = (res.data || []).map((p: any) => ({
                         id: p.id,
                         producto: `Pedido #${p.id}`,
-                        fecha: new Date(p.creado_en).toLocaleDateString(),
-                        total: parseFloat(p.total),
-                        estado: p.estado
+                        fecha: p.created_at || p.creado_en ? new Date(p.created_at || p.creado_en).toLocaleDateString('es-GT', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Reciente',
+                        total: parseFloat(p.total || 0),
+                        estado: p.estado || 'Pendiente'
                     }));
-                    pedidosActivos = [...mapeados];
+                    setActividad(mapeados);
                 } catch (err) {
                     console.error("Error al obtener pedidos:", err);
                 }

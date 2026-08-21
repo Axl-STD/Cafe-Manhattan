@@ -21,10 +21,11 @@ export default function Home() {
       }).catch(err => console.error("Error al obtener promociones:", err));
     }
   }, []);
+
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center overflow-hidden">
+      {/* Hero Section ajustado hacia arriba */}
+      <section className="relative min-h-[calc(100vh-5rem)] flex items-start pt-12 sm:pt-20 md:pt-28 pb-16 overflow-hidden">
         {/* Background Image with Overlay */}
         <div className="absolute inset-0 z-0">
           <img 
@@ -36,22 +37,28 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent backdrop-blur-[2px]"></div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full pt-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
           <div className="max-w-2xl animate-fade-in">
             <h1 className="text-5xl md:text-7xl font-display font-bold text-white mb-6 leading-tight drop-shadow-lg">
               Despierta tus <br/>
-              {/* Tono dorado para combinar con el Logo2 */}
+              {/* Tono dorado para combinar con el Logo */}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-500 drop-shadow-sm">sentidos.</span>
             </h1>
             <p className="text-lg md:text-xl text-white/90 mb-10 max-w-lg leading-relaxed drop-shadow-md">
               Descubre el verdadero sabor del café de especialidad. Tostado con perfección, preparado con pasión en el corazón de la ciudad.
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
-              <Link to="/menu" className="btn-primary text-lg px-8 py-4 flex items-center justify-center gap-2 group">
+              <Link 
+                to="/menu" 
+                className="bg-coffee-600 hover:bg-coffee-700 text-white font-bold text-lg px-8 py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-2 group active:scale-95"
+              >
                 Explorar el Menú
-                <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform text-amber-300" />
               </Link>
-              <Link to="/historia" className="btn-outline border-white text-white hover:bg-white hover:text-coffee-900 text-lg px-8 py-4 flex items-center justify-center">
+              <Link 
+                to="/historia" 
+                className="border-2 border-white/80 bg-white/10 hover:bg-white text-white hover:text-coffee-950 font-bold text-lg px-8 py-4 rounded-2xl backdrop-blur-md transition-all duration-300 flex items-center justify-center shadow-md active:scale-95"
+              >
                 Nuestra Historia
               </Link>
             </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { CreditCard, Banknote, CheckCircle, Loader2, Star, MapPin, Plus, Gift, X } from 'lucide-react';
+import { CreditCard, Banknote, CheckCircle, Loader2, Star, MapPin, Plus, Gift, X, Coffee } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import api from '../../api/axios';
 
@@ -9,7 +9,7 @@ export default function Checkout() {
   const [procesando, setProcesando] = useState(false);
   const [pagoEstado, setPagoEstado] = useState<'idle' | 'banco' | 'autorizando' | 'exito'>('idle');
   const [exitoInfo, setExitoInfo] = useState<{ id: number, estado: string } | null>(null);
-  const { total, items, limpiarCarrito } = useCart();
+  const { total, items, agregarAlCarrito, limpiarCarrito, subtotal, descuentoPromocion, promocionAplicada } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -33,15 +33,19 @@ export default function Checkout() {
   const [nuevaDireccion, setNuevaDireccion] = useState('');
   const [mostrandoNuevaDireccion, setMostrandoNuevaDireccion] = useState(false);
   const [cargandoDatos, setCargandoDatos] = useState(true);
+  const [modalMensaje, setModalMensaje] = useState<string | null>(null);
 
   useEffect(() => {
     api.get('/cliente/perfil')
       .then(res => {
         setPuntosDisponibles(res.data.puntos || 0);
-        setDirecciones(res.data.direcciones || []);
-        if (res.data.direcciones && res.data.direcciones.length > 0) {
-          const principal = res.data.direcciones.find((d: any) => d.es_principal);
-          setDireccionSeleccionada(principal ? principal.id : res.data.direcciones[0].id);
+        const dirs = res.data.direcciones || [];
+        setDirecciones(dirs);
+        if (dirs.length > 0) {
+          const principal = dirs.find((d: any) => d.es_principal);
+          setDireccionSeleccionada(principal ? principal.id : dirs[0].id);
+        } else {
+          setMostrandoNuevaDireccion(true);
         }
       })
       .catch(err => console.error("Error obteniendo perfil:", err))
@@ -57,7 +61,6 @@ export default function Checkout() {
 
   useEffect(() => {
     if (!cargandoDatos && recompensas.length > 0 && !modalMostradoInicialmente) {
-      // Si el usuario tiene suficientes puntos y no viene con una recompensa ya seleccionada desde otra pantalla
       if (puntosDisponibles >= recompensas[0].puntos_requeridos && !puntosACanjear) {
         setMostrarModalPuntos(true);
       }
@@ -70,14 +73,16 @@ export default function Checkout() {
   if (recompensaActiva) {
     const match = recompensaActiva.match(/(\d+)%/);
     if (match) {
-      descuentoPorPuntos = total * (Number(match[1]) / 100);
+      descuentoPorPuntos = subtotal * (Number(match[1]) / 100);
     } else {
       descuentoPorPuntos = puntosACanjear * 0.10;
     }
   }
 
-  const descuentoAplicado = Math.min(descuentoPorPuntos, total);
-  const totalFinal = Math.max(total - descuentoAplicado, 0);
+  const descuentoRecompensa = Math.min(descuentoPorPuntos, subtotal);
+  const montoDescuentoPromo = promocionAplicada ? descuentoPromocion : 0;
+  const descuentoTotal = descuentoRecompensa + montoDescuentoPromo;
+  const totalFinal = Math.max(subtotal - descuentoTotal, 0);
 
   // Datos de tarjeta
   const [numero, setNumero] = useState('');
@@ -87,69 +92,122 @@ export default function Checkout() {
 
   const handleProcesar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!direccionSeleccionada) {
-      alert("Por favor selecciona o agrega una dirección de envío.");
+    let dirId = direccionSeleccionada;
+
+    // Si no hay dirección seleccionada pero ingresó una nueva en el formulario
+    if (!dirId && nuevaDireccion.trim()) {
+      try {
+        const res = await api.post('/cliente/direcciones', { direccion: nuevaDireccion.trim(), es_principal: true });
+        setDirecciones(prev => [...prev, res.data]);
+        dirId = res.data.id;
+        setDireccionSeleccionada(dirId);
+        setMostrandoNuevaDireccion(false);
+      } catch (err: any) {
+        setModalMensaje("Lo sentimos, ocurrió un error al guardar la nueva dirección de envío. Por favor intenta nuevamente.");
+        return;
+      }
+    }
+
+    if (!dirId) {
+      setModalMensaje("Por favor selecciona o ingresa una dirección de envío para poder procesar tu compra.");
       return;
     }
     
-    iniciarProcesoDePago();
+    iniciarProcesoDePago(dirId);
   };
 
-  const iniciarProcesoDePago = () => {
+  const iniciarProcesoDePago = async (dirIdTarget?: number) => {
+    const dirFinal = dirIdTarget || direccionSeleccionada;
     setProcesando(true);
     
     if (metodoPago === 'tarjeta') {
-      // Simulación realista del pago con tarjeta
-      setPagoEstado('banco');
-      setTimeout(() => {
-        setPagoEstado('autorizando');
-        setTimeout(() => {
-          setPagoEstado('exito');
-          finalizarPedido();
-        }, 1500);
-      }, 1500);
+      try {
+        setPagoEstado('banco');
+        // Llamada al endpoint backend de simulación de pagos con tarjeta
+        const simRes = await api.post('/pagos/simular', {
+          tarjeta: { numero, cvv: cvc, vencimiento: expiracion }
+        });
+        
+        if (simRes.data && simRes.data.aprobado) {
+          setPagoEstado('autorizando');
+          setTimeout(() => {
+            setPagoEstado('exito');
+            finalizarPedido(dirFinal as number);
+          }, 1200);
+        } else {
+          throw new Error(simRes.data?.error || 'Transacción con tarjeta no aprobada');
+        }
+      } catch (err: any) {
+        console.error("Error en simulación de pago:", err);
+        const mensajeError = err.response?.data?.error || err.message || "Los datos de la tarjeta son inválidos";
+        setModalMensaje(`Lo sentimos, ${mensajeError}. Lamentamos los inconvenientes.`);
+        setPagoEstado('idle');
+        setProcesando(false);
+      }
     } else {
-      // Efectivo es directo
-      finalizarPedido();
+      finalizarPedido(dirFinal as number);
     }
   };
 
-  const finalizarPedido = async () => {
+  const finalizarPedido = async (dirIdTarget?: number) => {
+    const dirFinal = dirIdTarget || direccionSeleccionada;
     try {
-      const payload = {
-        items: items.map(i => ({ producto_id: i.id, cantidad: i.cantidad })),
-        direccion_id: direccionSeleccionada,
+      const payload: any = {
+        items: items.map(i => ({
+          producto_id: Number(i.id),
+          cantidad: Number(i.cantidad),
+          es_canje: !!i.es_canje
+        })),
+        direccion_id: Number(dirFinal),
         metodo_pago: metodoPago,
-        puntos_a_canjear: puntosACanjear,
-        recompensa_id: recompensaId,
         tarjeta: metodoPago === 'tarjeta' ? { numero, cvv: cvc, vencimiento: expiracion } : undefined
       };
+
+      const itemCanje = items.find(i => i.es_canje && i.recompensa_id);
+      if (itemCanje) {
+        payload.recompensa_id = Number(itemCanje.recompensa_id);
+        payload.puntos_a_canjear = Number(itemCanje.puntos_requeridos || 0);
+      } else if (recompensaId && Number(puntosACanjear) > 0) {
+        payload.recompensa_id = Number(recompensaId);
+        payload.puntos_a_canjear = Number(puntosACanjear);
+      } else if (promocionAplicada && Number(promocionAplicada.descuento_porcentaje) > 0) {
+        payload.descuento_porcentaje = Number(promocionAplicada.descuento_porcentaje);
+      }
+
       const res = await api.post('/pedidos', payload);
-      
+      window.dispatchEvent(new Event('stockUpdated'));
+
       setExitoInfo({ id: res.data.id, estado: res.data.estado || 'En preparación' });
-      
-      // Guardar pedido simulado en localStorage para que la campanita lo lea
-      const pedidoSimulado = {
-        id: res.data.id,
-        estado: res.data.estado || 'En preparación',
-        items: items.map(i => ({ nombre: i.nombre, cantidad: i.cantidad }))
-      };
-      localStorage.setItem('pedidoSimulado', JSON.stringify(pedidoSimulado));
-      
       limpiarCarrito();
       setTimeout(() => navigate('/'), 5000);
-    } catch (error) {
-      console.error("Error procesando pago:", error);
-      alert("Hubo un error al procesar tu pago. Revisa los datos y puntos.");
+    } catch (error: any) {
+      console.error("Error procesando pago/pedido:", error);
+      const mensaje = error.response?.data?.error || error.message || "Hubo un error al procesar tu pago.";
+      setModalMensaje(`Lo sentimos, ${mensaje}.`);
       setPagoEstado('idle');
       setProcesando(false);
     }
   };
 
   const aceptarCanje = (rec: any) => {
-    setRecompensaId(rec.id);
-    setPuntosACanjear(rec.puntos_requeridos);
-    setRecompensaActiva(rec.nombre);
+    const nombreProd = rec.nombre_producto || rec.nombre || 'Producto Recompensa';
+    const recId = rec.recompensa_id || rec.id;
+    const prodId = rec.producto_id || rec.id;
+
+    agregarAlCarrito({
+      id: Number(prodId),
+      nombre: `${nombreProd} (Canje)`,
+      precio: 0.01,
+      imagen: rec.imagen_url || '',
+      cantidad: 1,
+      es_canje: true,
+      recompensa_id: Number(recId),
+      puntos_requeridos: Number(rec.puntos_requeridos)
+    });
+
+    setRecompensaId(Number(recId));
+    setPuntosACanjear(Number(rec.puntos_requeridos));
+    setRecompensaActiva(nombreProd);
     setMostrarModalPuntos(false);
   };
 
@@ -435,13 +493,15 @@ export default function Checkout() {
                     </div>
                  ))}
                  
-                 {/* Si canjeó puntos, mostramos el descuento */}
-                 {puntosACanjear > 0 && (
-                   <div className="flex justify-between text-sm text-coffee-800 pt-2 pb-2">
-                     <span>Descuento Recompensa ({recompensaActiva})</span>
-                     <span className="text-red-600 font-medium">-Q{descuentoAplicado.toFixed(2)}</span>
-                   </div>
-                 )}
+                  {/* Si tiene promoción aplicada */}
+                  {promocionAplicada && descuentoPromocion > 0 && (
+                    <div className="flex justify-between text-sm text-green-700 pt-2 font-medium">
+                      <span>Descuento Promoción ({promocionAplicada.descuento_porcentaje}% OFF)</span>
+                      <span className="font-bold">-Q{descuentoPromocion.toFixed(2)}</span>
+                    </div>
+                  )}
+
+
 
                  <div className="flex justify-between text-coffee-700 pt-4 border-t border-gray-100">
                    <span>Envío</span>
@@ -460,6 +520,47 @@ export default function Checkout() {
 
         </div>
       </div>
+
+      {/* Modal Emergente Estilo Apple Glassmorphism de Aviso en Checkout */}
+      {modalMensaje && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-lg animate-fade-in"
+          onClick={() => setModalMensaje(null)}
+        >
+          <div 
+            className="bg-white/65 backdrop-blur-2xl rounded-[2.5rem] p-8 sm:p-10 max-w-sm w-full shadow-[0_25px_60px_-15px_rgba(0,0,0,0.3)] relative text-center border border-white/60 animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button 
+              onClick={() => setModalMensaje(null)} 
+              className="absolute top-5 right-5 text-gray-500 hover:text-black bg-white/40 hover:bg-white/70 backdrop-blur-md rounded-full p-2 transition-all shadow-xs"
+              aria-label="Cerrar"
+            >
+              <X size={18} />
+            </button>
+
+            {/* Icono de Taza de Café de Lucide (NO Emoji) */}
+            <div className="w-20 h-20 bg-white/50 backdrop-blur-md border border-white/70 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
+              <Coffee size={36} className="text-coffee-800 drop-shadow-xs" />
+            </div>
+
+            <h3 className="text-2xl font-bold text-coffee-950 mb-3 font-display tracking-tight">
+              Cafetería Manhattan
+            </h3>
+
+            <p className="text-coffee-800 text-sm leading-relaxed mb-8 px-1">
+              {modalMensaje}
+            </p>
+
+            <button 
+              onClick={() => setModalMensaje(null)}
+              className="w-full py-4 bg-[#36221c]/90 hover:bg-black text-white font-bold text-base rounded-2xl backdrop-blur-md transition-all shadow-lg hover:shadow-xl active:scale-95"
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
