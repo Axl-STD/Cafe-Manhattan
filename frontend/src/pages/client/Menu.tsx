@@ -37,11 +37,32 @@ function SkeletonCard() {
 }
 
 export default function Menu() {
-  const [productos, setProductos] = useState<Producto[]>([]);
-  const [promociones, setPromociones] = useState<Promocion[]>([]);
+  const [productos, setProductos] = useState<Producto[]>(() => {
+    try {
+      const cached = localStorage.getItem('manhattan_menu_productos');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [promociones, setPromociones] = useState<Promocion[]>(() => {
+    try {
+      const cached = localStorage.getItem('manhattan_menu_promociones');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
   const [categoriaActiva, setCategoriaActiva] = useState<string>('Todos');
   const [busqueda, setBusqueda] = useState<string>('');
-  const [cargando, setCargando] = useState<boolean>(true);
+  const [cargando, setCargando] = useState<boolean>(() => {
+    try {
+      const cachedProds = localStorage.getItem('manhattan_menu_productos');
+      return !cachedProds; // Si hay caché, no mostramos cargando inicialmente
+    } catch {
+      return true;
+    }
+  });
   const [modalStockInfo, setModalStockInfo] = useState<{ nombre: string; stock: number } | null>(null);
   const { agregarAlCarrito, actualizarCantidad, removerDelCarrito, items } = useCart();
 
@@ -71,6 +92,14 @@ export default function Menu() {
           setProductos(prodsConStock);
           setPromociones(resPromos.data || []);
           setCargando(false);
+          
+          // Guardar en caché para carga instantánea en próximas visitas
+          try {
+            localStorage.setItem('manhattan_menu_productos', JSON.stringify(prodsConStock));
+            localStorage.setItem('manhattan_menu_promociones', JSON.stringify(resPromos.data || []));
+          } catch (e) {
+            console.error("Error guardando caché del menú", e);
+          }
         }
       } catch (error) {
         console.error("Error cargando el menú", error);

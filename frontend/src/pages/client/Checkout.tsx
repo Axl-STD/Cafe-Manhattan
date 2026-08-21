@@ -10,12 +10,12 @@ export default function Checkout() {
   const [metodoPago, setMetodoPago] = useState<'tarjeta' | 'efectivo'>('tarjeta');
   const [procesando, setProcesando] = useState(false);
   const [pagoEstado, setPagoEstado] = useState<'idle' | 'banco' | 'autorizando' | 'exito'>('idle');
-  const [exitoInfo, setExitoInfo] = useState<{ id: number, estado: string } | null>(null);
+  const [exitoInfo, setExitoInfo] = useState<{ id: number, estado: string, montoPaid: number } | null>(null);
   const { total, items, agregarAlCarrito, limpiarCarrito, subtotal, descuentoPromocion, promocionAplicada } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
 
-  if (items.length === 0) {
+  if (items.length === 0 && !exitoInfo) {
     return (
       <div className="min-h-screen bg-cream flex flex-col items-center justify-center p-6 text-center animate-fade-in">
         <div className="bg-white/80 backdrop-blur-2xl p-10 rounded-[2.5rem] border border-white/60 shadow-2xl max-w-md w-full animate-slide-up">
@@ -235,9 +235,10 @@ export default function Checkout() {
       const res = await api.post('/pedidos', payload);
       window.dispatchEvent(new Event('stockUpdated'));
 
-      setExitoInfo({ id: res.data.id, estado: res.data.estado || 'En preparación' });
+      setExitoInfo({ id: res.data.id, estado: res.data.estado || 'En preparación', montoPaid: totalFinal });
       limpiarCarrito();
-      setTimeout(() => navigate('/mis-pedidos'), 4000);
+      setProcesando(false);
+      setTimeout(() => navigate('/'), 2000);
     } catch (error: any) {
       console.error("Error procesando pago/pedido:", error);
       const mensaje = error.response?.data?.error || error.message || "Hubo un error al procesar tu pago.";
@@ -320,10 +321,10 @@ export default function Checkout() {
           </div>
 
           <button
-            onClick={() => navigate('/mis-pedidos')}
+            onClick={() => navigate('/')}
             className="w-full py-4 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold rounded-2xl transition-all shadow-md active:scale-95 cursor-pointer uppercase tracking-wider text-sm"
           >
-            Ver Mis Pedidos →
+            Entendido / Volver al Inicio →
           </button>
         </div>
       </div>

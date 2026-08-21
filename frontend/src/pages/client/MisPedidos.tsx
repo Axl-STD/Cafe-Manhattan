@@ -3,29 +3,51 @@ import { Truck, Clock, ChevronRight, ShoppingBag, CheckCircle, X, MapPin, Credit
 import api from '../../api/axios';
 
 export default function MisPedidos() {
-    const [pedidos, setPedidos] = useState<any[]>([]);
-    const [cargando, setCargando] = useState(true);
+    const [pedidos, setPedidos] = useState<any[]>(() => {
+        try {
+            const cached = localStorage.getItem('manhattan_mis_pedidos');
+            return cached ? JSON.parse(cached) : [];
+        } catch {
+            return [];
+        }
+    });
+    const [cargando, setCargando] = useState<boolean>(() => {
+        try {
+            const cached = localStorage.getItem('manhattan_mis_pedidos');
+            return !cached; // Si hay caché, no mostramos el spinner inicialmente
+        } catch {
+            return true;
+        }
+    });
     const [modalAbierto, setModalAbierto] = useState(false);
     const [pedidoDetalle, setPedidoDetalle] = useState<any | null>(null);
     const [cargandoDetalle, setCargandoDetalle] = useState(false);
 
-    const cargarPedidos = async () => {
+    const cargarPedidos = async (mostrarSpinner = false) => {
         try {
-            setCargando(true);
+            if (mostrarSpinner) setCargando(true);
             const res = await api.get('/pedidos');
-            setPedidos(res.data || []);
+            const data = res.data || [];
+            setPedidos(data);
+            try {
+                localStorage.setItem('manhattan_mis_pedidos', JSON.stringify(data));
+            } catch (e) {
+                console.error("Error guardando caché de pedidos:", e);
+            }
         } catch (err) {
             console.error("Error al cargar mis pedidos:", err);
         } finally {
-            setCargando(false);
+            if (mostrarSpinner) setCargando(false);
         }
     };
 
     useEffect(() => {
-        cargarPedidos();
+        // Carga inicial: solo muestra el spinner si no hay caché
+        const tieneCache = !!localStorage.getItem('manhattan_mis_pedidos');
+        cargarPedidos(!tieneCache);
 
-        // Actualizar periódicamente
-        const interval = setInterval(cargarPedidos, 10000);
+        // Actualizar periódicamente sin mostrar el spinner
+        const interval = setInterval(() => cargarPedidos(false), 8000);
         return () => clearInterval(interval);
     }, []);
 
@@ -64,7 +86,7 @@ export default function MisPedidos() {
     };
 
     return (
-        <div className="flex-grow bg-[#FAF6F0] py-12 px-4 sm:px-6 lg:px-8 text-[#382320] min-h-[85vh] animate-fade-in">
+        <div className="flex-grow py-12 px-4 sm:px-6 lg:px-8 text-[#382320] min-h-[85vh] animate-fade-in">
             <div className="max-w-4xl mx-auto">
                 
                 {/* Encabezado Principal Calcado de media_1787287692654.png */}
@@ -136,7 +158,7 @@ export default function MisPedidos() {
                                                         TOTAL
                                                     </span>
                                                     <span className="text-2xl font-black text-[#382320] font-mono">
-                                                        Q{parseFloat(pedido.total).toFixed(2)}
+                                                        Q{Number(pedido.total || 0).toFixed(2)}
                                                     </span>
                                                 </div>
                                                 <ChevronRight size={22} className="text-stone-400 group-hover:text-[#382320] group-hover:translate-x-1 transition-all" />
@@ -194,7 +216,7 @@ export default function MisPedidos() {
                                                         TOTAL
                                                     </span>
                                                     <span className="text-2xl font-black text-[#382320] font-mono">
-                                                        Q{parseFloat(pedido.total).toFixed(2)}
+                                                        Q{Number(pedido.total || 0).toFixed(2)}
                                                     </span>
                                                 </div>
                                                 <ChevronRight size={22} className="text-stone-400 group-hover:text-[#382320] group-hover:translate-x-1 transition-all" />
@@ -290,12 +312,12 @@ export default function MisPedidos() {
                                                     <div className="flex items-center gap-2 text-xs text-stone-500 mt-0.5">
                                                         <span>Cantidad: <strong>{item.cantidad}</strong></span>
                                                         <span>•</span>
-                                                        <span>P/U: Q{parseFloat(item.precio_unitario).toFixed(2)}</span>
+                                                        <span>P/U: Q{Number(item.precio_unitario || 0).toFixed(2)}</span>
                                                     </div>
                                                 </div>
                                             </div>
                                             <span className="font-extrabold text-[#382320] text-base font-mono">
-                                                Q{(parseFloat(item.precio_unitario) * item.cantidad).toFixed(2)}
+                                                Q{(Number(item.precio_unitario || 0) * item.cantidad).toFixed(2)}
                                             </span>
                                         </div>
                                     ))}
@@ -305,17 +327,17 @@ export default function MisPedidos() {
                                 <div className="border-t border-stone-200 pt-4 space-y-1.5 text-sm">
                                     <div className="flex justify-between text-stone-600 font-medium">
                                         <span>Subtotal</span>
-                                        <span className="font-bold text-[#382320]">Q{parseFloat(pedidoDetalle.subtotal || 0).toFixed(2)}</span>
+                                        <span className="font-bold text-[#382320]">Q{Number(pedidoDetalle.subtotal || 0).toFixed(2)}</span>
                                     </div>
-                                    {parseFloat(pedidoDetalle.descuento || 0) > 0 && (
+                                    {Number(pedidoDetalle.descuento || 0) > 0 && (
                                         <div className="flex justify-between text-green-700 font-bold">
                                             <span>Descuento Aplicado</span>
-                                            <span>-Q{parseFloat(pedidoDetalle.descuento).toFixed(2)}</span>
+                                            <span>-Q{Number(pedidoDetalle.descuento || 0).toFixed(2)}</span>
                                         </div>
                                     )}
                                     <div className="flex justify-between text-xl font-black text-[#382320] pt-2 border-t border-stone-200 font-display">
                                         <span>Total Pagado</span>
-                                        <span className="text-2xl font-black text-[#382320] font-mono">Q{parseFloat(pedidoDetalle.total || 0).toFixed(2)}</span>
+                                        <span className="text-2xl font-black text-[#382320] font-mono">Q{Number(pedidoDetalle.total || 0).toFixed(2)}</span>
                                     </div>
                                 </div>
 
