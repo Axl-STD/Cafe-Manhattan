@@ -40,23 +40,26 @@ export default function Carrito() {
 
   if (items.length === 0) {
     return (
-      <div className="flex-grow bg-cream flex flex-col items-center justify-center py-20 px-4 animate-fade-in">
-        <div className="bg-coffee-50 w-24 h-24 rounded-full flex items-center justify-center mb-6">
-          <ShoppingBag size={48} className="text-coffee-300" />
+      <div className="flex-grow bg-[#FAF6F0] flex flex-col items-center justify-center py-24 px-4 animate-fade-in text-[#382320]">
+        <div className="w-20 h-20 rounded-full bg-white border border-[#8c6756]/20 flex items-center justify-center mb-5 shadow-sm">
+          <ShoppingBag size={36} className="text-[#8c6756]" />
         </div>
-        <h2 className="text-3xl font-display font-bold text-coffee-900 mb-4">Tu carrito está vacío</h2>
-        <p className="text-coffee-600 mb-8 max-w-md text-center">
-          Aún no has agregado ningún producto. Descubre nuestro menú y elige tus favoritos.
+        <h2 className="text-2xl font-extrabold text-[#382320] mb-2 font-display">Tu carrito está vacío</h2>
+        <p className="text-stone-600 mb-6 text-sm font-medium text-center max-w-xs">
+          Explora nuestro menú y añade tus favoritos.
         </p>
-        <Link to="/menu" className="btn-primary text-lg px-8 py-3">
-          Explorar el Menú
+        <Link 
+          to="/menu" 
+          className="px-8 py-3.5 bg-[#4e362e] hover:bg-[#382320] text-white font-bold rounded-2xl transition-all shadow-md active:scale-95 text-sm"
+        >
+          Explorar Menú
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="flex-grow bg-cream py-12 px-4 sm:px-6 lg:px-8">
+    <div className="flex-grow bg-[#FAF6F0] py-12 px-4 sm:px-6 lg:px-8 text-[#382320]">
       <div className="max-w-7xl mx-auto">
         <h1 className="text-4xl font-display font-bold text-coffee-900 mb-6 animate-fade-in">Carrito de Compras</h1>
         
@@ -72,8 +75,8 @@ export default function Carrito() {
         <div className="flex flex-col lg:flex-row gap-12">
           {/* Lista de Productos */}
           <div className="lg:w-2/3 animate-slide-up">
-            <div className="bg-white rounded-3xl shadow-sm border border-coffee-100 overflow-hidden">
-              <ul className="divide-y divide-coffee-100">
+            <div className="bg-white/80 backdrop-blur-2xl rounded-[2.5rem] shadow-xl border border-white/60 overflow-hidden">
+              <ul className="divide-y divide-coffee-100/60">
                 {items.map((item) => {
                   const stockActual = productosStock[item.id] ?? productosStock[Number(item.id)];
                   const stockMax = stockActual !== undefined ? stockActual : (item.stock ?? 9999);
@@ -102,8 +105,8 @@ export default function Carrito() {
                             </span>
                           )}
                           {item.es_canje && (
-                            <span className="bg-amber-100 text-amber-900 font-bold text-[10px] px-2.5 py-0.5 rounded-full border border-amber-300">
-                              🎁 CANJE
+                            <span className="bg-[#382320] text-white font-black text-[10px] px-2.5 py-0.5 rounded-full border border-[#4e362e] uppercase tracking-wider shadow-2xs">
+                              RECOMPENSA
                             </span>
                           )}
                         </div>
@@ -152,7 +155,7 @@ export default function Carrito() {
 
                       <button 
                         onClick={() => removerDelCarrito(item.id, item.es_canje)}
-                        className="p-3 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                        className="p-3 text-coffee-400 hover:text-coffee-950 hover:bg-black/5 rounded-full transition-all"
                         title="Eliminar producto"
                       >
                         <Trash2 size={20} />
@@ -166,59 +169,79 @@ export default function Carrito() {
 
           {/* Resumen de Compra */}
           <div className="lg:w-1/3 animate-slide-up" style={{ animationDelay: '0.1s' }}>
-            <div className="bg-white rounded-3xl shadow-sm border border-coffee-100 p-8 sticky top-28">
-              <h2 className="text-2xl font-bold text-coffee-900 mb-6">Resumen del Pedido</h2>
+            <div className="bg-white/85 backdrop-blur-2xl rounded-[2.5rem] shadow-xl border border-white/60 p-8 sticky top-28">
+              <h2 className="text-2xl font-bold text-coffee-950 mb-6">Resumen del Pedido</h2>
               
-              <div className="space-y-4 mb-6">
-                <div className="flex justify-between text-coffee-700">
-                  <span>Subtotal ({items.reduce((acc, item) => acc + item.cantidad, 0)} productos)</span>
-                  <span>Q{subtotal.toFixed(2)}</span>
+              {/* Lista de Ítems Detallada */}
+              <div className="space-y-2.5 mb-5 pb-5 border-b border-coffee-100/60 max-h-48 overflow-y-auto pr-1">
+                {items.map((item) => (
+                  <div key={`${item.id}-${item.es_canje ? 'canje' : 'normal'}`} className="flex justify-between items-center text-sm">
+                    <span className="text-coffee-900 font-medium truncate pr-2">
+                      <span className="font-bold text-coffee-950 mr-1.5">{item.cantidad}</span> 
+                      {item.nombre}
+                      {item.es_canje && <span className="ml-1.5 text-[10px] bg-[#382320] text-white font-black px-2 py-0.5 rounded-md border border-[#4e362e] uppercase tracking-wider">RECOMPENSA</span>}
+                    </span>
+                    <span className="font-bold text-coffee-950 flex-shrink-0">Q{(item.precio * item.cantidad).toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-3.5 mb-6">
+                <div className="flex justify-between text-coffee-800 font-medium text-sm">
+                  <span>Subtotal</span>
+                  <span className="font-bold text-coffee-950">Q{subtotal.toFixed(2)}</span>
                 </div>
 
                 {promocionAplicada && descuentoPromocion > 0 && (
-                  <div className="flex justify-between items-center text-sm text-green-800 bg-green-50/80 p-3 rounded-2xl border border-green-200">
-                    <div className="flex items-center gap-2 truncate pr-2">
-                      <Tag size={16} className="text-green-600 flex-shrink-0" />
-                      <span className="font-bold truncate">{promocionAplicada.descuento_porcentaje}% OFF ({promocionAplicada.nombre})</span>
+                  <div className="flex justify-between items-center text-sm bg-[#36221c]/5 backdrop-blur-md px-4 py-3 rounded-2xl border border-[#36221c]/10 text-coffee-950">
+                    <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                      <span className="bg-[#36221c] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full tracking-wider uppercase flex-shrink-0">
+                        {promocionAplicada.descuento_porcentaje}% OFF
+                      </span>
+                      <span className="text-coffee-950 font-semibold text-xs whitespace-normal">
+                        {promocionAplicada.nombre}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="font-bold text-green-700">-Q{descuentoPromocion.toFixed(2)}</span>
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <span className="font-bold text-coffee-950 text-sm tracking-tight">
+                        -Q{descuentoPromocion.toFixed(2)}
+                      </span>
                       <button 
                         onClick={removerPromocion} 
-                        className="text-gray-400 hover:text-red-600 p-1 transition-colors" 
+                        className="text-coffee-400 hover:text-coffee-950 p-1 hover:bg-black/5 rounded-full transition-all cursor-pointer" 
                         title="Quitar descuento"
                       >
-                        <X size={14} />
+                        <X size={14} strokeWidth={2} />
                       </button>
                     </div>
                   </div>
                 )}
 
-                <div className="flex justify-between text-coffee-700">
+                <div className="flex justify-between text-coffee-800 font-medium text-sm">
                   <span>Costo de envío</span>
-                  <span className="text-green-600 font-medium">Gratis</span>
+                  <span className="text-coffee-950 font-bold">Gratis</span>
                 </div>
               </div>
 
-              <div className="border-t border-coffee-100 pt-6 mb-8">
+              <div className="border-t border-coffee-100/60 pt-6 mb-8">
                 <div className="flex justify-between items-end">
-                  <span className="text-lg font-medium text-coffee-900">Total a pagar</span>
-                  <span className="text-3xl font-display font-bold text-coffee-600">Q{total.toFixed(2)}</span>
+                  <span className="text-lg font-semibold text-coffee-950">Total a pagar</span>
+                  <span className="text-3xl font-display font-bold text-coffee-950">Q{total.toFixed(2)}</span>
                 </div>
-                <p className="text-xs text-coffee-500 text-right mt-1">Incluye impuestos aplicables</p>
+                <p className="text-xs text-coffee-600 text-right mt-1">Incluye impuestos aplicables</p>
               </div>
 
               {hayItemsAgotados ? (
                 <button
                   disabled
-                  className="w-full bg-gray-300 text-gray-500 cursor-not-allowed text-lg font-bold py-4 rounded-xl flex items-center justify-center gap-2"
+                  className="w-full bg-gray-300 text-gray-500 cursor-not-allowed text-lg font-bold py-4 rounded-2xl flex items-center justify-center gap-2"
                 >
                   <span>Elimina ítems agotados</span>
                 </button>
               ) : (
                 <Link 
                   to="/checkout" 
-                  className="w-full btn-primary text-lg flex items-center justify-center gap-2 group py-4"
+                  className="w-full bg-[#36221c] hover:bg-black text-white font-bold text-lg py-4 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 flex items-center justify-center gap-2 group active:scale-95 cursor-pointer"
                 >
                   Proceder al Checkout
                   <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
@@ -232,37 +255,37 @@ export default function Carrito() {
       {/* Modal Emergente Estilo Apple Glassmorphism de Disponibilidad de Stock */}
       {modalStockInfo && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-lg animate-fade-in"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xl animate-fade-in overflow-y-auto"
           onClick={() => setModalStockInfo(null)}
         >
           <div 
-            className="bg-white/65 backdrop-blur-2xl rounded-[2.5rem] p-8 sm:p-10 max-w-sm w-full shadow-[0_25px_60px_-15px_rgba(0,0,0,0.3)] relative text-center border border-white/60 animate-slide-up"
+            className="bg-white/75 backdrop-blur-3xl rounded-[2.5rem] p-8 sm:p-10 max-w-sm w-full shadow-[0_32px_64px_-12px_rgba(0,0,0,0.25)] relative text-center border border-white/80 animate-slide-up my-auto text-coffee-950"
             onClick={(e) => e.stopPropagation()}
           >
             <button 
               onClick={() => setModalStockInfo(null)} 
-              className="absolute top-5 right-5 text-gray-500 hover:text-black bg-white/40 hover:bg-white/70 backdrop-blur-md rounded-full p-2 transition-all shadow-xs"
+              className="absolute top-5 right-5 text-coffee-600 hover:text-coffee-950 bg-white/60 hover:bg-white backdrop-blur-md rounded-full p-2 transition-all shadow-xs"
               aria-label="Cerrar"
             >
               <X size={18} />
             </button>
 
-            {/* Icono de Taza de Café de Lucide (NO emoji) en círculo de cristal */}
-            <div className="w-20 h-20 bg-white/50 backdrop-blur-md border border-white/70 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
-              <Coffee size={36} className="text-coffee-800 drop-shadow-xs" />
+            {/* Icono de Taza de Café en esfera traslúcida estilo Apple */}
+            <div className="w-20 h-20 bg-gradient-to-br from-coffee-100/80 to-white/90 backdrop-blur-md border border-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-md">
+              <Coffee size={34} className="text-coffee-900 drop-shadow-xs" />
             </div>
 
             <h3 className="text-2xl font-bold text-coffee-950 mb-3 font-display tracking-tight">
-              Disponibilidad Máxima
+              Disponibilidad Exclusiva
             </h3>
 
             <p className="text-coffee-800 text-sm leading-relaxed mb-8 px-1">
-              Lo sentimos, solo tenemos <strong className="text-coffee-950 font-extrabold">{modalStockInfo.stock} {modalStockInfo.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}</strong> en stock para <span className="font-bold text-coffee-950">"{modalStockInfo.nombre}"</span>. Lamentamos los inconvenientes.
+              Nuestros productos artesanales son recién preparados y están volando. En este momento solo contamos con <strong className="text-coffee-950 font-black">{modalStockInfo.stock} {modalStockInfo.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}</strong> de <span className="font-bold text-coffee-950">"{modalStockInfo.nombre}"</span>. ¡Vuelve pronto por más! Lamentamos los inconvenientes.
             </p>
 
             <button 
               onClick={() => setModalStockInfo(null)}
-              className="w-full py-4 bg-[#36221c]/90 hover:bg-black text-white font-bold text-base rounded-2xl backdrop-blur-md transition-all shadow-lg hover:shadow-xl active:scale-95"
+              className="w-full py-4 bg-[#36221c] hover:bg-black text-white font-bold text-base rounded-2xl backdrop-blur-md transition-all shadow-xl hover:shadow-2xl active:scale-95 cursor-pointer"
             >
               Entendido
             </button>

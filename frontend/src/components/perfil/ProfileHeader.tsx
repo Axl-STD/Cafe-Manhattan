@@ -1,60 +1,39 @@
-import { UserCircle, LogOut } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { Edit2 } from "lucide-react";
 
-export default function ProfileHeader() {
+interface Props {
+    onEditName?: () => void;
+}
 
-    const { usuario, logout } = useAuth();
-    const navigate = useNavigate();
-
-    function cerrarSesion() {
-        logout();
-        navigate("/");
-    }
+export default function ProfileHeader({ onEditName }: Props) {
+    const { usuario } = useAuth();
+    const iniciales = usuario?.nombre ? usuario.nombre.substring(0, 2).toUpperCase() : "MH";
 
     return (
-
-        <div className="text-center animate-fade-in">
-
-            <div className="flex justify-center">
-
-                <UserCircle
-                    size={130}
-                    className="text-white"
-                    strokeWidth={1.2}
-                />
-
+        <div className="flex flex-col items-center justify-center text-center mb-8 animate-fade-in">
+            {/* Avatar Centrado Ejecutivo sin Amarillo */}
+            <div className="w-24 h-24 rounded-full bg-[#4e362e] border-4 border-[#8c6756]/30 flex items-center justify-center text-3xl font-black text-white shadow-md mb-4 font-display">
+                {iniciales}
             </div>
 
-            <h1 className="text-5xl font-display font-bold text-white mt-6">
-
-                {usuario?.nombre}
-
-            </h1>
-
-            <p className="text-white/80 text-xl mt-2">
-
-                Cliente Manhattan
-
+            {/* Nombre Centrado en Café Espresso Nítido sobre Fondo Crema */}
+            <div className="flex items-center justify-center gap-2">
+                <h1 className="text-3xl font-extrabold text-[#382320] font-display tracking-tight">
+                    {usuario?.nombre || "Usuario Manhattan"}
+                </h1>
+                {onEditName && (
+                    <button 
+                        onClick={onEditName} 
+                        className="p-2 text-[#8c6756] hover:text-[#382320] bg-stone-200/70 hover:bg-stone-300 rounded-full transition-all border border-stone-300/60 shadow-2xs cursor-pointer"
+                        title="Editar Nombre"
+                    >
+                        <Edit2 size={16} />
+                    </button>
+                )}
+            </div>
+            <p className="text-[#8c6756] text-sm mt-1 font-semibold">
+                {usuario?.email}
             </p>
-
-            <div className="mt-8 flex justify-center">
-
-                <button
-                    onClick={cerrarSesion}
-                    className="inline-flex items-center gap-3 px-8 py-3 rounded-full bg-red-700 hover:bg-red-800 text-white transition-all duration-300 shadow-lg"
-                >
-
-                    <LogOut size={20} />
-
-                    Cerrar sesión
-
-                </button>
-
-            </div>
-
         </div>
-
     );
-
 }

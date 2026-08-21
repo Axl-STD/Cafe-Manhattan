@@ -1,107 +1,51 @@
 import { Coffee, Heart, ShoppingBag } from "lucide-react";
 
-interface Props{
-
-    puntos:number;
-
-    favoritos:number;
-
-    pedidos:number;
-
+interface Props {
+    puntos: number;
+    favoritos: number;
+    pedidos: number;
 }
 
-export default function ProfileStats({
-
-    puntos,
-    favoritos,
-    pedidos
-
-}:Props){
-
-    const cards=[
-
+export default function ProfileStats({ puntos, favoritos, pedidos }: Props) {
+    const cards = [
         {
-
-            titulo:"Puntos Manhattan",
-
-            valor:puntos,
-
-            Icon:Coffee
-
+            titulo: "Puntos Manhattan",
+            valor: puntos,
+            Icon: Coffee
         },
-
         {
-
-            titulo:"Productos Favoritos",
-
-            valor:favoritos,
-
-            Icon:Heart
-
+            titulo: "Productos Favoritos",
+            valor: favoritos,
+            Icon: Heart
         },
-
         {
-
-            titulo:"Pedidos Realizados",
-
-            valor:pedidos,
-
-            Icon:ShoppingBag
-
+            titulo: "Pedidos Realizados",
+            valor: pedidos,
+            Icon: ShoppingBag
         }
-
     ];
 
-    return(
-
-        <div className="grid lg:grid-cols-3 gap-8 mt-10">
-
-            {cards.map((card,index)=>{
-
-                const Icon=card.Icon;
-
-                return(
-
+    return (
+        <div className="grid md:grid-cols-3 gap-6 mt-8 animate-fade-in">
+            {cards.map((card, index) => {
+                const Icon = card.Icon;
+                return (
                     <div
-
                         key={index}
-
-                        className="bg-white/10 backdrop-blur-xl rounded-[2rem] border border-white/20 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] p-8 text-center transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
-
+                        className="bg-white rounded-[2.5rem] border border-slate-100 p-8 text-center shadow-sm hover:shadow-md transition-all group"
                     >
-
-                        <div className="w-20 h-20 rounded-full bg-white/15 flex items-center justify-center mx-auto">
-
-                            <Icon
-
-                                size={34}
-
-                                className="text-white"
-
-                            />
-
+                        <div className="w-16 h-16 rounded-2xl bg-[#8c6756]/10 text-[#8c6756] flex items-center justify-center mx-auto transition-colors group-hover:bg-[#8c6756]/20">
+                            <Icon size={28} />
                         </div>
-
-                        <h2 className="text-5xl font-bold text-white mt-6">
-
+                        <h2 className="text-3xl sm:text-4xl font-extrabold text-[#382320] mt-4 font-display">
                             {card.valor}
-
                         </h2>
-
-                        <p className="text-white/70 mt-3">
-
+                        <p className="text-stone-500 mt-1 text-sm font-bold">
                             {card.titulo}
-
                         </p>
-
                     </div>
-
-                )
-
+                );
             })}
-
         </div>
-
-    )
-
+    );
 }

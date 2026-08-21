@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { CreditCard, Banknote, CheckCircle, Loader2, Star, MapPin, Plus, Gift, X, Coffee } from 'lucide-react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { CreditCard, Banknote, CheckCircle, Loader2, Star, MapPin, Plus, Gift, X, Coffee, ShoppingBag, Tag, Wifi } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../api/axios';
 
 export default function Checkout() {
+  const { usuario } = useAuth();
   const [metodoPago, setMetodoPago] = useState<'tarjeta' | 'efectivo'>('tarjeta');
   const [procesando, setProcesando] = useState(false);
   const [pagoEstado, setPagoEstado] = useState<'idle' | 'banco' | 'autorizando' | 'exito'>('idle');
@@ -12,6 +14,25 @@ export default function Checkout() {
   const { total, items, agregarAlCarrito, limpiarCarrito, subtotal, descuentoPromocion, promocionAplicada } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
+
+  if (items.length === 0) {
+    return (
+      <div className="min-h-screen bg-cream flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+        <div className="bg-white/80 backdrop-blur-2xl p-10 rounded-[2.5rem] border border-white/60 shadow-2xl max-w-md w-full animate-slide-up">
+          <div className="w-20 h-20 bg-coffee-50 border border-coffee-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <ShoppingBag size={40} className="text-coffee-700" />
+          </div>
+          <h2 className="text-3xl font-display font-bold text-coffee-950 mb-3">Carrito Vacío</h2>
+          <p className="text-coffee-800 text-sm leading-relaxed mb-8">
+            No tienes productos en tu carrito. Por favor agrega deliciosos productos desde el menú antes de proceder al pago.
+          </p>
+          <Link to="/menu" className="block w-full py-4 bg-[#36221c] text-white font-bold text-base rounded-2xl hover:bg-black transition-all shadow-lg active:scale-95">
+            Explorar el Menú
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   // Extraer información de recompensas del state
   const recompensaNombreInicial = location.state?.recompensaNombre || '';
@@ -116,6 +137,39 @@ export default function Checkout() {
     iniciarProcesoDePago(dirId);
   };
 
+  const reproducirSonidoMastercard = () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+
+      const playTone = (freq: number, startTime: number, duration: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(0, startTime);
+        gain.gain.linearRampToValueAtTime(0.3, startTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+      };
+
+      const now = ctx.currentTime;
+      // Acorde distintivo Mastercard Note 1 & Note 2
+      playTone(1318.51, now, 0.35);
+      playTone(1975.53, now + 0.12, 0.55);
+    } catch (e) {
+      console.log("Audio API:", e);
+    }
+  };
+
   const iniciarProcesoDePago = async (dirIdTarget?: number) => {
     const dirFinal = dirIdTarget || direccionSeleccionada;
     setProcesando(true);
@@ -130,6 +184,9 @@ export default function Checkout() {
         
         if (simRes.data && simRes.data.aprobado) {
           setPagoEstado('autorizando');
+          // Sonido icónico de Mastercard al aprobar
+          reproducirSonidoMastercard();
+
           setTimeout(() => {
             setPagoEstado('exito');
             finalizarPedido(dirFinal as number);
@@ -145,6 +202,7 @@ export default function Checkout() {
         setProcesando(false);
       }
     } else {
+      reproducirSonidoMastercard();
       finalizarPedido(dirFinal as number);
     }
   };
@@ -179,7 +237,7 @@ export default function Checkout() {
 
       setExitoInfo({ id: res.data.id, estado: res.data.estado || 'En preparación' });
       limpiarCarrito();
-      setTimeout(() => navigate('/'), 5000);
+      setTimeout(() => navigate('/mis-pedidos'), 4000);
     } catch (error: any) {
       console.error("Error procesando pago/pedido:", error);
       const mensaje = error.response?.data?.error || error.message || "Hubo un error al procesar tu pago.";
@@ -216,19 +274,57 @@ export default function Checkout() {
     setMostrarModalPuntos(false);
   };
   if (exitoInfo) {
+    const fechaActual = new Date().toLocaleDateString('es-GT', { day: '2-digit', month: 'long', year: 'numeric' });
+    const transaccionId = exitoInfo.id * 482910;
+
     return (
-      <div className="flex-grow flex items-center justify-center bg-cream min-h-[80vh]">
-        <div className="bg-white p-12 rounded-[2.5rem] shadow-2xl border border-coffee-100 text-center animate-fade-in max-w-md w-full relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-2 bg-green-500"></div>
-          <CheckCircle size={96} className="text-green-500 mx-auto mb-6 drop-shadow-md animate-slow-zoom" />
-          <h2 className="text-3xl font-display font-bold text-coffee-950 mb-2">¡Pago Exitoso!</h2>
-          <p className="text-coffee-700 mb-4 text-lg">Tu pedido <strong className="text-coffee-900">#{exitoInfo.id}</strong> ha sido confirmado.</p>
-          <div className="inline-block bg-coffee-900 px-6 py-2 rounded-full mb-6 border border-coffee-800 shadow-md">
-            <span className="text-[#D4AF37] font-bold tracking-wider uppercase text-sm">Estado: {exitoInfo.estado}</span>
+      <div className="flex-grow flex items-center justify-center min-h-[85vh] p-4 text-[#382320]">
+        <div className="bg-white/80 backdrop-blur-3xl p-8 sm:p-10 rounded-[2.5rem] shadow-[0_8px_32px_-4px_rgba(56,35,32,0.12),0_32px_80px_-12px_rgba(140,103,86,0.18)] border border-white/90 text-center animate-slide-up max-w-md w-full relative">
+
+          {/* Icono de Check */}
+          <div className="w-20 h-20 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg">
+            <CheckCircle size={48} strokeWidth={2.5} />
           </div>
-          <p className="text-coffee-500 mb-8 text-sm">Pronto prepararemos tus bebidas con el mejor café.</p>
-          <div className="w-12 h-12 border-4 border-coffee-200 border-t-coffee-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-sm text-coffee-400 font-medium">Redirigiendo a la página principal...</p>
+
+          <h2 className="text-3xl font-extrabold text-[#382320] font-display mb-2 tracking-tight">
+            ¡Orden Creada!
+          </h2>
+          <p className="text-stone-500 text-sm font-medium mb-8">
+            Tu pedido fue recibido y está en preparación. Serás redirigido automáticamente...
+          </p>
+
+          {/* Detalle del pedido */}
+          <div className="space-y-3 mb-8 text-left border-y border-stone-100 py-6 text-sm">
+            <div className="flex justify-between items-center">
+              <span className="text-stone-500 font-bold">Pedido #:</span>
+              <span className="text-[#382320] font-black font-mono">{exitoInfo.id}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-stone-500 font-bold">Monto Total:</span>
+              <span className="text-[#382320] font-black text-lg font-mono">Q{totalFinal.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-stone-500 font-bold">Fecha:</span>
+              <span className="text-[#382320] font-extrabold">{fechaActual}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-stone-500 font-bold">ID Transacción:</span>
+              <span className="text-[#382320] font-mono font-bold">{transaccionId}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-stone-500 font-bold">Estado:</span>
+              <span className="bg-emerald-100 text-emerald-900 border border-emerald-300 font-black text-xs px-3 py-1 rounded-full uppercase tracking-wider">
+                {exitoInfo.estado}
+              </span>
+            </div>
+          </div>
+
+          <button
+            onClick={() => navigate('/mis-pedidos')}
+            className="w-full py-4 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold rounded-2xl transition-all shadow-md active:scale-95 cursor-pointer uppercase tracking-wider text-sm"
+          >
+            Ver Mis Pedidos →
+          </button>
         </div>
       </div>
     );
@@ -257,47 +353,54 @@ export default function Checkout() {
   };
 
   return (
-    <div className="flex-grow bg-cream py-16 px-4 sm:px-6 lg:px-8 relative">
+    <div className="flex-grow bg-[#FAF6F0] py-16 px-4 sm:px-6 lg:px-8 relative text-[#382320]">
       
       {/* Modal de Puntos Interceptado */}
       {mostrarModalPuntos && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/70 backdrop-blur-md animate-fade-in">
-          <div className="bg-white rounded-[2rem] p-8 max-w-3xl w-full shadow-2xl relative animate-slide-up border border-coffee-100">
-            <button onClick={() => setMostrarModalPuntos(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
-              <X size={24} />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xl animate-fade-in overflow-y-auto">
+          <div className="bg-white/90 backdrop-blur-3xl rounded-[2.5rem] p-8 sm:p-10 max-w-3xl w-full shadow-[0_32px_64px_-12px_rgba(0,0,0,0.25)] relative animate-slide-up border border-white/70 text-[#382320] my-auto">
+            <button onClick={() => setMostrarModalPuntos(false)} className="absolute top-5 right-5 text-stone-500 hover:text-[#382320] bg-stone-100 hover:bg-stone-200 backdrop-blur-md rounded-full p-2 transition-all shadow-xs cursor-pointer">
+              <X size={20} />
             </button>
             <div className="text-center mb-6">
-              <h3 className="text-3xl font-bold text-coffee-950 mb-2 font-display">Canjear Recompensas</h3>
-              <p className="text-coffee-700">Tienes <span className="font-bold text-coffee-900">{puntosDisponibles} pts</span>. ¿Deseas usar tus puntos en esta compra?</p>
+              <h3 className="text-3xl font-extrabold text-[#382320] mb-2 font-display">Canjear Recompensas</h3>
+              <p className="text-stone-600 text-sm font-medium">Tienes <span className="font-extrabold text-[#382320]">{puntosDisponibles} pts</span>. ¿Deseas usar tus puntos en esta compra?</p>
             </div>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-8 max-h-[50vh] overflow-y-auto p-2">
-              {recompensas.map(prod => (
-                <div key={prod.id} className="border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col">
-                  <div className="h-32 bg-gray-100 relative">
-                    {prod.imagen_url ? (
-                        <img src={prod.imagen_url} alt={prod.nombre} className="w-full h-full object-cover" />
-                    ) : (
-                        <div className="w-full h-full bg-gray-300 flex items-center justify-center text-gray-500 font-medium">Sin imagen</div>
-                    )}
-                    <div className="absolute top-2 right-2 bg-white/90 px-2 py-1 rounded-full text-xs font-bold text-coffee-900 shadow-sm">{prod.puntos_requeridos} pts</div>
+              {recompensas.map(prod => {
+                const nombreProducto = prod.nombre_producto || prod.nombre || prod.titulo || 'Café Especial';
+                return (
+                  <div key={prod.id} className="border border-stone-200/80 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col bg-white">
+                    <div className="h-32 bg-stone-100 relative">
+                      {prod.imagen_url ? (
+                          <img src={prod.imagen_url} alt={nombreProducto} className="w-full h-full object-cover" />
+                      ) : (
+                          <div className="w-full h-full bg-stone-200 flex items-center justify-center text-stone-500 font-medium">Sin imagen</div>
+                      )}
+                      <div className="absolute top-2 right-2 bg-[#382320] text-white px-2.5 py-1 rounded-full text-xs font-black shadow-sm border border-[#4e362e]">{prod.puntos_requeridos} pts</div>
+                    </div>
+                    <div className="p-4 text-center flex flex-col flex-grow">
+                      <h4 className="font-extrabold text-[#382320] mb-3 text-sm line-clamp-2">{nombreProducto}</h4>
+                      <button 
+                        type="button"
+                        onClick={() => aceptarCanje(prod)}
+                        disabled={puntosDisponibles < prod.puntos_requeridos}
+                        className={`w-full mt-auto py-2.5 rounded-xl text-xs font-bold transition-all ${
+                          puntosDisponibles >= prod.puntos_requeridos 
+                            ? 'bg-[#382320] hover:bg-[#4e362e] text-white shadow-sm cursor-pointer active:scale-95' 
+                            : 'bg-stone-100 text-stone-400 cursor-not-allowed border border-stone-200'
+                        }`}
+                      >
+                        {puntosDisponibles >= prod.puntos_requeridos ? 'Canjear Recompensa' : 'Bloqueado'}
+                      </button>
+                    </div>
                   </div>
-                  <div className="p-4 text-center flex flex-col flex-grow">
-                    <h4 className="font-bold text-coffee-950 mb-3 text-sm line-clamp-2">{prod.nombre}</h4>
-                    <button 
-                      type="button"
-                      onClick={() => aceptarCanje(prod)}
-                      disabled={puntosDisponibles < prod.puntos_requeridos}
-                      className={`w-full mt-auto py-2 rounded-lg text-sm font-bold transition-colors ${puntosDisponibles >= prod.puntos_requeridos ? 'bg-coffee-800 text-white hover:bg-coffee-900' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
-                    >
-                      {puntosDisponibles >= prod.puntos_requeridos ? 'Canjear' : 'Bloqueado'}
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <button type="button" onClick={declinarCanje} className="w-full text-coffee-500 font-medium py-2 hover:text-coffee-800 transition-colors underline">
+            <button type="button" onClick={declinarCanje} className="w-full text-stone-500 font-medium py-2 hover:text-[#382320] transition-colors underline cursor-pointer text-sm">
               No gracias, pagar el total completo
             </button>
           </div>
@@ -308,52 +411,52 @@ export default function Checkout() {
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-white/90 backdrop-blur-md animate-fade-in">
           <div className="text-center">
             <div className="relative w-24 h-24 mx-auto mb-6">
-              <div className="absolute inset-0 border-4 border-coffee-100 rounded-full"></div>
-              <div className="absolute inset-0 border-4 border-coffee-600 rounded-full border-t-transparent animate-spin"></div>
-              <div className="absolute inset-0 flex items-center justify-center text-coffee-600">
-                <CreditCard size={32} className={pagoEstado === 'exito' ? 'text-green-500' : 'animate-pulse'} />
+              <div className="absolute inset-0 border-4 border-stone-200 rounded-full"></div>
+              <div className="absolute inset-0 border-4 border-[#382320] rounded-full border-t-transparent animate-spin"></div>
+              <div className="absolute inset-0 flex items-center justify-center text-[#382320]">
+                <CreditCard size={32} className={pagoEstado === 'exito' ? 'text-green-600' : 'animate-pulse'} />
               </div>
             </div>
-            <h2 className="text-2xl font-bold text-coffee-950 mb-2 font-display">
-              {pagoEstado === 'banco' && 'Conectando con tu banco...'}
-              {pagoEstado === 'autorizando' && 'Autorizando transacción...'}
-              {pagoEstado === 'exito' && '¡Pago aprobado!'}
+            <h2 className="text-2xl font-extrabold text-[#382320] mb-2 font-display">
+              {pagoEstado === 'banco' && 'Conectando con pasarela bancaria segura...'}
+              {pagoEstado === 'autorizando' && 'Autorizando pago con el banco...'}
+              {pagoEstado === 'exito' && '¡Pago Aprobado con Éxito!'}
             </h2>
-            <p className="text-coffee-600 font-medium">Por favor no cierres esta ventana.</p>
+            <p className="text-stone-500 font-medium text-sm">Procesamiento cifrado SSL de 256 bits. No cierres esta ventana.</p>
           </div>
         </div>
       )}
 
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-12 animate-fade-in">
-          <h1 className="text-4xl font-display font-bold text-coffee-950 mb-4">Finalizar Compra</h1>
-          <p className="text-coffee-600 text-lg">Estás a un paso de disfrutar tu pedido.</p>
+          <h1 className="text-4xl font-display font-extrabold text-[#382320] mb-3">Finalizar Compra</h1>
+          <p className="text-[#8c6756] text-base font-semibold">Pasarela de pago 100% segura. Estás a un paso de disfrutar tu pedido.</p>
         </div>
         
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-12">
           {/* Formulario de Pago */}
-          <div className="lg:col-span-3 bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-xl border border-coffee-100 animate-slide-up">
+          <div className="lg:col-span-3 bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-sm border border-slate-100 animate-slide-up">
             
             {/* DIRECCIÓN DE ENVÍO */}
-            <h2 className="text-2xl font-bold text-coffee-900 mb-6 flex items-center gap-2">
-              <MapPin className="text-coffee-600" /> Dirección de Entrega
+            <h2 className="text-2xl font-extrabold text-[#382320] mb-6 flex items-center gap-2 font-display">
+              <MapPin className="text-[#8c6756]" /> Dirección de Entrega
             </h2>
             <div className="mb-10 space-y-4">
               {direcciones.map(dir => (
-                <label key={dir.id} className={`flex items-center gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all ${direccionSeleccionada === dir.id ? 'border-coffee-600 bg-coffee-50' : 'border-gray-100 bg-gray-50 hover:border-coffee-300'}`}>
-                  <input type="radio" name="direccion" className="w-5 h-5 text-coffee-600 focus:ring-coffee-500 border-gray-300" checked={direccionSeleccionada === dir.id} onChange={() => setDireccionSeleccionada(dir.id)} />
-                  <span className="flex-grow font-medium text-coffee-900">{dir.direccion}</span>
-                  {dir.es_principal && <span className="bg-coffee-200 text-coffee-800 text-xs px-2 py-1 rounded-full font-bold">Principal</span>}
+                <label key={dir.id} className={`flex items-center gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all ${direccionSeleccionada === dir.id ? 'border-[#8c6756] bg-stone-50/80 shadow-2xs' : 'border-stone-200/70 bg-white hover:border-stone-300'}`}>
+                  <input type="radio" name="direccion" className="w-5 h-5 text-[#8c6756] focus:ring-[#8c6756] border-stone-300" checked={direccionSeleccionada === dir.id} onChange={() => setDireccionSeleccionada(dir.id)} />
+                  <span className="flex-grow font-bold text-[#382320] text-sm">{dir.direccion}</span>
+                  {dir.es_principal && <span className="bg-[#382320] text-white text-xs px-2.5 py-0.5 rounded-full font-bold border border-[#4e362e]">Principal</span>}
                 </label>
               ))}
               
               {!mostrandoNuevaDireccion ? (
-                <button type="button" onClick={() => setMostrandoNuevaDireccion(true)} className="flex items-center gap-2 text-coffee-600 font-bold hover:text-coffee-800 transition-colors p-2">
-                  <Plus size={20} /> Agregar nueva dirección
+                <button type="button" onClick={() => setMostrandoNuevaDireccion(true)} className="flex items-center gap-2 text-[#8c6756] font-extrabold hover:text-[#382320] transition-colors p-2 text-sm cursor-pointer">
+                  <Plus size={18} /> Agregar nueva dirección
                 </button>
               ) : (
                 <div className="flex gap-2 animate-fade-in">
-                  <input type="text" className="flex-grow bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-coffee-500" placeholder="Ej. 5ta Avenida 12-40 Zona 1..." value={nuevaDireccion} onChange={(e) => setNuevaDireccion(e.target.value)} />
+                  <input type="text" className="flex-grow bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#8c6756]/30 text-[#382320]" placeholder="Ej. 5ta Avenida 12-40 Zona 1..." value={nuevaDireccion} onChange={(e) => setNuevaDireccion(e.target.value)} />
                   <button type="button" onClick={async () => {
                     if(!nuevaDireccion.trim()) return;
                     try {
@@ -364,33 +467,61 @@ export default function Checkout() {
                       setNuevaDireccion('');
                     } catch(err) {
                       console.error("Error guardando dirección", err);
-                      alert("Error guardando dirección");
                     }
-                  }} className="bg-coffee-800 text-white px-6 rounded-xl font-bold hover:bg-coffee-900 transition-colors">Guardar</button>
+                  }} className="bg-[#4e362e] text-white px-6 rounded-xl font-bold hover:bg-[#382320] transition-colors text-sm cursor-pointer">Guardar</button>
                 </div>
               )}
             </div>
 
-            <h2 className="text-2xl font-bold text-coffee-900 mb-8 flex items-center gap-2">
-              <CreditCard className="text-coffee-600" /> Método de Pago
+            <h2 className="text-2xl font-extrabold text-[#382320] mb-8 flex items-center gap-2 font-display">
+              <CreditCard className="text-[#8c6756]" /> Método de Pago
             </h2>
+
+            {/* Botón Pago Express estilo Mastercard/Apple Pay de media_1787287192926.png */}
+            <div className="mb-8">
+              <button 
+                type="button" 
+                onClick={() => { 
+                  setMetodoPago('tarjeta'); 
+                  const nombreCliente = usuario?.nombre ? usuario.nombre.toUpperCase() : 'ESAU MANHATTAN';
+                  setNumero('5412 7512 3412 3456'); 
+                  setNombre(nombreCliente); 
+                  setExpiracion('12/28'); 
+                  setCvc('888'); 
+                }} 
+                className="w-full py-4 bg-black hover:bg-stone-900 text-white rounded-2xl flex items-center justify-center gap-3 transition-all shadow-md active:scale-98 cursor-pointer border border-stone-800"
+              >
+                {/* Logo Mastercard Círculos Traslapados Calcado de media_1787287192926.png */}
+                <div className="flex items-center">
+                  <div className="w-6 h-6 bg-[#eb001b] rounded-full"></div>
+                  <div className="w-6 h-6 bg-[#f79e1b] rounded-full -ml-3.5 opacity-90"></div>
+                </div>
+                <div className="h-4 w-px bg-white/20"></div>
+                <span className="text-sm font-extrabold tracking-wider uppercase text-white font-display">Pago Rápido Express</span>
+              </button>
+              <div className="flex items-center gap-4 my-6">
+                <div className="flex-1 h-px bg-stone-200"></div>
+                <span className="text-xs text-stone-400 font-bold uppercase tracking-wider">o paga con tarjeta</span>
+                <div className="flex-1 h-px bg-stone-200"></div>
+              </div>
+            </div>
             
             <div className="flex gap-4 mb-10">
               <button 
                 type="button"
                 onClick={() => setMetodoPago('tarjeta')}
-                className={`flex-1 py-5 px-4 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all duration-300 ${metodoPago === 'tarjeta' ? 'border-coffee-600 bg-coffee-50/80 text-coffee-900 shadow-md transform scale-[1.02]' : 'border-gray-100 bg-gray-50 text-gray-400 hover:border-coffee-300 hover:text-coffee-600'}`}
+                className={`flex-1 py-5 px-4 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all duration-300 cursor-pointer ${metodoPago === 'tarjeta' ? 'border-[#8c6756] bg-stone-50 text-[#382320] shadow-sm font-extrabold' : 'border-stone-200 bg-white text-stone-400 hover:border-stone-300 hover:text-[#382320]'}`}
               >
-                <CreditCard size={32} />
-                <span className="font-bold">Tarjeta de Crédito</span>
+                <CreditCard size={28} />
+                <span className="text-sm">Tarjeta de Crédito / Débito</span>
               </button>
               <button 
                 type="button"
                 onClick={() => setMetodoPago('efectivo')}
-                className={`flex-1 py-5 px-4 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all duration-300 ${metodoPago === 'efectivo' ? 'border-coffee-600 bg-coffee-50/80 text-coffee-900 shadow-md transform scale-[1.02]' : 'border-gray-100 bg-gray-50 text-gray-400 hover:border-coffee-300 hover:text-coffee-600'}`}
+                className={`flex-1 py-5 px-4 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all duration-300 cursor-pointer ${metodoPago === 'efectivo' ? 'border-[#8c6756] bg-stone-50 text-[#382320] shadow-sm font-extrabold' : 'border-stone-200 bg-white text-stone-400 hover:border-stone-300 hover:text-[#382320]'}`}
               >
-                <Banknote size={32} />
-                <span className="font-bold">Efectivo al Recibir</span>
+                <Banknote size={28} />
+                <span className="text-sm">Efectivo al Recibir</span>
               </button>
             </div>
 
@@ -398,121 +529,138 @@ export default function Checkout() {
               {metodoPago === 'tarjeta' && (
                 <div className="space-y-6 animate-fade-in">
                   <div>
-                    <label className="block text-sm font-bold text-coffee-900 mb-2">Número de Tarjeta</label>
-                    <input type="text" required maxLength={19} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:bg-white transition-colors" placeholder="0000 0000 0000 0000" value={numero} onKeyDown={(e) => { if (e.key.length === 1 && !/\d/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault(); }} onChange={(e) => setNumero(formatCardNumber(e.target.value.replace(/\D/g, '')))} />
+                    <label className="block text-xs font-extrabold text-[#382320] uppercase tracking-wider mb-2">Número de Tarjeta</label>
+                    <input type="text" required maxLength={19} className="w-full bg-stone-50 border border-stone-200 text-[#382320] font-mono text-base font-bold rounded-xl px-4 py-3.5 focus:outline-none focus:border-[#8c6756] focus:bg-white focus:ring-2 focus:ring-[#8c6756]/20 transition-all" placeholder="0000 0000 0000 0000" value={numero} onKeyDown={(e) => { if (e.key.length === 1 && !/\d/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault(); }} onChange={(e) => setNumero(formatCardNumber(e.target.value.replace(/\D/g, '')))} />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-coffee-900 mb-2">Nombre del Titular</label>
-                    <input type="text" required className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:bg-white transition-colors uppercase" placeholder="JUAN PÉREZ" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+                    <label className="block text-xs font-extrabold text-[#382320] uppercase tracking-wider mb-2">Nombre del Titular</label>
+                    <input type="text" required className="w-full bg-stone-50 border border-stone-200 text-[#382320] font-bold rounded-xl px-4 py-3.5 focus:outline-none focus:border-[#8c6756] focus:bg-white focus:ring-2 focus:ring-[#8c6756]/20 transition-all uppercase text-sm" placeholder="JUAN PÉREZ" value={nombre} onChange={(e) => setNombre(e.target.value)} />
                   </div>
                   <div className="flex gap-6">
                     <div className="flex-1">
-                      <label className="block text-sm font-bold text-coffee-900 mb-2">Expiración</label>
-                      <input type="text" required maxLength={5} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:bg-white transition-colors" placeholder="MM/YY" value={expiracion} onChange={(e) => setExpiracion(formatExpiracion(e.target.value))} />
+                      <label className="block text-xs font-extrabold text-[#382320] uppercase tracking-wider mb-2">Expiración</label>
+                      <input type="text" required maxLength={5} className="w-full bg-stone-50 border border-stone-200 text-[#382320] font-mono font-bold rounded-xl px-4 py-3.5 focus:outline-none focus:border-[#8c6756] focus:bg-white focus:ring-2 focus:ring-[#8c6756]/20 transition-all text-sm" placeholder="MM/YY" value={expiracion} onChange={(e) => setExpiracion(formatExpiracion(e.target.value))} />
                     </div>
                     <div className="flex-1">
-                      <label className="block text-sm font-bold text-coffee-900 mb-2">CVC</label>
-                      <input type="password" required maxLength={4} className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:bg-white transition-colors tracking-widest" placeholder="•••" value={cvc} onChange={(e) => setCvc(e.target.value.replace(/\D/g, ''))} />
+                      <label className="block text-xs font-extrabold text-[#382320] uppercase tracking-wider mb-2">CVC</label>
+                      <input type="password" required maxLength={4} className="w-full bg-stone-50 border border-stone-200 text-[#382320] font-mono font-bold rounded-xl px-4 py-3.5 focus:outline-none focus:border-[#8c6756] focus:bg-white focus:ring-2 focus:ring-[#8c6756]/20 transition-all tracking-widest text-sm" placeholder="•••" value={cvc} onChange={(e) => setCvc(e.target.value.replace(/\D/g, ''))} />
                     </div>
                   </div>
                 </div>
               )}
 
               {metodoPago === 'efectivo' && (
-                <div className="bg-coffee-50/80 p-8 rounded-2xl border border-coffee-200 animate-fade-in text-center">
-                  <Banknote size={48} className="mx-auto text-coffee-500 mb-4" />
-                  <h3 className="text-xl font-bold text-coffee-900 mb-2">Pago contra entrega</h3>
-                  <p className="text-coffee-700">Pagarás en efectivo al momento de recibir tu pedido. Por favor, intenta tener el monto exacto para facilitar el cambio.</p>
+                <div className="bg-stone-50 p-8 rounded-2xl border border-stone-200 animate-fade-in text-center">
+                  <Banknote size={48} className="mx-auto text-[#8c6756] mb-4" />
+                  <h3 className="text-xl font-bold text-[#382320] mb-2 font-display">Pago contra entrega</h3>
+                  <p className="text-stone-600 text-sm font-medium">Pagarás en efectivo al momento de recibir tu pedido. Por favor, intenta tener el monto exacto para facilitar el cambio.</p>
                 </div>
               )}
 
-              <div className="pt-6 border-t border-gray-100 mt-8">
-                <button type="submit" disabled={procesando} className={`w-full bg-coffee-900 text-white py-4 rounded-xl font-bold text-lg hover:bg-black transition-all shadow-lg hover:shadow-xl flex justify-center items-center gap-3 active:scale-[0.98] ${procesando ? 'opacity-80 cursor-wait' : ''}`}>
+              <div className="pt-6 border-t border-stone-200 mt-8">
+                <button type="submit" disabled={procesando} className={`w-full bg-[#382320] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#4e362e] transition-all shadow-md hover:shadow-lg flex justify-center items-center gap-3 active:scale-[0.98] cursor-pointer ${procesando ? 'opacity-80 cursor-wait' : ''}`}>
                   {procesando ? <Loader2 className="animate-spin" size={24} /> : <CreditCard size={24} />}
-                  {procesando ? 'Procesando el Pago...' : `Confirmar y Pagar Q${totalFinal.toFixed(2)}`}
+                  {procesando ? 'Procesando Pago Seguro...' : `Pagar Q${totalFinal.toFixed(2)} - Confirmar Orden`}
                 </button>
               </div>
             </form>
           </div>
 
-          {/* Mini-tarjeta visual y Resumen */}
+          {/* Mini-tarjeta visual ejecutiva y Resumen de Pago */}
           <div className="lg:col-span-2 flex flex-col gap-8 animate-slide-up" style={{ animationDelay: '0.1s' }}>
             
             {metodoPago === 'tarjeta' ? (
-              <div className="bg-gradient-to-br from-gray-900 via-gray-800 to-black rounded-3xl p-8 text-white shadow-2xl relative overflow-hidden transform transition-all duration-500 hover:scale-[1.02] h-56 flex flex-col justify-between border border-gray-700">
-                <div className="absolute top-0 right-0 w-40 h-40 bg-white opacity-5 rounded-full -mr-16 -mt-16 pointer-events-none"></div>
-                <div className="absolute bottom-0 left-0 w-32 h-32 bg-white opacity-5 rounded-full -ml-12 -mb-12 pointer-events-none"></div>
-                
+              /* Tarjeta Mastercard Calcada Exactamente de media_1787287497256.png */
+              <div className="bg-gradient-to-br from-white via-stone-50 to-stone-100 rounded-3xl p-7 text-[#1c1817] shadow-xl relative overflow-hidden transform transition-all duration-500 hover:scale-[1.02] h-56 flex flex-col justify-between border border-stone-200">
+                {/* Arco curvo derecho calcado de media_1787287497256.png */}
+                <div className="absolute top-0 right-0 w-44 h-full border-l border-stone-300/70 rounded-l-full bg-stone-100/40 pointer-events-none"></div>
+
                 <div className="flex justify-between items-center relative z-10">
-                  <div className="w-12 h-9 bg-gradient-to-r from-yellow-200 to-yellow-500 rounded-md opacity-90 shadow-sm"></div>
-                  <div className="text-xl font-bold italic opacity-70 tracking-widest font-display">MANHATTAN</div>
+                  <span className="font-extrabold text-xl tracking-tight text-[#1c1817] font-display">Mastercard.</span>
+                  {/* Icono Contactless NFC Waves */}
+                  <div className="flex items-center text-[#1c1817]">
+                    <Wifi size={22} className="rotate-90 text-[#1c1817]" />
+                  </div>
+                </div>
+
+                {/* Chip EMV Plateado Calcado */}
+                <div className="relative z-10 w-11 h-8 rounded-lg bg-gradient-to-br from-stone-200 via-stone-100 to-stone-300 border border-stone-300 shadow-2xs flex items-center justify-center">
+                  <div className="w-7 h-5 border border-stone-400/50 rounded-xs"></div>
                 </div>
 
                 <div className="relative z-10">
-                  <div className="text-2xl tracking-widest font-mono mb-6 shadow-sm text-gray-100">
+                  <div className="text-lg tracking-widest font-mono mb-2 text-[#1c1817] font-bold">
                     {numero || '•••• •••• •••• ••••'}
                   </div>
                   <div className="flex justify-between items-end">
                     <div>
-                      <div className="text-[10px] opacity-60 mb-1 uppercase tracking-wider">Titular de la tarjeta</div>
-                      <div className="font-medium tracking-wide uppercase truncate w-40 text-sm">{nombre || 'NOMBRE COMPLETO'}</div>
+                      <div className="text-[8px] text-stone-500 uppercase tracking-wider font-extrabold">VALID THRU</div>
+                      <div className="font-bold text-xs text-[#1c1817] font-mono mb-0.5">{expiracion || 'MM/YY'}</div>
+                      <div className="font-bold tracking-wide uppercase truncate w-36 text-xs text-[#1c1817]">
+                        {nombre || (usuario?.nombre ? usuario.nombre.toUpperCase() : 'NOMBRE COMPLETO')}
+                      </div>
                     </div>
-                    <div className="text-center px-4">
-                      <div className="text-[10px] opacity-60 mb-1 uppercase tracking-wider">Vence</div>
-                      <div className="font-medium tracking-wider text-sm">{expiracion || 'MM/YY'}</div>
-                    </div>
-                    <div className="relative w-12 h-8">
-                      {/* Logo Mastercard */}
-                      <div className="absolute right-4 w-8 h-8 bg-[#eb001b] rounded-full opacity-90 mix-blend-screen"></div>
-                      <div className="absolute right-0 w-8 h-8 bg-[#f79e1b] rounded-full opacity-90 mix-blend-screen"></div>
+
+                    <div className="flex flex-col items-end">
+                      <span className="text-[10px] font-black text-[#1c1817] uppercase tracking-wider mb-0.5">debit</span>
+                      <div className="flex items-center">
+                        <div className="w-7 h-7 bg-[#EB001B] rounded-full"></div>
+                        <div className="w-7 h-7 bg-[#FF5F00] rounded-full -ml-3.5 opacity-90"></div>
+                      </div>
+                      <span className="text-[9px] font-bold text-[#1c1817] tracking-tighter lowercase mt-0.5">mastercard.</span>
                     </div>
                   </div>
                 </div>
               </div>
             ) : (
-               <div className="bg-gradient-to-br from-coffee-700 to-coffee-900 rounded-3xl p-8 text-white shadow-xl flex flex-col items-center justify-center h-56 text-center border border-coffee-600">
-                 <Banknote size={48} className="mb-4 opacity-80" />
-                 <h3 className="text-xl font-bold mb-2">Pago en Efectivo</h3>
-                 <p className="text-coffee-200 text-sm">Recuerda pedir tu factura al repartidor.</p>
+               <div className="bg-gradient-to-br from-[#382320] to-[#1e1210] rounded-3xl p-8 text-white shadow-md flex flex-col items-center justify-center h-56 text-center border border-[#8c6756]/30">
+                 <Banknote size={48} className="mb-4 text-[#8c6756]" />
+                 <h3 className="text-xl font-bold mb-2 font-display">Pago en Efectivo</h3>
+                 <p className="text-stone-300 text-xs">Recuerda pedir tu factura al repartidor al recibir tu pedido.</p>
                </div>
             )}
 
-            <div className="bg-white p-8 rounded-[2rem] shadow-lg border border-coffee-100">
-               <h3 className="text-xl font-bold text-coffee-900 mb-6 flex items-center justify-between">
+            <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100">
+               <h3 className="text-xl font-extrabold text-[#382320] mb-6 flex items-center justify-between font-display">
                  Resumen de Pago
-                 <span className="text-sm font-normal text-coffee-500 bg-coffee-50 px-3 py-1 rounded-full">Seguro</span>
+                 <span className="text-xs font-bold text-[#8c6756] bg-stone-100 px-3 py-1 rounded-full border border-stone-200">Pago Seguro</span>
                </h3>
                
-               <div className="space-y-4 mb-6">
+               <div className="space-y-3 mb-6">
                  {items.map((item, idx) => (
-                    <div key={idx} className="flex justify-between text-sm text-coffee-800">
-                      <span className="truncate pr-2">
-                        <span className="font-bold text-coffee-950">Cantidad: {item.cantidad}</span> - {item.nombre}
-                      </span>
-                      <span>Q{(item.precio * item.cantidad).toFixed(2)}</span>
+                    <div key={idx} className="flex justify-between text-sm text-stone-700 font-medium">
+                       <span className="truncate pr-2">
+                         <span className="font-extrabold text-[#382320] mr-1.5">{item.cantidad}</span> {item.nombre}
+                       </span>
+                      <span className="font-bold text-[#382320]">Q{(item.precio * item.cantidad).toFixed(2)}</span>
                     </div>
                  ))}
                  
                   {/* Si tiene promoción aplicada */}
                   {promocionAplicada && descuentoPromocion > 0 && (
-                    <div className="flex justify-between text-sm text-green-700 pt-2 font-medium">
-                      <span>Descuento Promoción ({promocionAplicada.descuento_porcentaje}% OFF)</span>
-                      <span className="font-bold">-Q{descuentoPromocion.toFixed(2)}</span>
+                    <div className="flex justify-between items-center text-sm bg-stone-50 px-4 py-3 rounded-2xl border border-stone-200 text-[#382320]">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="bg-[#382320] text-white text-[10px] font-black px-2 py-0.5 rounded-full tracking-wider uppercase flex-shrink-0">
+                          {promocionAplicada.descuento_porcentaje}% OFF
+                        </span>
+                        <span className="text-[#382320] font-bold text-xs truncate">
+                          {promocionAplicada.nombre}
+                        </span>
+                      </div>
+                      <span className="font-extrabold text-green-700 text-sm tracking-tight flex-shrink-0">-Q{descuentoPromocion.toFixed(2)}</span>
                     </div>
                   )}
 
-
-
-                 <div className="flex justify-between text-coffee-700 pt-4 border-t border-gray-100">
-                   <span>Envío</span>
-                   <span className="text-green-600 font-medium">Q0.00</span>
-                 </div>
+                  <div className="flex justify-between text-stone-600 pt-4 border-t border-stone-100 text-sm font-medium">
+                    <span>Costo de envío</span>
+                    <span className="text-green-700 font-bold">Gratis</span>
+                  </div>
                </div>
 
-               <div className="border-t-2 border-dashed border-gray-200 pt-6">
+               <div className="border-t border-stone-200 pt-6">
                  <div className="flex justify-between items-end">
-                   <span className="text-lg font-bold text-coffee-900">Total</span>
-                   <span className="text-3xl font-display font-bold text-coffee-600">Q{totalFinal.toFixed(2)}</span>
+                   <span className="text-lg font-extrabold text-[#382320]">Total a Pagar</span>
+                   <span className="text-3xl font-display font-black text-[#382320]">Q{totalFinal.toFixed(2)}</span>
                  </div>
                </div>
             </div>

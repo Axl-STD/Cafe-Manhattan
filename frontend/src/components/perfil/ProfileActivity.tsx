@@ -19,6 +19,14 @@ export default function ProfileActivity({ pedidos }: Props) {
     const [pedidoDetalle, setPedidoDetalle] = useState<any | null>(null);
     const [cargando, setCargando] = useState(false);
 
+    const pedidosEnProceso = pedidos.filter(p => p.estado !== 'Entregado' && p.estado !== 'Cancelado');
+    const pedidosCompletados = pedidos.filter(p => p.estado === 'Entregado' || p.estado === 'Cancelado');
+
+    // Auto-seleccionar la pestaña que tenga pedidos activos para no ocultarle nunca nada al usuario
+    const [tabActiva, setTabActiva] = useState<'En proceso' | 'Completado'>(
+        pedidosEnProceso.length > 0 ? 'En proceso' : 'Completado'
+    );
+
     const abrirDetalle = async (id: number) => {
         try {
             setCargando(true);
@@ -32,61 +40,77 @@ export default function ProfileActivity({ pedidos }: Props) {
         }
     };
 
-    return (
-        <div className="mt-10 bg-white/10 backdrop-blur-xl rounded-[2.5rem] border border-white/20 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] p-10">
-            <h2 className="text-3xl font-display font-bold text-white mb-10">
-                Actividad Reciente
-            </h2>
+    const pedidosFiltrados = tabActiva === 'En proceso' ? pedidosEnProceso : pedidosCompletados;
 
-            {pedidos.length === 0 ? (
+    return (
+        <div className="mt-8 bg-white rounded-[2.5rem] border border-slate-100 p-8 sm:p-10 shadow-sm text-[#382320] animate-fade-in">
+            {/* Pestañas Calcadas: En proceso | Completado */}
+            <div className="flex border-b border-stone-100 mb-8">
+                <button 
+                    onClick={() => setTabActiva('En proceso')}
+                    className={`flex-1 py-4 text-center font-display font-extrabold text-lg sm:text-xl transition-all relative cursor-pointer ${
+                        tabActiva === 'En proceso' ? 'text-[#382320]' : 'text-stone-400 hover:text-[#382320]'
+                    }`}
+                >
+                    En proceso ({pedidosEnProceso.length})
+                    {tabActiva === 'En proceso' && (
+                        <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-[#4e362e] rounded-full"></div>
+                    )}
+                </button>
+                <button 
+                    onClick={() => setTabActiva('Completado')}
+                    className={`flex-1 py-4 text-center font-display font-extrabold text-lg sm:text-xl transition-all relative cursor-pointer ${
+                        tabActiva === 'Completado' ? 'text-[#382320]' : 'text-stone-400 hover:text-[#382320]'
+                    }`}
+                >
+                    Completado ({pedidosCompletados.length})
+                    {tabActiva === 'Completado' && (
+                        <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-[#4e362e] rounded-full"></div>
+                    )}
+                </button>
+            </div>
+
+            {pedidosFiltrados.length === 0 ? (
                 <div className="text-center py-16">
-                    <ShoppingBag size={70} className="mx-auto text-white/40" />
-                    <h3 className="text-2xl font-semibold text-white mt-8">
-                        Todavía no has realizado pedidos
+                    <ShoppingBag size={64} className="mx-auto text-stone-300 mb-4" />
+                    <h3 className="text-xl font-extrabold text-[#382320] font-display">
+                        {tabActiva === 'En proceso' ? 'No tienes pedidos en proceso' : 'No tienes pedidos completados'}
                     </h3>
-                    <p className="text-white/70 mt-4">
-                        Cuando realices tu primera compra aparecerá aquí.
+                    <p className="text-stone-500 text-sm font-medium mt-1">
+                        Tus órdenes de consumo y facturas aparecerán registradas aquí.
                     </p>
                 </div>
             ) : (
-                <div className="space-y-6">
-                    {pedidos.map((pedido) => (
+                <div className="divide-y divide-stone-100">
+                    {pedidosFiltrados.map((pedido) => (
                         <div
                             key={pedido.id}
                             onClick={() => abrirDetalle(pedido.id)}
-                            className="bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl p-6 flex justify-between items-center cursor-pointer transition-all duration-300 hover:scale-[1.01] border border-white/10 shadow-sm group"
+                            className="py-5 flex justify-between items-start cursor-pointer hover:bg-stone-50 px-4 rounded-xl transition-all group"
                         >
-                            <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-white/15 rounded-xl flex items-center justify-center text-white group-hover:bg-amber-500/20 group-hover:text-amber-300 transition-colors">
-                                    <Coffee size={24} />
-                                </div>
-                                <div>
-                                    <h3 className="text-white text-xl font-semibold flex items-center gap-2">
-                                        {pedido.producto}
-                                        <span className="text-xs bg-white/20 text-white/90 px-2.5 py-0.5 rounded-full font-normal group-hover:bg-white/30 transition-colors">
-                                            Ver detalle
-                                        </span>
-                                    </h3>
-                                    <p className="text-white/60 mt-1 text-sm">
-                                        {pedido.fecha}
-                                    </p>
-                                </div>
+                            <div>
+                                <h3 className="text-[#382320] text-lg font-extrabold group-hover:text-[#8c6756] transition-colors">
+                                    Pedido #{pedido.id}
+                                </h3>
+                                <p className="text-stone-700 text-sm mt-1 font-medium">
+                                    {pedido.total === 0 ? '1 artículo por Q0.00 (Recompensa)' : `1 artículo por Q${pedido.total.toFixed(2)}`}
+                                </p>
+                                <p className="text-stone-500 text-xs mt-2 font-medium">
+                                    Entregado el {pedido.fecha}
+                                </p>
                             </div>
 
-                            <div className="text-right flex items-center gap-4">
-                                <div>
-                                    <h3 className="text-white font-bold text-lg">
-                                        Q {pedido.total.toFixed(2)}
-                                    </h3>
-                                    <span className={`inline-block text-xs font-semibold px-3 py-1 rounded-full mt-1 ${
-                                        pedido.estado === 'Entregado' ? 'bg-green-500/20 text-green-300 border border-green-500/30' :
-                                        pedido.estado === 'En camino' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
-                                        'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                    }`}>
-                                        {pedido.estado}
-                                    </span>
-                                </div>
-                                <Eye size={20} className="text-white/40 group-hover:text-white transition-colors" />
+                            <div className="text-right flex flex-col items-end gap-2">
+                                <span className={`inline-block text-xs font-bold px-3.5 py-1 rounded-full ${
+                                    pedido.estado === 'Entregado' ? 'bg-green-700 text-white shadow-2xs' :
+                                    pedido.estado === 'En camino' ? 'bg-blue-600 text-white shadow-2xs' :
+                                    'bg-amber-600 text-white shadow-2xs'
+                                }`}>
+                                    {pedido.estado}
+                                </span>
+                                <span className="text-stone-500 text-xs font-mono">
+                                    No. de referencia: {pedido.id * 482910}
+                                </span>
                             </div>
                         </div>
                     ))}
@@ -140,7 +164,7 @@ export default function ProfileActivity({ pedidos }: Props) {
                                 <div className="bg-white/60 rounded-2xl p-4 mb-6 space-y-2 border border-white/80 text-sm">
                                     <div className="flex items-center gap-2 text-coffee-800">
                                         <Calendar size={16} className="text-coffee-600" />
-                                        <span>Fecha: {new Date(pedidoDetalle.created_at).toLocaleDateString('es-GT', { day: '2-digit', month: 'long', year: 'numeric' })}</span>
+                                        <span>Fecha: {new Intl.DateTimeFormat('es-GT', { timeZone: 'America/Guatemala', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(pedidoDetalle.created_at))}</span>
                                     </div>
                                     {pedidoDetalle.direccion && (
                                         <div className="flex items-center gap-2 text-coffee-800">
@@ -176,8 +200,8 @@ export default function ProfileActivity({ pedidos }: Props) {
                                                         <span>•</span>
                                                         <span>P/U: Q{parseFloat(item.precio_unitario).toFixed(2)}</span>
                                                         {item.es_canje && (
-                                                            <span className="bg-amber-100 text-amber-900 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-300">
-                                                                🎁 CANJE
+                                                            <span className="bg-[#382320] text-white text-[10px] font-black px-2 py-0.5 rounded-full border border-[#4e362e] uppercase">
+                                                                RECOMPENSA
                                                             </span>
                                                         )}
                                                     </div>

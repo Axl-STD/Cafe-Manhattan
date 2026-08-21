@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ShoppingBag, Search, AlertCircle, Coffee, X } from 'lucide-react';
+import { ShoppingBag, Search, Coffee, X, Plus, Minus, Truck, Tag } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import api from '../../api/axios';
 
-/* Interfaz para definir la estructura de los productos */
 interface Producto {
   id: number;
   nombre: string;
@@ -23,6 +22,20 @@ interface Promocion {
   precio?: number;
 }
 
+/* Skeleton de carga para producto */
+function SkeletonCard() {
+  return (
+    <div className="bg-white/70 backdrop-blur-3xl rounded-[2rem] border border-white/80 p-5 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] flex flex-col gap-3 animate-pulse">
+      <div className="h-40 sm:h-44 rounded-xl bg-stone-200/70"></div>
+      <div className="h-4 w-2/3 rounded-full bg-stone-200/70"></div>
+      <div className="h-3 w-1/3 rounded-full bg-stone-200/50"></div>
+      <div className="h-3 w-full rounded-full bg-stone-200/40"></div>
+      <div className="h-3 w-4/5 rounded-full bg-stone-200/40 mb-2"></div>
+      <div className="h-10 rounded-xl bg-stone-200/60"></div>
+    </div>
+  );
+}
+
 export default function Menu() {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [promociones, setPromociones] = useState<Promocion[]>([]);
@@ -30,7 +43,7 @@ export default function Menu() {
   const [busqueda, setBusqueda] = useState<string>('');
   const [cargando, setCargando] = useState<boolean>(true);
   const [modalStockInfo, setModalStockInfo] = useState<{ nombre: string; stock: number } | null>(null);
-  const { agregarAlCarrito, items } = useCart();
+  const { agregarAlCarrito, actualizarCantidad, removerDelCarrito, items } = useCart();
 
   const categorias = [
     'Todos',
@@ -41,7 +54,6 @@ export default function Menu() {
     'Promociones'
   ];
 
-  /* Obtención de datos desde el backend con polling continuo y evento stockUpdated */
   useEffect(() => {
     let montado = true;
 
@@ -62,18 +74,14 @@ export default function Menu() {
         }
       } catch (error) {
         console.error("Error cargando el menú", error);
-      } finally {
         if (montado) setCargando(false);
       }
     };
 
     obtenerDatos();
-    const intervalo = setInterval(obtenerDatos, 8000);
+    const intervalo = setInterval(obtenerDatos, 10000);
 
-    const handleStockUpdate = () => {
-      obtenerDatos();
-    };
-
+    const handleStockUpdate = () => obtenerDatos();
     window.addEventListener('stockUpdated', handleStockUpdate);
     window.addEventListener('storage', handleStockUpdate);
 
@@ -88,244 +96,277 @@ export default function Menu() {
   const productosFiltrados = useMemo(() => {
     return productos.filter(p => {
       const coincideCategoria = categoriaActiva === 'Todos' || p.categoria === categoriaActiva;
-      const coincideBusqueda = p.nombre.toLowerCase().includes(busqueda.toLowerCase()) || 
+      const coincideBusqueda = p.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
                                p.descripcion.toLowerCase().includes(busqueda.toLowerCase());
       return coincideCategoria && coincideBusqueda;
     });
   }, [productos, categoriaActiva, busqueda]);
 
   return (
-    <div className="relative flex-grow min-h-screen flex flex-col">
-      {/* Fondo de pantalla completa fijo */}
-      <div className="fixed inset-0 z-0">
-        <img 
-          src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80" 
-          alt="Café Espresso" 
-          className="w-full h-full object-cover scale-105 transition-transform duration-[10000ms] hover:scale-100"
-        />
-        <div className="absolute inset-0 bg-black/20"></div>
+    <div className="flex-grow py-10 px-4 sm:px-6 lg:px-8 text-[#382320] min-h-[85vh] animate-fade-in relative overflow-hidden">
+
+      {/* Luz ambiental suave central */}
+      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[700px] h-[300px] bg-[#8c6756]/8 rounded-full blur-[130px]"></div>
       </div>
 
-      <div className="relative z-10 flex-grow flex flex-col pt-16 pb-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          
-          {/* Título Principal */}
-          <div className="text-center animate-fade-in mb-10 mt-8">
-            <h1 className="text-4xl md:text-6xl font-display font-bold text-white mb-4 drop-shadow-lg tracking-tight">
-              Nuestro Menú
-            </h1>
-            <p className="text-white/95 max-w-2xl mx-auto text-lg md:text-xl drop-shadow-md font-medium">
-              Descubre nuestra selección premium preparada especialmente para ti.
-            </p>
+      <div className="max-w-7xl mx-auto w-full relative z-10">
+
+        {/* Encabezado */}
+        <div className="text-center animate-fade-in mb-6">
+          <h1 className="text-4xl sm:text-5xl font-display font-extrabold text-[#382320] tracking-tight">
+            ¿Listo para ordenar?
+          </h1>
+        </div>
+
+        {/* Barra de Búsqueda */}
+        <div className="max-w-xl mx-auto mb-8 relative animate-slide-up">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-stone-400">
+            <Search size={18} />
           </div>
+          <input
+            type="text"
+            placeholder="Buscar bebidas, postres, café..."
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            className="w-full pl-11 pr-4 py-3 rounded-full bg-white/70 backdrop-blur-3xl border border-white/80 shadow-xs text-[#382320] placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-[#382320]/20 focus:bg-white transition-all duration-300 font-medium text-xs sm:text-sm"
+          />
+        </div>
 
-          {/* Barra de Búsqueda */}
-          <div className="max-w-xl mx-auto mb-10 relative animate-slide-up">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Search className="text-coffee-600" size={20} />
-            </div>
-            <input
-              type="text"
-              placeholder="Buscar bebidas, postres..."
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 sm:py-4 rounded-full bg-white/90 backdrop-blur-md border border-white/40 shadow-lg text-coffee-900 placeholder-coffee-400 focus:outline-none focus:ring-2 focus:ring-coffee-500 focus:bg-white transition-all duration-300"
-            />
+        {/* Categorías en Píldoras */}
+        <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5 mb-8 animate-slide-up">
+          {categorias.map(cat => (
+            <button
+              key={cat}
+              onClick={() => setCategoriaActiva(cat)}
+              className={`px-4 py-2 rounded-full font-extrabold text-[11px] uppercase tracking-wider transition-all duration-300 shadow-2xs cursor-pointer whitespace-nowrap ${
+                categoriaActiva === cat
+                  ? 'bg-[#382320] text-white shadow-md border border-[#4e362e]'
+                  : 'bg-white/70 backdrop-blur-2xl text-[#382320] border border-white/80 hover:bg-white hover:shadow-xs'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Grid de productos o skeletons */}
+        {cargando ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+            {Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}
           </div>
-
-          {/* Contenedor Glassmorphism para los Productos */}
-          <div className="bg-white/10 backdrop-blur-xl rounded-[2.5rem] p-6 sm:p-10 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] border border-white/20 animate-slide-up transition-all duration-500 min-h-[500px]">
-            
-            {/* Navegación de Categorías */}
-            <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mb-12">
-              {categorias.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setCategoriaActiva(cat)}
-                  className={`px-5 py-2.5 rounded-full font-medium transition-all duration-300 shadow-sm whitespace-nowrap ${
-                    categoriaActiva === cat
-                      ? 'bg-coffee-600 text-white scale-105 shadow-md ring-2 ring-coffee-400 ring-offset-2 ring-offset-transparent'
-                      : 'bg-white/85 text-coffee-900 border border-white/50 hover:bg-white hover:scale-105 hover:shadow-md'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            {/* Listado de Productos */}
-            {cargando ? (
-              <div className="flex justify-center items-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                {categoriaActiva === "Promociones" ? (
-                  promociones.map((promo) => (
-                    <div
-                      key={promo.id}
-                      className="bg-white/95 backdrop-blur-md rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 group border border-white/50 flex flex-col"
-                    >
-                      <div className="relative h-56 bg-gradient-to-br from-coffee-950 via-coffee-900 to-[#36221c] flex items-center justify-center p-6 text-white overflow-hidden">
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 animate-slide-up">
+            {categoriaActiva === "Promociones" ? (
+              promociones.length === 0 ? (
+                <div className="col-span-full flex flex-col items-center justify-center py-16 text-[#382320] bg-white/70 rounded-[2rem] backdrop-blur-3xl shadow-xs border border-white/80 animate-fade-in text-center">
+                  <Tag size={44} className="mb-3 text-stone-300" />
+                  <p className="text-xl font-extrabold font-display mb-1">Sin promociones activas</p>
+                  <p className="text-stone-500 font-medium text-xs">Vuelve pronto, siempre hay algo nuevo.</p>
+                </div>
+              ) : (
+                promociones.map(promo => (
+                  <div
+                    key={promo.id}
+                    className="bg-white/70 backdrop-blur-3xl rounded-[2rem] border border-white/80 p-5 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] hover:shadow-lg transition-all duration-500 hover:-translate-y-1 flex flex-col justify-between text-[#382320]"
+                  >
+                    <div>
+                      <div className="relative h-40 rounded-xl overflow-hidden mb-4 bg-white/60 border border-white/80 shadow-2xs group">
                         {promo.imagen_url ? (
                           <img
                             src={promo.imagen_url}
                             alt={promo.nombre}
-                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 opacity-60"
+                            loading="lazy"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                           />
                         ) : (
-                          <div className="absolute inset-0 bg-[radial-[#d4af37]_1px,transparent_1px] [background-size:16px_16px] opacity-10"></div>
-                        )}
-                        <div className="relative z-10 text-center flex flex-col items-center">
-                          <div className="text-5xl font-black text-amber-300 font-display drop-shadow-lg">
-                            {Number(promo.descuento_porcentaje || 0).toFixed(0)}% OFF
+                          <div className="w-full h-full bg-stone-100 flex items-center justify-center text-stone-400">
+                            <Coffee size={28} />
                           </div>
+                        )}
+                        <div className="absolute top-2.5 right-2.5 bg-[#382320] text-white font-black text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider shadow-xs border border-[#4e362e]">
+                          {promo.descuento_porcentaje}% OFF
                         </div>
                       </div>
 
-                      <div className="p-6 flex flex-col flex-grow bg-white">
-                        <h3 className="text-xl font-bold text-coffee-950 font-display mb-2">
-                          {promo.nombre}
-                        </h3>
+                      <h3 className="text-base font-extrabold text-[#382320] font-display tracking-tight mb-1 truncate">
+                        {promo.nombre}
+                      </h3>
 
-                        <p className="text-coffee-700/80 text-sm flex-grow mb-6">
-                          {promo.descripcion}
-                        </p>
-
-                        <button
-                          onClick={() => setCategoriaActiva('Todos')}
-                          className="w-full py-3 rounded-xl bg-coffee-900 hover:bg-coffee-800 text-white font-medium transition-all shadow-md flex justify-center items-center gap-2"
-                        >
-                          Ver Productos del Menú
-                        </button>
-                      </div>
+                      <p className="text-stone-500 text-xs font-medium leading-relaxed mb-4 line-clamp-2">
+                        {promo.descripcion}
+                      </p>
                     </div>
-                  ))
-                ) : (
-                  productosFiltrados.map(producto => {
-                    const sinStock = Number(producto.stock ?? 0) <= 0;
 
-                    return (
-                      <div
-                        key={producto.id}
-                        className={`bg-white/95 backdrop-blur-md rounded-2xl overflow-hidden shadow-lg transition-all duration-300 border border-white/50 flex flex-col ${
-                          sinStock ? 'opacity-80 grayscale-[25%]' : 'hover:shadow-2xl hover:-translate-y-2 group'
-                        }`}
-                      >
-                        <div className="relative h-64 overflow-hidden">
-                          <img
-                            src={producto.imagen_url || "https://images.unsplash.com/photo-1511920170033-f8396924c348?w=500"}
-                            alt={producto.nombre}
-                            className={`w-full h-full object-cover ${sinStock ? '' : 'group-hover:scale-110'} transition-transform duration-700`}
-                          />
+                    <button
+                      onClick={() => setCategoriaActiva('Todos')}
+                      className="w-full py-2.5 rounded-xl bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-[11px] uppercase tracking-wider transition-all shadow-xs active:scale-95 cursor-pointer border border-[#4e362e]"
+                    >
+                      Ver Productos
+                    </button>
+                  </div>
+                ))
+              )
+            ) : (
+              productosFiltrados.map(producto => {
+                const stockMax = producto.stock !== undefined ? Number(producto.stock) : 9999;
+                const sinStock = stockMax <= 0;
+                const existente = items.find(i => Number(i.id) === Number(producto.id) && !i.es_canje);
 
-                          {sinStock ? (
-                            <div className="absolute top-4 right-4 bg-red-600 text-white font-black text-xs px-3 py-1.5 rounded-full uppercase tracking-wider shadow-lg flex items-center gap-1">
-                              <AlertCircle size={14} /> AGOTADO
-                            </div>
-                          ) : (
-                            <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300"></div>
-                          )}
-                        </div>
-
-                        <div className="p-6 flex flex-col flex-grow">
-                          <div className="flex justify-between items-start mb-3">
-                            <h3 className="text-xl font-bold text-coffee-950 font-display">
-                              {producto.nombre}
-                            </h3>
-
-                            <span className="text-lg font-bold text-coffee-700 bg-coffee-50 px-3 py-1 rounded-full">
-                              Q{Number(producto.precio).toFixed(2)}
+                return (
+                  <div
+                    key={producto.id}
+                    className={`bg-white/70 backdrop-blur-3xl rounded-[2rem] border border-white/80 p-5 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] transition-all duration-500 flex flex-col justify-between text-[#382320] ${
+                      sinStock ? 'opacity-70 grayscale-[30%]' : 'hover:shadow-lg hover:-translate-y-1 group'
+                    }`}
+                  >
+                    <div>
+                      <div className="relative h-40 sm:h-44 rounded-xl overflow-hidden mb-4 bg-white/60 border border-white/80 shadow-2xs">
+                        <img
+                          src={producto.imagen_url || "https://images.unsplash.com/photo-1511920170033-f8396924c348?w=500"}
+                          alt={producto.nombre}
+                          loading="lazy"
+                          className={`w-full h-full object-cover ${sinStock ? '' : 'group-hover:scale-105'} transition-transform duration-700`}
+                        />
+                        {sinStock && (
+                          <div className="absolute inset-0 bg-black/35 backdrop-blur-xs flex items-center justify-center p-2">
+                            <span className="bg-white/95 backdrop-blur-md text-[#382320] font-black text-[10px] px-3 py-1.5 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-1.5 border border-white">
+                              <Truck size={13} className="text-[#8c6756]" /> En camino...
                             </span>
                           </div>
-
-                          <p className="text-coffee-700/80 text-sm mb-6 flex-grow">
-                            {producto.descripcion}
-                          </p>
-
-                          <button
-                            disabled={sinStock}
-                            onClick={() => {
-                              if (sinStock) return;
-
-                              const existente = items.find(i => Number(i.id) === Number(producto.id));
-                              const stockMax = producto.stock !== undefined ? Number(producto.stock) : 9999;
-                              const cantidadEnCarrito = existente ? existente.cantidad : 0;
-
-                              if (cantidadEnCarrito >= stockMax) {
-                                setModalStockInfo({ nombre: producto.nombre, stock: stockMax });
-                                return;
-                              }
-
-                              agregarAlCarrito({
-                                id: producto.id,
-                                nombre: producto.nombre,
-                                precio: Number(producto.precio),
-                                imagen: producto.imagen_url || "https://images.unsplash.com/photo-1511920170033-f8396924c348?w=500",
-                                cantidad: 1,
-                                stock: stockMax
-                              });
-                            }}
-                            className={`w-full py-3 px-4 rounded-xl font-medium transition-all duration-300 flex justify-center items-center gap-2 shadow-md ${
-                              sinStock 
-                                ? 'bg-gray-300 text-gray-500 cursor-not-allowed shadow-none' 
-                                : 'bg-coffee-900 text-white hover:bg-coffee-800 hover:shadow-lg active:scale-95'
-                            }`}
-                          >
-                            <ShoppingBag size={18} />
-                            {sinStock ? 'Agotado (Sin Stock)' : 'Agregar al Carrito'}
-                          </button>
-                        </div>
+                        )}
                       </div>
-                    );
-                  })
-                )}
-                {categoriaActiva !== "Promociones" && productosFiltrados.length === 0 && (
-                  <div className="col-span-full flex flex-col items-center justify-center py-20 text-white bg-black/20 rounded-3xl backdrop-blur-md shadow-inner border border-white/10 animate-fade-in">
-                    <Search size={56} className="mb-4 opacity-70" />
-                    <p className="text-2xl font-medium drop-shadow-sm mb-2">No encontramos lo que buscas</p>
-                    <p className="text-white/80">Intenta con otros términos o cambia de categoría.</p>
+
+                      <h3 className="text-base font-extrabold text-[#382320] font-display tracking-tight mb-0.5 truncate">
+                        {producto.nombre}
+                      </h3>
+
+                      <div className="text-sm font-extrabold text-[#8c6756] font-display mb-2">
+                        Q{Number(producto.precio).toFixed(2)}
+                      </div>
+
+                      <p className="text-stone-500 text-xs font-medium leading-relaxed mb-4 line-clamp-2">
+                        {producto.descripcion}
+                      </p>
+                    </div>
+
+                    {sinStock ? (
+                      <button
+                        disabled
+                        className="w-full py-2.5 px-3 rounded-xl font-extrabold text-[10px] uppercase tracking-wider bg-stone-200/60 text-stone-400 cursor-not-allowed flex justify-center items-center gap-1.5 border border-stone-300/50"
+                      >
+                        <Truck size={13} /> En camino...
+                      </button>
+                    ) : existente && existente.cantidad > 0 ? (
+                      <div className="w-full bg-[#382320] text-white rounded-xl p-1 shadow-xs border border-[#4e362e] flex items-center justify-between transition-all duration-300">
+                        <button
+                          onClick={() => {
+                            if (existente.cantidad <= 1) {
+                              removerDelCarrito(producto.id);
+                            } else {
+                              actualizarCantidad(producto.id, existente.cantidad - 1, stockMax);
+                            }
+                          }}
+                          className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer"
+                          title="Quitar una unidad"
+                        >
+                          <Minus size={14} strokeWidth={2.5} />
+                        </button>
+
+                        <div className="flex items-center gap-1">
+                          <span className="font-display font-black text-sm text-white">{existente.cantidad}</span>
+                          <span className="text-[10px] text-stone-300 font-bold">en Carrito</span>
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            if (existente.cantidad >= stockMax) {
+                              setModalStockInfo({ nombre: producto.nombre, stock: stockMax });
+                              return;
+                            }
+                            actualizarCantidad(producto.id, existente.cantidad + 1, stockMax);
+                          }}
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                            existente.cantidad >= stockMax
+                              ? 'bg-white/20 text-stone-300 cursor-not-allowed'
+                              : 'bg-white text-[#382320] hover:bg-stone-100 active:scale-90 shadow-2xs'
+                          }`}
+                          title={existente.cantidad >= stockMax ? `Disponibilidad máxima alcanzada (${stockMax})` : 'Agregar otra unidad'}
+                        >
+                          <Plus size={14} strokeWidth={2.5} />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          if (1 > stockMax) {
+                            setModalStockInfo({ nombre: producto.nombre, stock: stockMax });
+                            return;
+                          }
+                          agregarAlCarrito({
+                            id: producto.id,
+                            nombre: producto.nombre,
+                            precio: Number(producto.precio),
+                            imagen: producto.imagen_url || "https://images.unsplash.com/photo-1511920170033-f8396924c348?w=500",
+                            cantidad: 1,
+                            stock: stockMax
+                          });
+                        }}
+                        className="w-full py-2.5 px-3 rounded-xl font-extrabold text-[11px] uppercase tracking-wider bg-[#382320] hover:bg-[#4e362e] text-white active:scale-95 transition-all duration-300 flex justify-center items-center gap-2 shadow-xs cursor-pointer border border-[#4e362e]"
+                      >
+                        <ShoppingBag size={15} />
+                        <span>Agregar</span>
+                      </button>
+                    )}
                   </div>
-                )}
+                );
+              })
+            )}
+
+            {categoriaActiva !== "Promociones" && productosFiltrados.length === 0 && !cargando && (
+              <div className="col-span-full flex flex-col items-center justify-center py-16 text-[#382320] bg-white/70 rounded-[2rem] backdrop-blur-3xl shadow-xs border border-white/80 animate-fade-in text-center">
+                <Search size={44} className="mb-3 text-stone-400" />
+                <p className="text-xl font-extrabold font-display mb-1">No encontramos lo que buscas</p>
+                <p className="text-stone-500 font-medium text-xs">Intenta con otros términos de búsqueda o cambia de categoría.</p>
               </div>
             )}
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Modal Emergente Estilo Apple Glassmorphism de Límite de Stock en Menú */}
+      {/* Modal de Límite de Stock */}
       {modalStockInfo && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-lg animate-fade-in"
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/50 backdrop-blur-xl animate-fade-in overflow-y-auto"
           onClick={() => setModalStockInfo(null)}
         >
-          <div 
-            className="bg-white/70 backdrop-blur-2xl rounded-[2.5rem] p-8 sm:p-10 max-w-sm w-full shadow-[0_25px_60px_-15px_rgba(0,0,0,0.3)] relative text-center border border-white/60 animate-slide-up"
+          <div
+            className="bg-white/80 backdrop-blur-3xl rounded-[2.5rem] p-8 sm:p-10 max-w-sm w-full shadow-2xl relative text-center border border-white/90 animate-slide-up my-auto text-[#382320]"
             onClick={(e) => e.stopPropagation()}
           >
-            <button 
-              onClick={() => setModalStockInfo(null)} 
-              className="absolute top-5 right-5 text-gray-500 hover:text-black bg-white/40 hover:bg-white/70 backdrop-blur-md rounded-full p-2 transition-all shadow-xs"
+            <button
+              onClick={() => setModalStockInfo(null)}
+              className="absolute top-5 right-5 text-stone-500 hover:text-[#382320] bg-stone-100 hover:bg-stone-200 rounded-full p-2 transition-all cursor-pointer shadow-xs"
               aria-label="Cerrar"
             >
               <X size={18} />
             </button>
 
-            <div className="w-20 h-20 bg-white/50 backdrop-blur-md border border-white/70 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
-              <Coffee size={36} className="text-coffee-800 drop-shadow-xs" />
+            <div className="w-16 h-16 bg-[#382320] text-white rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg border border-[#4e362e]">
+              <Coffee size={32} />
             </div>
 
-            <h3 className="text-2xl font-bold text-coffee-950 mb-3 font-display tracking-tight">
-              Disponibilidad Máxima
+            <h3 className="text-2xl font-extrabold text-[#382320] mb-2 font-display tracking-tight">
+              Disponibilidad Exclusiva
             </h3>
 
-            <p className="text-coffee-800 text-sm leading-relaxed mb-8 px-1">
-              Lo sentimos, solo tenemos <strong className="text-coffee-950 font-extrabold">{modalStockInfo.stock} {modalStockInfo.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}</strong> en stock para <span className="font-bold text-coffee-950">"{modalStockInfo.nombre}"</span>. Lamentamos los inconvenientes.
+            <p className="text-stone-500 text-xs font-medium leading-relaxed mb-6">
+              Nuestros productos artesanales son recién preparados. En este momento solo contamos con <strong className="text-[#382320] font-extrabold">{modalStockInfo.stock} {modalStockInfo.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}</strong> de <span className="font-extrabold text-[#382320]">"{modalStockInfo.nombre}"</span>.
             </p>
 
-            <button 
+            <button
               onClick={() => setModalStockInfo(null)}
-              className="w-full py-4 bg-[#36221c]/90 hover:bg-black text-white font-bold text-base rounded-2xl backdrop-blur-md transition-all shadow-lg hover:shadow-xl active:scale-95"
+              className="w-full py-3.5 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl transition-all shadow-md active:scale-95 cursor-pointer border border-[#4e362e]"
             >
               Entendido
             </button>

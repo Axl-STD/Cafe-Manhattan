@@ -28,11 +28,31 @@ async function agregarDireccion(req, res, next) {
   } catch (err) { next(err); }
 }
 
-async function puntos(req, res, next) {
+async function actualizarPerfil(req, res, next) {
   try {
-    const { rows } = await db.query('SELECT puntos FROM usuarios WHERE id = $1', [req.user.id]);
-    res.json({ puntos: rows[0]?.puntos || 0 });
+    const { nombre, telefono } = req.body;
+    const updates = [];
+    const values = [];
+    let idx = 1;
+
+    if (nombre !== undefined && nombre.trim() !== '') {
+      updates.push(`nombre = $${idx++}`);
+      values.push(nombre.trim());
+    }
+    if (telefono !== undefined) {
+      updates.push(`telefono = $${idx++}`);
+      values.push(telefono ? telefono.trim() : null);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: "No hay campos para actualizar" });
+    }
+
+    values.push(req.user.id);
+    const query = `UPDATE usuarios SET ${updates.join(', ')} WHERE id = $${idx} RETURNING id, nombre, email, telefono, puntos`;
+    const { rows } = await db.query(query, values);
+    res.json(rows[0]);
   } catch (err) { next(err); }
 }
 
-module.exports = { perfil, agregarDireccion, puntos };
+module.exports = { perfil, agregarDireccion, actualizarPerfil };
