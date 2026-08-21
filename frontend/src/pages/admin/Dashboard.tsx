@@ -1,5 +1,15 @@
-import { useState, useEffect } from 'react';
-import { ShoppingCart, Users, Package, TrendingUp, AlertCircle, Clock, CheckCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowRight,
+  Clock3,
+  Package,
+  RefreshCw,
+  ShoppingCart,
+  Users,
+} from 'lucide-react';
+
 import api from '../../api/axios';
 
 interface DashboardStats {
@@ -11,96 +21,273 @@ interface DashboardStats {
 }
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [cargando, setCargando] = useState(true);
+  const [stats, setStats] =
+    useState<DashboardStats | null>(null);
+
+  const [cargando, setCargando] =
+    useState(true);
+
   const [error, setError] = useState('');
 
+  const cargarDashboard = async () => {
+    try {
+      setCargando(true);
+      setError('');
+
+      const { data } = await api.get(
+        '/admin/dashboard'
+      );
+
+      setStats(data);
+    } catch (err) {
+      console.error(
+        'Error cargando dashboard:',
+        err
+      );
+
+      setError(
+        'No se pudieron cargar las estadísticas del dashboard.'
+      );
+    } finally {
+      setCargando(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchDashboard = async () => {
-      try {
-        const respuesta = await api.get('/admin/dashboard');
-        setStats(respuesta.data);
-      } catch (err: any) {
-        setError('No se pudieron cargar las estadísticas del dashboard.');
-      } finally {
-        setCargando(false);
-      }
-    };
-    fetchDashboard();
+    cargarDashboard();
   }, []);
 
   if (cargando) {
-    return <div className="text-center py-20 text-white/50 animate-pulse">Cargando métricas del panel...</div>;
-  }
-
-  if (error) {
     return (
-      <div className="bg-red-900/30 text-red-200 p-6 rounded-2xl flex items-center gap-4 backdrop-blur-md border border-red-500/30">
-        <AlertCircle size={28} className="text-red-400" />
-        <p className="font-medium text-lg">{error}</p>
+      <div className="space-y-6">
+        <div>
+          <div className="h-8 w-64 animate-pulse rounded-lg bg-gray-200" />
+          <div className="mt-3 h-4 w-80 max-w-full animate-pulse rounded bg-gray-200" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="h-36 animate-pulse rounded-2xl border border-gray-200 bg-white"
+            />
+          ))}
+        </div>
+
+        <div className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-white" />
       </div>
     );
   }
 
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="admin-page-title">
+            Resumen de Operaciones
+          </h1>
+
+          <p className="admin-page-description">
+            Estado general de Café Manhattan.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <AlertCircle
+                size={20}
+                className="mt-0.5 text-red-600"
+              />
+
+              <div>
+                <p className="font-semibold text-red-800">
+                  No fue posible cargar el
+                  dashboard
+                </p>
+
+                <p className="mt-1 text-sm text-red-600">
+                  {error}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={cargarDashboard}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50"
+            >
+              <RefreshCw size={16} />
+              Reintentar
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const pendientes =
+    stats?.pedidos_pendientes ?? 0;
+
+  const preparando =
+    stats?.pedidos_en_preparacion ?? 0;
+
+  const requierenAtencion =
+    pendientes + preparando;
+
   const statCards = [
-    { title: 'Pedidos Pendientes', value: stats?.pedidos_pendientes || 0, icon: <ShoppingCart size={28} className="text-white" />, trend: 'Requieren atención', color: 'from-orange-500 to-red-500' },
-    { title: 'En Preparación', value: stats?.pedidos_en_preparacion || 0, icon: <Clock size={28} className="text-white" />, trend: 'En cocina', color: 'from-blue-500 to-indigo-500' },
-    { title: 'Clientes', value: stats?.clientes_registrados || 0, icon: <Users size={28} className="text-white" />, trend: 'Registrados', color: 'from-emerald-400 to-emerald-600' },
-    { title: 'Productos Activos', value: stats?.productos_disponibles || 0, icon: <Package size={28} className="text-white" />, trend: 'Disponibles', color: 'from-coffee-400 to-coffee-600' },
+    {
+      title: 'Pedidos pendientes',
+      value: pendientes,
+      icon: ShoppingCart,
+      iconClass:
+        'bg-amber-50 text-amber-600',
+    },
+    {
+      title: 'En preparación',
+      value: preparando,
+      icon: Clock3,
+      iconClass:
+        'bg-blue-50 text-blue-600',
+    },
+    {
+      title: 'Clientes',
+      value:
+        stats?.clientes_registrados ?? 0,
+      icon: Users,
+      iconClass:
+        'bg-emerald-50 text-emerald-600',
+    },
+    {
+      title: 'Productos activos',
+      value:
+        stats?.productos_disponibles ?? 0,
+      icon: Package,
+      iconClass:
+        'bg-coffee-50 text-coffee-700',
+    },
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in text-white">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      {/* Encabezado */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight drop-shadow-md">Resumen de Operaciones</h1>
-          <p className="text-white/60 mt-1">Métricas en tiempo real de tu cafetería</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
+            Panel administrativo
+          </p>
+
+          <h1 className="admin-page-title">
+            Resumen de Operaciones
+          </h1>
+
+          <p className="admin-page-description">
+            Información esencial para administrar
+            la operación del día.
+          </p>
         </div>
+
+        <button
+          type="button"
+          onClick={cargarDashboard}
+          className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900"
+        >
+          <RefreshCw size={16} />
+          Actualizar
+        </button>
       </div>
 
-      {/* Tarjetas de Estadísticas Glassmorphism */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((stat, idx) => (
-          <div 
-            key={idx} 
-            className="bg-white/5 backdrop-blur-xl p-6 rounded-[2rem] border border-white/10 flex flex-col justify-between relative overflow-hidden group hover:bg-white/10 transition-all duration-300 hover:shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] hover:-translate-y-1"
-          >
-            {/* Decoration circle */}
-            <div className={`absolute -right-6 -top-6 w-24 h-24 rounded-full bg-gradient-to-br ${stat.color} opacity-20 blur-2xl group-hover:opacity-40 transition-opacity duration-500`}></div>
-            
-            <div className="flex justify-between items-start mb-6 relative z-10">
-              <div className={`p-4 rounded-2xl bg-gradient-to-br ${stat.color} shadow-lg shadow-black/20`}>
-                {stat.icon}
+      {/* Métricas principales */}
+      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {statCards.map((stat) => {
+          const Icon = stat.icon;
+
+          return (
+            <div
+              key={stat.title}
+              className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
+            >
+              <div
+                className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.iconClass}`}
+              >
+                <Icon
+                  size={19}
+                  strokeWidth={1.9}
+                />
               </div>
-            </div>
-            <div className="relative z-10">
-              <p className="text-sm font-medium text-white/60 mb-2 tracking-wide uppercase">{stat.title}</p>
-              <h3 className="text-4xl font-bold text-white drop-shadow-sm">{stat.value}</h3>
-              <p className="text-sm text-white/40 mt-3 font-medium flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-white/40"></span>
-                {stat.trend}
+
+              <p className="mt-5 text-sm font-medium text-gray-500">
+                {stat.title}
+              </p>
+
+              <p className="mt-1 font-display text-3xl font-bold tracking-tight text-gray-950">
+                {stat.value}
               </p>
             </div>
-          </div>
-        ))}
-      </div>
+          );
+        })}
+      </section>
 
-      {/* Secciones Recientes */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-10">
-        <div className="bg-white/5 backdrop-blur-xl p-8 rounded-[2rem] border border-white/10 relative overflow-hidden group hover:bg-white/10 transition-colors duration-300 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-          <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-coffee-400 to-coffee-600"></div>
-          <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
-            <CheckCircle className="text-coffee-400" size={24} />
-            Gestión Rápida
-          </h2>
-          <div className="text-white/60 space-y-4 leading-relaxed">
-            <p>Utiliza el menú lateral para administrar <strong className="text-white font-semibold">productos, categorías, pedidos y usuarios</strong> con el nuevo diseño profesional.</p>
-            <div className="p-4 bg-black/20 rounded-2xl border border-white/5">
-              <p className="text-sm flex items-center gap-2"><CheckCircle size={16} className="text-coffee-400"/> Historial de pedidos y módulos en línea listos para gestionar.</p>
+      {/* Área operativa */}
+      <section className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <div
+              className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl ${
+                requierenAtencion > 0
+                  ? 'bg-amber-50 text-amber-600'
+                  : 'bg-emerald-50 text-emerald-600'
+              }`}
+            >
+              <ShoppingCart size={21} />
+            </div>
+
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Pedidos en operación
+              </h2>
+
+              {requierenAtencion > 0 ? (
+                <>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Hay{' '}
+                    <strong className="font-semibold text-gray-800">
+                      {requierenAtencion}
+                    </strong>{' '}
+                    {requierenAtencion === 1
+                      ? 'pedido que requiere'
+                      : 'pedidos que requieren'}{' '}
+                    seguimiento.
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                      {pendientes} pendientes
+                    </span>
+
+                    <span className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                      {preparando} preparando
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-1 text-sm text-gray-500">
+                  No hay pedidos pendientes ni en
+                  preparación.
+                </p>
+              )}
             </div>
           </div>
+
+          <Link
+            to="/admin/pedidos"
+            className="inline-flex flex-shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-coffee-700"
+          >
+            Gestionar pedidos
+            <ArrowRight size={15} />
+          </Link>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -1,6 +1,16 @@
-import { useEffect, useState } from "react";
-import { AlertCircle, Search, ClipboardList } from "lucide-react";
-import api from "../../api/axios";
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  AlertCircle,
+  ClipboardList,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  UserCog,
+  X,
+} from 'lucide-react';
+
+import api from '../../api/axios';
 
 interface RegistroBitacora {
   id: number;
@@ -12,9 +22,9 @@ interface RegistroBitacora {
 
 export default function AdminBitacora() {
   const [bitacora, setBitacora] = useState<RegistroBitacora[]>([]);
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   useEffect(() => {
     cargarBitacora();
@@ -23,171 +33,473 @@ export default function AdminBitacora() {
   const cargarBitacora = async () => {
     try {
       setCargando(true);
-      setError("");
+      setError('');
 
-      const { data } = await api.get("/admin/bitacora");
+      const { data } = await api.get('/admin/bitacora');
 
-      setBitacora(data);
+      setBitacora(Array.isArray(data) ? data : []);
     } catch (err: any) {
+      console.error('Error cargando bitácora:', err);
+
       setError(
         err.response?.data?.error ||
-        "Error al cargar la bitácora."
+          'No fue posible cargar la bitácora.'
       );
     } finally {
       setCargando(false);
     }
   };
 
-  const registrosFiltrados = bitacora.filter((registro) => {
-    const texto = busqueda.toLowerCase();
+  const registrosFiltrados = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase();
 
-    return (
-      registro.admin?.toLowerCase().includes(texto) ||
-      registro.accion?.toLowerCase().includes(texto) ||
-      registro.detalle?.toLowerCase().includes(texto)
-    );
-  });
+    if (!texto) {
+      return bitacora;
+    }
+
+    return bitacora.filter((registro) => {
+      return (
+        registro.admin?.toLowerCase().includes(texto) ||
+        registro.accion?.toLowerCase().includes(texto) ||
+        registro.detalle?.toLowerCase().includes(texto) ||
+        String(registro.id).includes(texto)
+      );
+    });
+  }, [bitacora, busqueda]);
+
+  const administradores = useMemo(() => {
+    const nombres = bitacora
+      .map((registro) => registro.admin)
+      .filter(Boolean);
+
+    return new Set(nombres).size;
+  }, [bitacora]);
+
+  const registrosHoy = useMemo(() => {
+    const hoy = new Date();
+
+    return bitacora.filter((registro) => {
+      if (!registro.created_at) {
+        return false;
+      }
+
+      const fecha = new Date(registro.created_at);
+
+      if (Number.isNaN(fecha.getTime())) {
+        return false;
+      }
+
+      return (
+        fecha.getFullYear() === hoy.getFullYear() &&
+        fecha.getMonth() === hoy.getMonth() &&
+        fecha.getDate() === hoy.getDate()
+      );
+    }).length;
+  }, [bitacora]);
+
+  const formatearFecha = (fecha: string) => {
+    if (!fecha) {
+      return {
+        fecha: 'Sin fecha',
+        hora: '',
+      };
+    }
+
+    const parsed = new Date(fecha);
+
+    if (Number.isNaN(parsed.getTime())) {
+      return {
+        fecha: 'Sin fecha',
+        hora: '',
+      };
+    }
+
+    return {
+      fecha: parsed.toLocaleDateString('es-GT', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+
+      hora: parsed.toLocaleTimeString('es-GT', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    };
+  };
+
+  const obtenerIniciales = (nombre?: string) => {
+    if (!nombre) {
+      return 'A';
+    }
+
+    return nombre
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((parte) => parte.charAt(0))
+      .join('')
+      .toUpperCase();
+  };
+
+  const obtenerEstiloAccion = (accion?: string) => {
+    const texto = accion?.toLowerCase() || '';
+
+    if (
+      texto.includes('crear') ||
+      texto.includes('activar')
+    ) {
+      return {
+        badge:
+          'border-emerald-200 bg-emerald-50 text-emerald-700',
+        dot: 'bg-emerald-500',
+      };
+    }
+
+    if (
+      texto.includes('desactivar') ||
+      texto.includes('cancelar') ||
+      texto.includes('eliminar')
+    ) {
+      return {
+        badge:
+          'border-red-200 bg-red-50 text-red-600',
+        dot: 'bg-red-400',
+      };
+    }
+
+    if (
+      texto.includes('actualizar') ||
+      texto.includes('cambiar')
+    ) {
+      return {
+        badge:
+          'border-blue-200 bg-blue-50 text-blue-700',
+        dot: 'bg-blue-500',
+      };
+    }
+
+    return {
+      badge:
+        'border-coffee-200 bg-coffee-50 text-coffee-700',
+      dot: 'bg-coffee-500',
+    };
+  };
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6">
+      {/* Encabezado */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
+            Seguridad y control
+          </p>
 
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Bitácora del Sistema
-        </h1>
+          <h1 className="admin-page-title">
+            Bitácora del Sistema
+          </h1>
 
-        <p className="text-sm text-gray-500 mt-1">
-          Historial de acciones realizadas por los administradores.
-        </p>
+          <p className="admin-page-description">
+            Consulta las acciones realizadas por los
+            administradores dentro del sistema.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={cargarBitacora}
+          disabled={cargando}
+          className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <RefreshCw
+            size={16}
+            className={cargando ? 'animate-spin' : ''}
+          />
+          Actualizar
+        </button>
       </div>
 
+      {/* Error */}
       {error && (
-        <div className="bg-red-50 text-red-600 p-4 rounded-xl flex items-center gap-3">
-          <AlertCircle size={20} />
-          <p>{error}</p>
+        <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
+          <AlertCircle
+            size={20}
+            className="mt-0.5 flex-shrink-0"
+          />
+
+          <div className="flex-1">
+            <p className="text-sm font-semibold">
+              No fue posible cargar la bitácora
+            </p>
+
+            <p className="mt-1 text-sm text-red-600">
+              {error}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setError('')}
+            className="text-red-400 transition-colors hover:text-red-700"
+          >
+            <X size={18} />
+          </button>
         </div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-
-        <div className="p-4 border-b border-gray-100">
-
-          <div className="relative max-w-md">
-
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search size={18} className="text-gray-400" />
+      {/* Resumen */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-700">
+              <ClipboardList size={18} />
             </div>
 
+            <span className="text-xs font-medium text-gray-400">
+              Historial
+            </span>
+          </div>
+
+          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+            {bitacora.length}
+          </p>
+
+          <p className="mt-1 text-xs text-gray-500">
+            Registros disponibles
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <Activity size={18} />
+            </div>
+
+            <span className="h-2 w-2 rounded-full bg-blue-500" />
+          </div>
+
+          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+            {registrosHoy}
+          </p>
+
+          <p className="mt-1 text-xs text-gray-500">
+            Acciones realizadas hoy
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <ShieldCheck size={18} />
+            </div>
+
+            <span className="text-xs font-medium text-gray-400">
+              Administradores
+            </span>
+          </div>
+
+          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+            {administradores}
+          </p>
+
+          <p className="mt-1 text-xs text-gray-500">
+            Con actividad registrada
+          </p>
+        </div>
+      </section>
+
+      {/* Historial */}
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        {/* Herramientas */}
+        <div className="flex flex-col gap-4 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full max-w-md">
+            <Search
+              size={17}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+
             <input
-              type="text"
+              type="search"
               value={busqueda}
               onChange={(e) => {
                 setBusqueda(e.target.value);
-                setError("");
+                setError('');
               }}
-              placeholder="Buscar acción o administrador..."
-              className="block w-full pl-10 pr-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-coffee-500 focus:border-coffee-500 sm:text-sm"
+              placeholder="Buscar administrador, acción o detalle..."
+              className="admin-search pl-10"
             />
-
           </div>
 
+          {!cargando && (
+            <p className="text-xs text-gray-400">
+              {registrosFiltrados.length}{' '}
+              {registrosFiltrados.length === 1
+                ? 'registro'
+                : 'registros'}
+            </p>
+          )}
         </div>
 
-        <div className="overflow-x-auto">
-
+        <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-
-            <div className="text-center py-10 text-gray-500">
-              Cargando bitácora...
+            <div className="space-y-3 p-6">
+              {[1, 2, 3, 4, 5].map((item) => (
+                <div
+                  key={item}
+                  className="h-16 animate-pulse rounded-xl bg-gray-100"
+                />
+              ))}
             </div>
-
-          ) : (
-
-            <table className="w-full text-left border-collapse">
-
-              <thead>
-
-                <tr className="bg-gray-50/50 text-gray-500 text-xs uppercase tracking-wider">
-
-                  <th className="px-6 py-4 font-medium">
+          ) : registrosFiltrados.length > 0 ? (
+            <table className="w-full min-w-[950px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-4 font-semibold">
                     Fecha
                   </th>
 
-                  <th className="px-6 py-4 font-medium">
+                  <th className="px-6 py-4 font-semibold">
                     Administrador
                   </th>
 
-                  <th className="px-6 py-4 font-medium">
+                  <th className="px-6 py-4 font-semibold">
                     Acción
                   </th>
 
-                  <th className="px-6 py-4 font-medium">
+                  <th className="px-6 py-4 font-semibold">
                     Detalle
                   </th>
-
                 </tr>
-
               </thead>
 
-              <tbody className="divide-y divide-gray-100 text-sm">
+              <tbody className="divide-y divide-gray-100">
+                {registrosFiltrados.map((registro) => {
+                  const fecha = formatearFecha(
+                    registro.created_at
+                  );
 
-                {registrosFiltrados.length > 0 ? (
+                  const estilo = obtenerEstiloAccion(
+                    registro.accion
+                  );
 
-                  registrosFiltrados.map((registro) => (
-
+                  return (
                     <tr
                       key={registro.id}
-                      className="hover:bg-gray-50/50 transition-colors"
+                      className="transition-colors hover:bg-gray-50/70"
                     >
+                      {/* Fecha */}
+                      <td className="px-6 py-5">
+                        <div>
+                          <p className="text-sm font-medium text-gray-700">
+                            {fecha.fecha}
+                          </p>
 
-                      <td className="px-6 py-4 text-gray-500">
-                        {new Date(registro.created_at).toLocaleString()}
+                          {fecha.hora && (
+                            <p className="mt-1 text-xs text-gray-400">
+                              {fecha.hora}
+                            </p>
+                          )}
+                        </div>
                       </td>
 
-                      <td className="px-6 py-4 font-medium text-gray-900">
-                        {registro.admin}
+                      {/* Administrador */}
+                      <td className="px-6 py-5">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gray-100 font-display text-xs font-bold text-gray-600">
+                            {obtenerIniciales(
+                              registro.admin
+                            )}
+                          </div>
+
+                          <div>
+                            <p className="font-medium text-gray-800">
+                              {registro.admin ||
+                                'Administrador'}
+                            </p>
+
+                            <p className="mt-0.5 text-xs text-gray-400">
+                              Administrador
+                            </p>
+                          </div>
+                        </div>
                       </td>
 
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center gap-2 rounded-full bg-coffee-50 px-3 py-1 text-coffee-700 font-medium">
-                          <ClipboardList size={14} />
+                      {/* Acción */}
+                      <td className="px-6 py-5">
+                        <span
+                          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${estilo.badge}`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${estilo.dot}`}
+                          />
+
                           {registro.accion}
                         </span>
                       </td>
 
-                      <td className="px-6 py-4 text-gray-600">
-                        {registro.detalle}
+                      {/* Detalle */}
+                      <td className="px-6 py-5">
+                        <div className="flex max-w-xl items-start gap-2">
+                          <UserCog
+                            size={15}
+                            className="mt-0.5 flex-shrink-0 text-gray-300"
+                          />
+
+                          <p className="text-sm leading-relaxed text-gray-500">
+                            {registro.detalle ||
+                              'Sin detalle adicional'}
+                          </p>
+                        </div>
                       </td>
-
                     </tr>
-
-                  ))
-
-                ) : (
-
-                  <tr>
-
-                    <td
-                      colSpan={4}
-                      className="text-center py-12 text-gray-500"
-                    >
-                      No existen registros en la bitácora.
-                    </td>
-
-                  </tr>
-
-                )}
-
+                  );
+                })}
               </tbody>
-
             </table>
+          ) : (
+            <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
+                <ClipboardList size={23} />
+              </div>
 
+              <h3 className="mt-4 font-semibold text-gray-800">
+                {bitacora.length === 0
+                  ? 'La bitácora está vacía'
+                  : 'No encontramos registros'}
+              </h3>
+
+              <p className="mt-1 max-w-sm text-sm text-gray-400">
+                {bitacora.length === 0
+                  ? 'Todavía no existen acciones administrativas registradas.'
+                  : 'No existen registros que coincidan con la búsqueda realizada.'}
+              </p>
+
+              {busqueda && (
+                <button
+                  type="button"
+                  onClick={() => setBusqueda('')}
+                  className="mt-4 text-sm font-semibold text-coffee-700 hover:text-coffee-800"
+                >
+                  Limpiar búsqueda
+                </button>
+              )}
+            </div>
           )}
-
         </div>
 
-      </div>
+        {!cargando && registrosFiltrados.length > 0 && (
+          <div className="flex items-center justify-between border-t border-gray-100 px-6 py-3.5">
+            <p className="text-xs text-gray-400">
+              Mostrando {registrosFiltrados.length} de{' '}
+              {bitacora.length} registros
+            </p>
 
+            <p className="hidden text-xs text-gray-400 sm:block">
+              Registro de actividad administrativa
+            </p>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

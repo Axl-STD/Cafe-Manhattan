@@ -1,195 +1,524 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import {
+  Award,
+  Bell,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  Search,
+  ShoppingCart,
+  Tags,
+  Users,
+  X,
+} from 'lucide-react';
 
-import { Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, Tags, ShoppingCart, Users, LogOut, Menu, Award, Search, Bell, X } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import logoSmall from "../assets/images/logo3.png";
+import logoSmall from '../assets/images/logo3.png';
 import api from '../api/axios';
+
+interface PedidoReciente {
+  id: number;
+  cliente?: string;
+  cliente_nombre?: string;
+  total: number | string;
+  estado: string;
+  created_at?: string;
+}
 
 export default function AdminLayout() {
   const location = useLocation();
+
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notificacionesOpen, setNotificacionesOpen] = useState(false);
-  const [pedidosRecientes, setPedidosRecientes] = useState<any[]>([]);
+  const [pedidosRecientes, setPedidosRecientes] = useState<PedidoReciente[]>([]);
+
   const notificacionesRef = useRef<HTMLDivElement>(null);
+
   const { logout, usuario } = useAuth();
-  
+
   useEffect(() => {
-    // Cargar pedidos recientes
     const fetchPedidos = async () => {
       try {
         const { data } = await api.get('/admin/pedidos');
-        // Filtrar pendientes y ordenar por fecha descendente
-        const recientes = data.filter((p: any) => p.estado === 'Pendiente').slice(0, 5);
+
+        const pedidos = Array.isArray(data) ? data : [];
+
+        const recientes = pedidos
+          .filter(
+            (pedido: PedidoReciente) =>
+              pedido.estado === 'Pendiente'
+          )
+          .slice(0, 5);
+
         setPedidosRecientes(recientes);
-      } catch (err) {
-        // Ignorar errores de carga de notificaciones de forma silenciosa
+      } catch {
+        // Las notificaciones no deben impedir el uso del panel.
+        setPedidosRecientes([]);
       }
     };
-    if (usuario) fetchPedidos();
 
-    // Click fuera para cerrar dropdown
+    if (usuario) {
+      fetchPedidos();
+    }
+  }, [usuario]);
+
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (notificacionesRef.current && !notificacionesRef.current.contains(event.target as Node)) {
+      if (
+        notificacionesRef.current &&
+        !notificacionesRef.current.contains(event.target as Node)
+      ) {
         setNotificacionesOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [usuario]);
+
+    document.addEventListener('mousedown', handleClickOutside);
+
+    return () => {
+      document.removeEventListener(
+        'mousedown',
+        handleClickOutside
+      );
+    };
+  }, []);
+
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [location.pathname]);
 
   const navItems = [
-    { name: 'Dashboard', path: '/admin/dashboard', icon: <LayoutDashboard size={20} /> },
-    { name: 'Productos', path: '/admin/productos', icon: <Package size={20} /> },
-    { name: 'Categorías', path: '/admin/categorias', icon: <Tags size={20} /> },
-    { name: 'Pedidos', path: '/admin/pedidos', icon: <ShoppingCart size={20} /> },
-    { name: 'Promo & Recompensas', path: '/admin/promociones-recompensas', icon: <Award size={20} /> },
-    { name: 'Usuarios', path: '/admin/usuarios', icon: <Users size={20} /> },
+    {
+      name: 'Dashboard',
+      path: '/admin/dashboard',
+      icon: LayoutDashboard,
+    },
+    {
+      name: 'Productos',
+      path: '/admin/productos',
+      icon: Package,
+    },
+    {
+      name: 'Categorías',
+      path: '/admin/categorias',
+      icon: Tags,
+    },
+    {
+      name: 'Pedidos',
+      path: '/admin/pedidos',
+      icon: ShoppingCart,
+    },
+    {
+      name: 'Promo & Recompensas',
+      path: '/admin/promociones-recompensas',
+      icon: Award,
+    },
+    {
+      name: 'Usuarios',
+      path: '/admin/usuarios',
+      icon: Users,
+    },
+    {
+      name: 'Bitácora',
+      path: '/admin/bitacora',
+      icon: ClipboardList,
+    },
   ];
 
-  return (
-    <div 
-      className="flex h-screen font-sans relative overflow-hidden bg-cover bg-center text-white"
-      style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1559525839-b184a4d698c7?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80")' }}
-    >
-      {/* Overlay oscuro para legibilidad */}
-      <div className="absolute inset-0 bg-black/80 backdrop-blur-md"></div>
+  const formatearMoneda = (valor: number | string) => {
+    const numero = Number(valor);
 
-      {/* Sidebar Glassmorphism */}
-      <aside className={`relative z-10 bg-white/5 backdrop-blur-2xl border-r border-white/10 flex flex-col transition-all duration-300 ${sidebarOpen ? 'w-72' : 'w-20'}`}>
-        <div className="h-24 flex items-center justify-center border-b border-white/10 px-4 gap-3">
-          <img 
-            src={logoSmall} 
-            alt="Logo Manhattan" 
-            className={`transition-all duration-300 object-contain drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] ${sidebarOpen ? 'h-12 w-12' : 'h-10 w-10'}`} 
-          />
+    if (Number.isNaN(numero)) {
+      return 'Q0.00';
+    }
+
+    return `Q${numero.toFixed(2)}`;
+  };
+
+  const formatearFecha = (fecha?: string) => {
+    if (!fecha) {
+      return 'Nuevo pedido';
+    }
+
+    const parsed = new Date(fecha);
+
+    if (Number.isNaN(parsed.getTime())) {
+      return 'Nuevo pedido';
+    }
+
+    return parsed.toLocaleString('es-GT', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const SidebarContent = () => (
+    <>
+      {/* Logo */}
+      <div
+        className={`flex h-20 items-center border-b border-white/10 ${
+          sidebarOpen ? 'px-5' : 'justify-center px-3'
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/5">
+            <img
+              src={logoSmall}
+              alt="Logo Café Manhattan"
+              className="h-8 w-8 object-contain"
+            />
+          </div>
+
           {sidebarOpen && (
-            <div className="flex flex-col animate-fade-in">
-              <span className="font-bold text-lg tracking-wide leading-tight">{usuario?.nombre || 'Administrador'}</span>
-              <span className="text-xs text-coffee-400 font-medium capitalize">{usuario?.rol || 'admin'}</span>
+            <div className="min-w-0">
+              <p className="truncate font-display text-base font-semibold text-white">
+                Café Manhattan
+              </p>
+
+              <p className="truncate text-xs text-white/45">
+                Panel administrativo
+              </p>
             </div>
           )}
         </div>
-        
-        <nav className="flex-1 px-4 py-8 space-y-3 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-white/10">
+      </div>
+
+      {/* Navegación */}
+      <nav className="admin-scrollbar flex-1 overflow-y-auto px-3 py-6">
+        <div className="space-y-1.5">
           {navItems.map((item) => {
-            const isActive = location.pathname.includes(item.path);
+            const Icon = item.icon;
+
+            const isActive =
+              location.pathname === item.path ||
+              location.pathname.startsWith(
+                `${item.path}/`
+              );
+
             return (
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex items-center px-4 py-3.5 rounded-2xl transition-all duration-300 ${
-                  isActive 
-                    ? 'bg-coffee-600/80 text-white shadow-[0_0_20px_rgba(180,120,80,0.3)] border border-white/10' 
-                    : 'text-white/60 hover:bg-white/10 hover:text-white border border-transparent'
+                title={
+                  !sidebarOpen ? item.name : undefined
+                }
+                className={`group flex min-h-12 items-center rounded-xl transition-all duration-200 ${
+                  sidebarOpen
+                    ? 'px-3.5'
+                    : 'justify-center px-3'
+                } ${
+                  isActive
+                    ? 'bg-white text-gray-950 shadow-sm'
+                    : 'text-white/55 hover:bg-white/10 hover:text-white'
                 }`}
-                title={!sidebarOpen ? item.name : undefined}
               >
-                <div className="flex-shrink-0">{item.icon}</div>
-                {sidebarOpen && <span className="ml-4 font-medium tracking-wide">{item.name}</span>}
-              </Link>
-            )
-          })}
-        </nav>
+                <Icon
+                  size={19}
+                  strokeWidth={1.8}
+                  className={`flex-shrink-0 ${
+                    isActive
+                      ? 'text-coffee-600'
+                      : 'text-white/45 group-hover:text-white/80'
+                  }`}
+                />
 
-        <div className="p-4 border-t border-white/10">
-          <button 
-            onClick={logout}
-            className="flex items-center w-full px-4 py-3.5 rounded-2xl text-red-300/80 hover:bg-red-900/40 hover:text-red-200 transition-all duration-300 border border-transparent hover:border-red-500/20"
-            title={!sidebarOpen ? "Cerrar Sesión" : undefined}
-          >
-            <LogOut size={20} className="flex-shrink-0" />
-            {sidebarOpen && <span className="ml-4 font-medium tracking-wide">Cerrar Sesión</span>}
-          </button>
+                {sidebarOpen && (
+                  <span className="ml-3 truncate text-sm font-medium">
+                    {item.name}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </div>
+      </nav>
+
+      {/* Cerrar sesión */}
+      <div className="border-t border-white/10 p-3">
+        <button
+          type="button"
+          onClick={logout}
+          title={
+            !sidebarOpen
+              ? 'Cerrar sesión'
+              : undefined
+          }
+          className={`flex min-h-12 w-full items-center rounded-xl text-white/50 transition-all duration-200 hover:bg-red-500/10 hover:text-red-300 ${
+            sidebarOpen
+              ? 'px-3.5'
+              : 'justify-center px-3'
+          }`}
+        >
+          <LogOut
+            size={19}
+            strokeWidth={1.8}
+            className="flex-shrink-0"
+          />
+
+          {sidebarOpen && (
+            <span className="ml-3 text-sm font-medium">
+              Cerrar sesión
+            </span>
+          )}
+        </button>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-[#F5F4F1] font-sans text-gray-900">
+      {/* Sidebar escritorio */}
+      <aside
+        className={`relative hidden flex-col bg-[#171717] transition-[width] duration-300 lg:flex ${
+          sidebarOpen ? 'w-64' : 'w-[76px]'
+        }`}
+      >
+        <SidebarContent />
       </aside>
 
-      {/* Main Content */}
-      <div className="relative z-10 flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Topbar Glassmorphism */}
-        <header className="h-20 bg-white/5 backdrop-blur-md border-b border-white/10 flex items-center justify-between px-6 lg:px-10 z-10">
-          <div className="flex items-center flex-1">
-            <button 
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2.5 mr-6 text-white/70 hover:bg-white/10 rounded-xl transition-all duration-300 focus:outline-none border border-transparent hover:border-white/10"
+      {/* Overlay sidebar móvil */}
+      {mobileSidebarOpen && (
+        <button
+          type="button"
+          aria-label="Cerrar menú"
+          onClick={() =>
+            setMobileSidebarOpen(false)
+          }
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
+        />
+      )}
+
+      {/* Sidebar móvil */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#171717] shadow-2xl transition-transform duration-300 lg:hidden ${
+          mobileSidebarOpen
+            ? 'translate-x-0'
+            : '-translate-x-full'
+        }`}
+      >
+        <div className="absolute right-3 top-3 z-10">
+          <button
+            type="button"
+            onClick={() =>
+              setMobileSidebarOpen(false)
+            }
+            className="rounded-lg p-2 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+            aria-label="Cerrar menú"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <SidebarContent />
+      </aside>
+
+      {/* Área principal */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Topbar */}
+        <header className="relative z-30 flex h-20 flex-shrink-0 items-center border-b border-gray-200 bg-white px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            {/* Menú móvil */}
+            <button
+              type="button"
+              onClick={() =>
+                setMobileSidebarOpen(true)
+              }
+              className="rounded-xl p-2.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:hidden"
+              aria-label="Abrir menú"
             >
-              <Menu size={24} />
+              <Menu size={21} />
             </button>
-            <div className="max-w-md w-full relative hidden sm:block">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Search size={18} className="text-white/40" />
-              </div>
+
+            {/* Contraer sidebar */}
+            <button
+              type="button"
+              onClick={() =>
+                setSidebarOpen((prev) => !prev)
+              }
+              className="hidden rounded-xl p-2.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:inline-flex"
+              aria-label={
+                sidebarOpen
+                  ? 'Contraer menú'
+                  : 'Expandir menú'
+              }
+            >
+              <Menu size={21} />
+            </button>
+
+            {/* Buscador visual */}
+            <div className="relative hidden w-full max-w-sm md:block">
+              <Search
+                size={17}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+
               <input
-                className="block w-full pl-11 pr-4 py-2.5 bg-black/20 border border-white/10 rounded-2xl text-white placeholder-white/40 focus:outline-none focus:bg-black/40 focus:ring-2 focus:ring-coffee-500/50 focus:border-white/20 sm:text-sm transition-all backdrop-blur-sm"
-                placeholder="Buscar en el panel..."
                 type="search"
+                placeholder="Buscar en el panel..."
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-coffee-300 focus:bg-white focus:ring-2 focus:ring-coffee-500/10"
               />
             </div>
           </div>
-          <div className="flex items-center gap-6 relative" ref={notificacionesRef}>
-            <button 
-              onClick={() => setNotificacionesOpen(!notificacionesOpen)}
-              className={`p-2.5 rounded-xl transition-all duration-300 border relative ${
-                notificacionesOpen ? 'bg-white/20 text-white border-white/20' : 'text-white/70 hover:bg-white/10 border-transparent hover:border-white/10'
-              }`}
+
+          <div className="flex items-center gap-2 sm:gap-4">
+            {/* Notificaciones */}
+            <div
+              className="relative"
+              ref={notificacionesRef}
             >
-              <Bell size={20} />
-              {pedidosRecientes.length > 0 && (
-                <span className="absolute top-2 right-2 w-2 h-2 bg-coffee-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(180,120,80,0.8)]"></span>
-              )}
-            </button>
-            
-            {/* Dropdown de notificaciones */}
-            {notificacionesOpen && (
-              <div className="absolute top-16 right-0 w-80 bg-[#1A1A1A]/90 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl py-2 z-50 animate-slide-up origin-top-right">
-                <div className="px-4 py-3 border-b border-white/10 flex justify-between items-center">
-                  <h3 className="font-bold text-white">Notificaciones</h3>
-                  {pedidosRecientes.length > 0 && (
-                    <span className="text-xs bg-coffee-500/20 text-coffee-300 px-2 py-1 rounded-full font-medium">
-                      {pedidosRecientes.length} nuevas
-                    </span>
-                  )}
-                </div>
-                
-                <div className="max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-white/10">
-                  {pedidosRecientes.length > 0 ? (
-                    pedidosRecientes.map((pedido) => (
-                      <Link 
-                        key={pedido.id} 
-                        to={`/admin/pedidos/${pedido.id}`}
-                        onClick={() => setNotificacionesOpen(false)}
-                        className="px-4 py-3 border-b border-white/5 hover:bg-white/5 transition-colors flex flex-col gap-1"
-                      >
-                        <p className="text-sm text-white"><span className="font-semibold text-coffee-400">Nuevo pedido</span> de {pedido.cliente_nombre}</p>
-                        <div className="flex justify-between items-center text-xs text-white/50">
-                          <span>Hace unos momentos</span>
-                          <span className="font-bold text-emerald-400">${Number(pedido.total).toFixed(2)}</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setNotificacionesOpen(
+                    (prev) => !prev
+                  )
+                }
+                className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition-all ${
+                  notificacionesOpen
+                    ? 'border-coffee-200 bg-coffee-50 text-coffee-700'
+                    : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                }`}
+                aria-label="Notificaciones"
+              >
+                <Bell size={18} />
+
+                {pedidosRecientes.length > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-coffee-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                    {pedidosRecientes.length}
+                  </span>
+                )}
+              </button>
+
+              {notificacionesOpen && (
+                <div className="absolute right-0 top-12 z-50 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:w-96">
+                  {/* Cabecera notificaciones */}
+                  <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+                    <div>
+                      <h3 className="font-display font-semibold text-gray-900">
+                        Notificaciones
+                      </h3>
+
+                      <p className="mt-0.5 text-xs text-gray-500">
+                        Pedidos pendientes recientes
+                      </p>
+                    </div>
+
+                    {pedidosRecientes.length > 0 && (
+                      <span className="rounded-full bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-700">
+                        {pedidosRecientes.length}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Lista notificaciones */}
+                  <div className="admin-scrollbar max-h-80 overflow-y-auto">
+                    {pedidosRecientes.length > 0 ? (
+                      pedidosRecientes.map(
+                        (pedido) => (
+                          <Link
+                            key={pedido.id}
+                            to="/admin/pedidos"
+                            onClick={() =>
+                              setNotificacionesOpen(
+                                false
+                              )
+                            }
+                            className="block border-b border-gray-100 px-5 py-4 transition-colors last:border-b-0 hover:bg-gray-50"
+                          >
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-gray-900">
+                                  Pedido #{pedido.id}
+                                </p>
+
+                                <p className="mt-1 truncate text-sm text-gray-500">
+                                  {pedido.cliente_nombre ||
+                                    pedido.cliente ||
+                                    'Cliente'}
+                                </p>
+
+                                <p className="mt-1 text-xs text-gray-400">
+                                  {formatearFecha(
+                                    pedido.created_at
+                                  )}
+                                </p>
+                              </div>
+
+                              <span className="flex-shrink-0 text-sm font-semibold text-coffee-700">
+                                {formatearMoneda(
+                                  pedido.total
+                                )}
+                              </span>
+                            </div>
+                          </Link>
+                        )
+                      )
+                    ) : (
+                      <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+                        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+                          <Bell size={19} />
                         </div>
+
+                        <p className="text-sm font-medium text-gray-700">
+                          Todo está al día
+                        </p>
+
+                        <p className="mt-1 text-xs text-gray-400">
+                          No hay pedidos pendientes
+                          nuevos.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Footer notificaciones */}
+                  {pedidosRecientes.length > 0 && (
+                    <div className="border-t border-gray-100 p-3">
+                      <Link
+                        to="/admin/pedidos"
+                        onClick={() =>
+                          setNotificacionesOpen(false)
+                        }
+                        className="block rounded-xl px-3 py-2.5 text-center text-sm font-medium text-coffee-700 transition-colors hover:bg-coffee-50"
+                      >
+                        Ver todos los pedidos
                       </Link>
-                    ))
-                  ) : (
-                    <div className="px-4 py-8 text-center flex flex-col items-center justify-center gap-2">
-                      <Bell size={24} className="text-white/20" />
-                      <p className="text-sm text-white/50">No hay notificaciones nuevas</p>
                     </div>
                   )}
                 </div>
-                
-                {pedidosRecientes.length > 0 && (
-                  <div className="px-4 py-2 text-center border-t border-white/10">
-                    <Link to="/admin/pedidos" onClick={() => setNotificacionesOpen(false)} className="text-xs text-coffee-400 hover:text-coffee-300 transition-colors font-medium">
-                      Ver todos los pedidos
-                    </Link>
-                  </div>
-                )}
+              )}
+            </div>
+
+            {/* Usuario autenticado */}
+            <div className="hidden items-center gap-3 border-l border-gray-200 pl-4 sm:flex">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-coffee-100 font-display text-sm font-bold uppercase text-coffee-700">
+                {usuario?.nombre?.charAt(0) || 'A'}
               </div>
-            )}
+
+              <div className="hidden min-w-0 xl:block">
+                <p className="max-w-40 truncate text-sm font-semibold text-gray-800">
+                  {usuario?.nombre ||
+                    'Administrador'}
+                </p>
+
+                <p className="text-xs capitalize text-gray-400">
+                  {usuario?.rol || 'admin'}
+                </p>
+              </div>
+            </div>
           </div>
         </header>
 
-        {/* Contenedor desplazable */}
-        <main className="flex-1 overflow-y-auto p-6 lg:p-10 scrollbar-thin scrollbar-thumb-white/10">
-          <Outlet />
+        {/* Contenido */}
+        <main className="admin-scrollbar flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

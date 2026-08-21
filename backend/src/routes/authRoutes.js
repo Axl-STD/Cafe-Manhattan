@@ -18,3 +18,4 @@ router.post('/login', authLimiter, [
 ], checkValidation, ctrl.login);
 
 module.exports = router;
+

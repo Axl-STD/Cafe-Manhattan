@@ -5,29 +5,132 @@
 @tailwind utilities;
 
 @layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-cream text-coffee-900 font-sans antialiased;
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
   }
-  
-  h1, h2, h3, h4, h5, h6 {
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply font-display font-semibold tracking-tight;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply bg-coffee-600 text-white px-6 py-2 rounded-full font-medium transition-all duration-300 hover:bg-coffee-700 hover:shadow-lg active:scale-95;
+    @apply inline-flex items-center justify-center gap-2 bg-coffee-600 text-white px-5 py-2.5 rounded-xl font-medium transition-all duration-200 hover:bg-coffee-700 hover:shadow-md active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
   }
-  
+
   .btn-outline {
-    @apply border-2 border-coffee-600 text-coffee-600 px-6 py-2 rounded-full font-medium transition-all duration-300 hover:bg-coffee-600 hover:text-white active:scale-95;
+    @apply inline-flex items-center justify-center gap-2 border border-coffee-200 bg-white text-coffee-700 px-5 py-2.5 rounded-xl font-medium transition-all duration-200 hover:bg-coffee-50 hover:border-coffee-300 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .card {
-    @apply bg-white rounded-2xl shadow-sm border border-coffee-100 overflow-hidden transition-all duration-300 hover:shadow-md;
+    @apply bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden transition-all duration-200;
   }
 
   .input-field {
-    @apply w-full px-4 py-2 rounded-lg border border-coffee-200 bg-white/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-coffee-500/50 transition-all;
+    @apply w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-coffee-500/20 focus:border-coffee-400 transition-all duration-200;
   }
+
+  .admin-card {
+    @apply bg-white rounded-2xl border border-gray-200 shadow-sm;
+  }
+
+  .admin-table-container {
+    @apply bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden;
+  }
+
+  .admin-table {
+    @apply w-full text-left border-collapse;
+  }
+
+  .admin-table thead {
+    @apply bg-gray-50;
+  }
+
+  .admin-table th {
+    @apply px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500;
+  }
+
+  .admin-table td {
+    @apply px-6 py-4 text-sm text-gray-700;
+  }
+
+  .admin-table tbody tr {
+    @apply border-t border-gray-100 transition-colors duration-150 hover:bg-gray-50/80;
+  }
+
+  .admin-page-title {
+    @apply text-2xl lg:text-3xl font-bold text-gray-900;
+  }
+
+  .admin-page-description {
+    @apply mt-1 text-sm text-gray-500;
+  }
+
+  .admin-search {
+    @apply w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-all focus:bg-white focus:border-coffee-400 focus:ring-2 focus:ring-coffee-500/10;
+  }
+
+  .admin-badge-success {
+    @apply inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700;
+  }
+
+  .admin-badge-warning {
+    @apply inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700;
+  }
+
+  .admin-badge-danger {
+    @apply inline-flex items-center rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700;
+  }
+
+  .admin-badge-info {
+    @apply inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700;
+  }
+}
+
+/* Scrollbar discreto para el panel administrativo */
+.admin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #d6d3d1 transparent;
+}
+
+.admin-scrollbar::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-scrollbar::-webkit-scrollbar-thumb {
+  background: #d6d3d1;
+  border-radius: 999px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #a8a29e;
 }

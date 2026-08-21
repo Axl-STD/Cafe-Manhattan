@@ -1,5 +1,17 @@
-import { useState, useEffect } from 'react';
-import { Plus, Edit2, AlertCircle, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Edit3,
+  Layers3,
+  Plus,
+  RefreshCw,
+  Search,
+  Tags,
+  X,
+  XCircle,
+} from 'lucide-react';
+
 import api from '../../api/axios';
 
 interface Categoria {
@@ -8,13 +20,20 @@ interface Categoria {
   activo: boolean;
 }
 
+type FiltroEstado = 'Todas' | 'Activas' | 'Inactivas';
+
 export default function Categorias() {
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
-  
+
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroEstado, setFiltroEstado] =
+    useState<FiltroEstado>('Todas');
+
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [categoriaActual, setCategoriaActual] = useState<Partial<Categoria> | null>(null);
+  const [categoriaActual, setCategoriaActual] =
+    useState<Partial<Categoria> | null>(null);
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
@@ -24,168 +43,577 @@ export default function Categorias() {
   const cargarCategorias = async () => {
     try {
       setCargando(true);
-      const respuesta = await api.get('/admin/categorias');
-      setCategorias(respuesta.data);
+      setError('');
+
+      const { data } = await api.get('/admin/categorias');
+
+      setCategorias(Array.isArray(data) ? data : []);
     } catch (err: any) {
-      setError('Error al cargar la lista de categorías.');
+      console.error('Error cargando categorías:', err);
+
+      setError(
+        err.response?.data?.error ||
+          'No fue posible cargar las categorías.'
+      );
     } finally {
       setCargando(false);
     }
   };
 
   const abrirModal = (categoria?: Categoria) => {
+    setError('');
+
     if (categoria) {
-      setCategoriaActual(categoria);
+      setCategoriaActual({ ...categoria });
     } else {
-      setCategoriaActual({ nombre: '', activo: true });
+      setCategoriaActual({
+        nombre: '',
+        activo: true,
+      });
     }
+
     setIsModalOpen(true);
   };
 
   const cerrarModal = () => {
+    if (guardando) return;
+
     setIsModalOpen(false);
     setCategoriaActual(null);
   };
 
   const guardarCategoria = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!categoriaActual) return;
-    
+
+    const nombre = categoriaActual.nombre?.trim();
+
+    if (!nombre) {
+      setError('Debes ingresar el nombre de la categoría.');
+      return;
+    }
+
     try {
       setGuardando(true);
       setError('');
 
+      const payload = {
+        ...categoriaActual,
+        nombre,
+      };
+
       if (categoriaActual.id) {
-        await api.put(`/admin/categorias/${categoriaActual.id}`, categoriaActual);
+        await api.put(
+          `/admin/categorias/${categoriaActual.id}`,
+          payload
+        );
       } else {
-        await api.post('/admin/categorias', categoriaActual);
+        await api.post('/admin/categorias', payload);
       }
 
+      setIsModalOpen(false);
+      setCategoriaActual(null);
+
       await cargarCategorias();
-      cerrarModal();
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Error al guardar la categoría');
+      console.error('Error guardando categoría:', err);
+
+      setError(
+        err.response?.data?.error ||
+          'No fue posible guardar la categoría.'
+      );
     } finally {
       setGuardando(false);
     }
   };
 
+  const categoriasFiltradas = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase();
+
+    return categorias.filter((categoria) => {
+      const coincideBusqueda =
+        texto.length === 0 ||
+        categoria.nombre?.toLowerCase().includes(texto) ||
+        String(categoria.id).includes(texto);
+
+      const coincideEstado =
+        filtroEstado === 'Todas' ||
+        (filtroEstado === 'Activas' && categoria.activo) ||
+        (filtroEstado === 'Inactivas' && !categoria.activo);
+
+      return coincideBusqueda && coincideEstado;
+    });
+  }, [categorias, busqueda, filtroEstado]);
+
+  const resumen = useMemo(
+    () => ({
+      total: categorias.length,
+      activas: categorias.filter(
+        (categoria) => categoria.activo
+      ).length,
+      inactivas: categorias.filter(
+        (categoria) => !categoria.activo
+      ).length,
+    }),
+    [categorias]
+  );
+
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-6">
+      {/* Encabezado */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Gestión de Categorías</h1>
-          <p className="text-sm text-gray-500 mt-1">Administra las secciones del menú.</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
+            Organización del menú
+          </p>
+
+          <h1 className="admin-page-title">
+            Gestión de Categorías
+          </h1>
+
+          <p className="admin-page-description">
+            Organiza los productos del menú en categorías simples
+            y fáciles de administrar.
+          </p>
         </div>
-        <button onClick={() => abrirModal()} className="btn-primary flex items-center gap-2">
-          <Plus size={20} />
-          <span>Nueva Categoría</span>
+
+        <button
+          type="button"
+          onClick={() => abrirModal()}
+          className="btn-primary w-fit"
+        >
+          <Plus size={18} />
+          Nueva categoría
         </button>
       </div>
 
+      {/* Error */}
       {error && (
-        <div className="bg-red-50 text-red-600 p-4 rounded-xl flex items-center gap-3">
-          <AlertCircle size={20} />
-          <p>{error}</p>
+        <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
+          <AlertCircle
+            size={20}
+            className="mt-0.5 flex-shrink-0"
+          />
+
+          <div className="flex-1">
+            <p className="text-sm font-semibold">
+              No fue posible completar la operación
+            </p>
+
+            <p className="mt-1 text-sm text-red-600">
+              {error}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setError('')}
+            className="text-red-400 transition-colors hover:text-red-700"
+          >
+            <X size={18} />
+          </button>
         </div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Resumen */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => setFiltroEstado('Todas')}
+          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
+            filtroEstado === 'Todas'
+              ? 'border-coffee-300 bg-coffee-50'
+              : 'border-gray-200 bg-white hover:border-coffee-200'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-700">
+              <Layers3 size={18} />
+            </div>
+
+            <span className="text-xs font-medium text-gray-400">
+              Total
+            </span>
+          </div>
+
+          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+            {resumen.total}
+          </p>
+
+          <p className="mt-1 text-xs text-gray-500">
+            Categorías registradas
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFiltroEstado('Activas')}
+          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
+            filtroEstado === 'Activas'
+              ? 'border-emerald-300 bg-emerald-50'
+              : 'border-gray-200 bg-white hover:border-emerald-200'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <CheckCircle2 size={18} />
+            </div>
+
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          </div>
+
+          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+            {resumen.activas}
+          </p>
+
+          <p className="mt-1 text-xs text-gray-500">
+            Categorías activas
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFiltroEstado('Inactivas')}
+          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
+            filtroEstado === 'Inactivas'
+              ? 'border-red-300 bg-red-50'
+              : 'border-gray-200 bg-white hover:border-red-200'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-500">
+              <XCircle size={18} />
+            </div>
+
+            <span className="h-2 w-2 rounded-full bg-red-400" />
+          </div>
+
+          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+            {resumen.inactivas}
+          </p>
+
+          <p className="mt-1 text-xs text-gray-500">
+            Categorías inactivas
+          </p>
+        </button>
+      </section>
+
+      {/* Contenido */}
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        {/* Herramientas */}
+        <div className="flex flex-col gap-4 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full max-w-md">
+            <Search
+              size={17}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar categoría..."
+              className="admin-search pl-10"
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <select
+              value={filtroEstado}
+              onChange={(e) =>
+                setFiltroEstado(e.target.value as FiltroEstado)
+              }
+              className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 outline-none transition-all focus:border-coffee-300 focus:bg-white focus:ring-2 focus:ring-coffee-500/10"
+            >
+              <option value="Todas">Todos los estados</option>
+              <option value="Activas">Activas</option>
+              <option value="Inactivas">Inactivas</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={cargarCategorias}
+              disabled={cargando}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-800 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={16}
+                className={cargando ? 'animate-spin' : ''}
+              />
+
+              <span className="hidden sm:inline">
+                Actualizar
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tabla */}
+        <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-            <div className="text-center py-10 text-gray-500">Cargando categorías...</div>
-          ) : (
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-gray-50/50 text-gray-500 text-xs uppercase tracking-wider">
-                  <th className="px-6 py-4 font-medium">ID</th>
-                  <th className="px-6 py-4 font-medium">Nombre</th>
-                  <th className="px-6 py-4 font-medium">Estado</th>
-                  <th className="px-6 py-4 font-medium text-right">Acciones</th>
+            <div className="space-y-3 p-6">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="h-16 animate-pulse rounded-xl bg-gray-100"
+                />
+              ))}
+            </div>
+          ) : categoriasFiltradas.length > 0 ? (
+            <table className="w-full min-w-[650px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="w-28 px-6 py-4 font-semibold">
+                    ID
+                  </th>
+
+                  <th className="px-6 py-4 font-semibold">
+                    Categoría
+                  </th>
+
+                  <th className="px-6 py-4 font-semibold">
+                    Estado
+                  </th>
+
+                  <th className="px-6 py-4 text-right font-semibold">
+                    Acción
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-sm">
-                {categorias.map((cat) => (
-                  <tr key={cat.id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="px-6 py-4 font-medium text-gray-500">#{cat.id}</td>
-                    <td className="px-6 py-4 font-medium text-gray-900">{cat.nombre}</td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        cat.activo ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}>
-                        {cat.activo ? 'Activa' : 'Inactiva'}
+
+              <tbody className="divide-y divide-gray-100">
+                {categoriasFiltradas.map((categoria) => (
+                  <tr
+                    key={categoria.id}
+                    className="transition-colors hover:bg-gray-50/70"
+                  >
+                    <td className="px-6 py-5">
+                      <span className="font-mono text-xs font-medium text-gray-400">
+                        #{categoria.id}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <button onClick={() => abrirModal(cat)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
-                        <Edit2 size={18} />
-                      </button>
+
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-coffee-50 text-coffee-700">
+                          <Tags size={17} />
+                        </div>
+
+                        <div>
+                          <p className="font-semibold text-gray-900">
+                            {categoria.nombre}
+                          </p>
+
+                          <p className="mt-0.5 text-xs text-gray-400">
+                            Sección del menú
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-5">
+                      {categoria.activo ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          Activa
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
+                          <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+                          Inactiva
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="px-6 py-5">
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => abrirModal(categoria)}
+                          className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-500 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-700"
+                        >
+                          <Edit3 size={15} />
+                          Editar
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
-                {categorias.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="text-center py-10 text-gray-500">
-                      No hay categorías registradas en el sistema.
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
+          ) : (
+            <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
+                <Tags size={23} />
+              </div>
+
+              <h3 className="mt-4 font-semibold text-gray-800">
+                No encontramos categorías
+              </h3>
+
+              <p className="mt-1 max-w-sm text-sm text-gray-400">
+                No existen categorías que coincidan con la
+                búsqueda o el filtro seleccionado.
+              </p>
+
+              {(busqueda || filtroEstado !== 'Todas') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBusqueda('');
+                    setFiltroEstado('Todas');
+                  }}
+                  className="mt-4 text-sm font-semibold text-coffee-700 hover:text-coffee-800"
+                >
+                  Limpiar filtros
+                </button>
+              )}
+            </div>
           )}
         </div>
-      </div>
 
+        {!cargando && categoriasFiltradas.length > 0 && (
+          <div className="border-t border-gray-100 px-6 py-3.5">
+            <p className="text-xs text-gray-400">
+              Mostrando {categoriasFiltradas.length} de{' '}
+              {categorias.length} categorías
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* Modal */}
       {isModalOpen && categoriaActual && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-slide-up">
-            <div className="flex justify-between items-center p-6 border-b border-gray-100">
-              <h2 className="text-xl font-bold text-gray-900">
-                {categoriaActual.id ? 'Editar Categoría' : 'Nueva Categoría'}
-              </h2>
-              <button onClick={cerrarModal} className="text-gray-400 hover:text-gray-600">
-                <X size={24} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-coffee-600">
+                  {categoriaActual.id
+                    ? 'Editar información'
+                    : 'Organización del menú'}
+                </p>
+
+                <h2 className="mt-1 text-xl font-bold text-gray-900">
+                  {categoriaActual.id
+                    ? 'Editar categoría'
+                    : 'Nueva categoría'}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={cerrarModal}
+                disabled={guardando}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
+              >
+                <X size={20} />
               </button>
             </div>
-            
-            <form onSubmit={guardarCategoria} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nombre de la Categoría</label>
-                <input 
-                  type="text" required autoFocus
-                  className="w-full p-2 border border-gray-200 rounded-lg focus:ring-coffee-500 focus:border-coffee-500 outline-none"
-                  value={categoriaActual.nombre}
-                  onChange={(e)=>
-{
-    setCategoriaActual({
-        ...categoriaActual,
-        nombre:e.target.value
-    });
 
-    setError("");
-}}
+            <form
+              onSubmit={guardarCategoria}
+              className="space-y-5 p-6"
+            >
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Nombre de la categoría
+                </label>
+
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  value={categoriaActual.nombre || ''}
+                  onChange={(e) => {
+                    setCategoriaActual({
+                      ...categoriaActual,
+                      nombre: e.target.value,
+                    });
+
+                    setError('');
+                  }}
+                  placeholder="Ej. Bebidas calientes"
+                  className="input-field"
                 />
+
+                <p className="mt-2 text-xs text-gray-400">
+                  Utiliza un nombre corto y fácil de identificar.
+                </p>
               </div>
 
               {categoriaActual.id && (
-                <div className="flex items-center gap-2 pt-2">
-                  <input 
-                    type="checkbox" 
-                    id="activo"
-                    checked={categoriaActual.activo}
-                    onChange={e => setCategoriaActual({...categoriaActual, activo: e.target.checked})}
-                    className="rounded text-coffee-600 focus:ring-coffee-500"
-                  />
-                  <label htmlFor="activo" className="text-sm text-gray-700">Categoría Activa (Visible en menú)</label>
+                <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
+                  <label className="flex cursor-pointer items-start justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-800">
+                        Categoría activa
+                      </p>
+
+                      <p className="mt-1 text-xs leading-relaxed text-gray-400">
+                        Las categorías activas pueden mostrarse
+                        dentro del menú disponible para clientes.
+                      </p>
+                    </div>
+
+                    <div className="relative mt-0.5">
+                      <input
+                        type="checkbox"
+                        className="peer sr-only"
+                        checked={
+                          categoriaActual.activo ?? true
+                        }
+                        onChange={(e) =>
+                          setCategoriaActual({
+                            ...categoriaActual,
+                            activo: e.target.checked,
+                          })
+                        }
+                      />
+
+                      <div className="h-6 w-11 rounded-full bg-gray-300 transition-colors peer-checked:bg-coffee-600" />
+
+                      <div className="absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
+                    </div>
+                  </label>
                 </div>
               )}
 
-              <div className="pt-6 flex gap-3">
-                <button type="button" onClick={cerrarModal} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+              <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={cerrarModal}
+                  disabled={guardando}
+                  className="btn-outline"
+                >
                   Cancelar
                 </button>
-                <button type="submit" disabled={guardando} className="flex-1 btn-primary flex justify-center items-center gap-2">
-                  {guardando ? 'Guardando...' : (categoriaActual.id ? 'Actualizar' : 'Crear Categoría')}
+
+                <button
+                  type="submit"
+                  disabled={guardando}
+                  className="btn-primary min-w-[150px]"
+                >
+                  {guardando ? (
+                    <>
+                      <RefreshCw
+                        size={16}
+                        className="animate-spin"
+                      />
+                      Guardando...
+                    </>
+                  ) : categoriaActual.id ? (
+                    <>
+                      <CheckCircle2 size={16} />
+                      Guardar cambios
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={16} />
+                      Crear categoría
+                    </>
+                  )}
                 </button>
               </div>
             </form>
