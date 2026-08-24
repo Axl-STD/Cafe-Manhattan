@@ -1,17 +1,21 @@
 const { verify } = require('../utils/jwt');
 
+// Roles administrativos en orden ascendente de privilegio
+const JERARQUIA = ['pedidos', 'supervisor', 'administrador'];
+
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Token no proporcionado' });
   try {
-    req.user = verify(token); // { id, rol, email }
+    req.user = verify(token); // { id, rol, email, permisos }
     next();
   } catch {
     return res.status(401).json({ error: 'Token inválido o expirado' });
   }
 }
 
+// Acepta uno o más roles exactos
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.rol)) {
@@ -21,4 +25,25 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { requireAuth, requireRole };
+// Verifica que el token incluya un permiso específico
+// Los permisos se calculan en authController y se firman en el JWT
+function requirePermiso(permiso) {
+  return (req, res, next) => {
+    if (!req.user) return res.status(401).json({ error: 'No autenticado' });
+    const permisos = req.user.permisos || [];
+    if (!permisos.includes(permiso)) {
+      return res.status(403).json({ error: `Permiso requerido: ${permiso}` });
+    }
+    next();
+  };
+}
+
+// Cualquier rol administrativo (no cliente)
+function requireAdmin(req, res, next) {
+  if (!req.user || !JERARQUIA.includes(req.user.rol)) {
+    return res.status(403).json({ error: 'Acceso restringido al panel administrativo' });
+  }
+  next();
+}
+
+module.exports = { requireAuth, requireRole, requirePermiso, requireAdmin };
