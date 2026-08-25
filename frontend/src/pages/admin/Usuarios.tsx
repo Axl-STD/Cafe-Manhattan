@@ -1,5 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+
 import { Link } from 'react-router-dom';
+
 import {
   AlertCircle,
   Award,
@@ -16,6 +22,11 @@ import {
 } from 'lucide-react';
 
 import api from '../../api/axios';
+import { useAuth } from '../../context/AuthContext';
+
+/* =========================================================
+   TIPOS
+========================================================= */
 
 interface Usuario {
   id: number;
@@ -28,35 +39,94 @@ interface Usuario {
   created_at: string;
 }
 
-type FiltroEstado = 'Todos' | 'Activos' | 'Suspendidos';
+type FiltroEstado =
+  | 'Todos'
+  | 'Activos'
+  | 'Suspendidos';
+
+type TipoMensaje =
+  | 'success'
+  | 'error';
+
+interface Mensaje {
+  tipo: TipoMensaje;
+  texto: string;
+}
+
+/* =========================================================
+   COMPONENTE
+========================================================= */
 
 export default function Usuarios() {
-  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState('');
+  const { tienePermiso } = useAuth();
+
+  const puedeGestionar =
+    tienePermiso('gestionar_usuarios');
+
+  const [usuarios, setUsuarios] =
+    useState<Usuario[]>([]);
+
+  const [cargando, setCargando] =
+    useState(true);
+
+  const [mensaje, setMensaje] =
+    useState<Mensaje | null>(null);
+
   const [actualizando, setActualizando] =
     useState<number | null>(null);
 
-  const [busqueda, setBusqueda] = useState('');
+  const [busqueda, setBusqueda] =
+    useState('');
+
   const [filtroEstado, setFiltroEstado] =
     useState<FiltroEstado>('Todos');
 
+  const [
+    usuarioConfirmando,
+    setUsuarioConfirmando,
+  ] = useState<Usuario | null>(null);
+
+  /* =======================================================
+     CARGA
+  ======================================================= */
+
   useEffect(() => {
-    cargarUsuarios();
+    void cargarUsuarios();
   }, []);
+
+  const mostrarMensaje = (
+    tipo: TipoMensaje,
+    texto: string
+  ) => {
+    setMensaje({
+      tipo,
+      texto,
+    });
+  };
 
   const cargarUsuarios = async () => {
     try {
       setCargando(true);
-      setError('');
+      setMensaje(null);
 
-      const { data } = await api.get('/admin/usuarios');
+      const { data } =
+        await api.get(
+          '/admin/usuarios'
+        );
 
-      setUsuarios(Array.isArray(data) ? data : []);
+      setUsuarios(
+        Array.isArray(data)
+          ? data
+          : []
+      );
     } catch (err: any) {
-      console.error('Error cargando usuarios:', err);
+      console.error(
+        'Error cargando usuarios:',
+        err
+      );
 
-      setError(
+      mostrarMensaje(
+        'error',
         err.response?.data?.error ||
           'No fue posible cargar la lista de clientes.'
       );
@@ -65,20 +135,51 @@ export default function Usuarios() {
     }
   };
 
-  const cambiarEstado = async (usuario: Usuario) => {
-    const accion = usuario.activo ? 'suspender' : 'activar';
+  /* =======================================================
+     ESTADO
+  ======================================================= */
 
-    const confirmar = window.confirm(
-      `¿Seguro que deseas ${accion} a ${usuario.nombre}?`
-    );
+  const solicitarCambioEstado = (
+    usuario: Usuario
+  ) => {
+    if (!puedeGestionar) {
+      return;
+    }
 
-    if (!confirmar) return;
+    setMensaje(null);
+    setUsuarioConfirmando(usuario);
+  };
+
+  const cerrarConfirmacion = () => {
+    if (actualizando !== null) {
+      return;
+    }
+
+    setUsuarioConfirmando(null);
+  };
+
+  const cambiarEstado = async () => {
+    if (
+      !usuarioConfirmando ||
+      !puedeGestionar
+    ) {
+      return;
+    }
+
+    const usuario =
+      usuarioConfirmando;
+
+    const nuevoEstado =
+      !usuario.activo;
+
+    const accion =
+      nuevoEstado
+        ? 'activar'
+        : 'suspender';
 
     try {
       setActualizando(usuario.id);
-      setError('');
-
-      const nuevoEstado = !usuario.activo;
+      setMensaje(null);
 
       await api.put(
         `/admin/usuarios/${usuario.id}/estado`,
@@ -87,20 +188,35 @@ export default function Usuarios() {
         }
       );
 
-      setUsuarios((actuales) =>
-        actuales.map((item) =>
-          item.id === usuario.id
-            ? {
-                ...item,
-                activo: nuevoEstado,
-              }
-            : item
-        )
+      setUsuarios(
+        (actuales) =>
+          actuales.map((item) =>
+            item.id === usuario.id
+              ? {
+                  ...item,
+                  activo:
+                    nuevoEstado,
+                }
+              : item
+          )
+      );
+
+      setUsuarioConfirmando(null);
+
+      mostrarMensaje(
+        'success',
+        nuevoEstado
+          ? `La cuenta de ${usuario.nombre} fue activada correctamente.`
+          : `La cuenta de ${usuario.nombre} fue suspendida correctamente.`
       );
     } catch (err: any) {
-      console.error('Error actualizando usuario:', err);
+      console.error(
+        'Error actualizando usuario:',
+        err
+      );
 
-      setError(
+      mostrarMensaje(
+        'error',
         err.response?.data?.error ||
           `No fue posible ${accion} el cliente.`
       );
@@ -109,80 +225,153 @@ export default function Usuarios() {
     }
   };
 
-  const usuariosFiltrados = useMemo(() => {
-    const texto = busqueda.trim().toLowerCase();
+  /* =======================================================
+     FILTROS
+  ======================================================= */
 
-    return usuarios.filter((usuario) => {
-      const coincideBusqueda =
-        texto.length === 0 ||
-        usuario.nombre?.toLowerCase().includes(texto) ||
-        usuario.email?.toLowerCase().includes(texto) ||
-        usuario.telefono?.toLowerCase().includes(texto) ||
-        String(usuario.id).includes(texto);
+  const usuariosFiltrados =
+    useMemo(() => {
+      const texto =
+        busqueda
+          .trim()
+          .toLowerCase();
 
-      const coincideEstado =
-        filtroEstado === 'Todos' ||
-        (filtroEstado === 'Activos' && usuario.activo) ||
-        (filtroEstado === 'Suspendidos' && !usuario.activo);
+      return usuarios.filter(
+        (usuario) => {
+          const coincideBusqueda =
+            texto.length === 0 ||
+            usuario.nombre
+              ?.toLowerCase()
+              .includes(texto) ||
+            usuario.email
+              ?.toLowerCase()
+              .includes(texto) ||
+            usuario.telefono
+              ?.toLowerCase()
+              .includes(texto) ||
+            String(
+              usuario.id
+            ).includes(texto);
 
-      return coincideBusqueda && coincideEstado;
-    });
-  }, [usuarios, busqueda, filtroEstado]);
+          const coincideEstado =
+            filtroEstado ===
+              'Todos' ||
+            (filtroEstado ===
+              'Activos' &&
+              usuario.activo) ||
+            (filtroEstado ===
+              'Suspendidos' &&
+              !usuario.activo);
+
+          return (
+            coincideBusqueda &&
+            coincideEstado
+          );
+        }
+      );
+    }, [
+      usuarios,
+      busqueda,
+      filtroEstado,
+    ]);
+
+  /* =======================================================
+     RESUMEN
+  ======================================================= */
 
   const resumen = useMemo(() => {
-    const activos = usuarios.filter(
-      (usuario) => usuario.activo
-    ).length;
+    const activos =
+      usuarios.filter(
+        (usuario) =>
+          usuario.activo
+      ).length;
 
-    const suspendidos = usuarios.filter(
-      (usuario) => !usuario.activo
-    ).length;
+    const suspendidos =
+      usuarios.filter(
+        (usuario) =>
+          !usuario.activo
+      ).length;
 
-    const puntosTotales = usuarios.reduce(
-      (total, usuario) =>
-        total + Number(usuario.puntos || 0),
-      0
-    );
+    const puntosTotales =
+      usuarios.reduce(
+        (total, usuario) =>
+          total +
+          Number(
+            usuario.puntos ||
+              0
+          ),
+        0
+      );
 
     return {
-      total: usuarios.length,
+      total:
+        usuarios.length,
       activos,
       suspendidos,
       puntosTotales,
     };
   }, [usuarios]);
 
-  const formatearFecha = (fecha: string) => {
-    if (!fecha) return 'Sin fecha';
+  /* =======================================================
+     FORMATO
+  ======================================================= */
 
-    const parsed = new Date(fecha);
-
-    if (Number.isNaN(parsed.getTime())) {
+  const formatearFecha = (
+    fecha: string
+  ) => {
+    if (!fecha) {
       return 'Sin fecha';
     }
 
-    return parsed.toLocaleDateString('es-GT', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
+    const parsed =
+      new Date(fecha);
+
+    if (
+      Number.isNaN(
+        parsed.getTime()
+      )
+    ) {
+      return 'Sin fecha';
+    }
+
+    return parsed.toLocaleDateString(
+      'es-GT',
+      {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }
+    );
   };
 
-  const obtenerIniciales = (nombre: string) => {
-    if (!nombre) return 'U';
+  const obtenerIniciales = (
+    nombre: string
+  ) => {
+    if (!nombre) {
+      return 'U';
+    }
 
     return nombre
       .trim()
       .split(/\s+/)
       .slice(0, 2)
-      .map((parte) => parte.charAt(0))
+      .map((parte) =>
+        parte.charAt(0)
+      )
       .join('')
       .toUpperCase();
   };
 
+  /* =======================================================
+     RENDER
+  ======================================================= */
+
   return (
     <div className="space-y-6">
-      {/* Encabezado */}
+      {/* =================================================
+          ENCABEZADO
+      ================================================= */}
+
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
@@ -194,67 +383,138 @@ export default function Usuarios() {
           </h1>
 
           <p className="admin-page-description">
-            Consulta los clientes de la plataforma, sus puntos y
-            administra el estado de sus cuentas.
+            {puedeGestionar
+              ? 'Consulta los clientes de la plataforma, sus puntos y administra el estado de sus cuentas.'
+              : 'Consulta los clientes registrados, sus datos principales y puntos acumulados.'}
           </p>
         </div>
 
         <button
           type="button"
-          onClick={cargarUsuarios}
+          onClick={() =>
+            void cargarUsuarios()
+          }
           disabled={cargando}
           className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             size={16}
-            className={cargando ? 'animate-spin' : ''}
+            className={
+              cargando
+                ? 'animate-spin'
+                : ''
+            }
           />
+
           Actualizar
         </button>
       </div>
 
-      {/* Error */}
-      {error && (
-        <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
-          <AlertCircle
+      {/* =================================================
+          MODO CONSULTA
+      ================================================= */}
+
+      {!puedeGestionar && (
+        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
+          <Eye
             size={20}
             className="mt-0.5 flex-shrink-0"
           />
 
-          <div className="flex-1">
+          <div>
             <p className="text-sm font-semibold">
-              No fue posible completar la operación
+              Modo consulta
             </p>
 
-            <p className="mt-1 text-sm text-red-600">
-              {error}
+            <p className="mt-1 text-sm text-blue-600">
+              Puedes consultar los
+              clientes y sus detalles,
+              pero tu rol no tiene
+              permiso para suspender
+              o reactivar cuentas.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================
+          MENSAJE
+      ================================================= */}
+
+      {mensaje && (
+        <div
+          className={`flex items-start gap-3 rounded-2xl border p-4 ${
+            mensaje.tipo ===
+            'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              : 'border-red-200 bg-red-50 text-red-700'
+          }`}
+        >
+          {mensaje.tipo ===
+          'success' ? (
+            <CheckCircle2
+              size={20}
+              className="mt-0.5 flex-shrink-0"
+            />
+          ) : (
+            <AlertCircle
+              size={20}
+              className="mt-0.5 flex-shrink-0"
+            />
+          )}
+
+          <div className="flex-1">
+            <p className="text-sm font-semibold">
+              {mensaje.tipo ===
+              'success'
+                ? 'Operación completada'
+                : 'No fue posible completar la operación'}
+            </p>
+
+            <p className="mt-1 text-sm opacity-90">
+              {mensaje.texto}
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => setError('')}
-            className="text-red-400 transition-colors hover:text-red-700"
+            onClick={() =>
+              setMensaje(null)
+            }
+            className="opacity-60 transition-opacity hover:opacity-100"
+            aria-label="Cerrar mensaje"
           >
             <X size={18} />
           </button>
         </div>
       )}
 
-      {/* Resumen */}
+      {/* =================================================
+          RESUMEN
+      ================================================= */}
+
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {/* TOTAL */}
+
         <button
           type="button"
-          onClick={() => setFiltroEstado('Todos')}
+          onClick={() =>
+            setFiltroEstado(
+              'Todos'
+            )
+          }
           className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado === 'Todos'
+            filtroEstado ===
+            'Todos'
               ? 'border-coffee-300 bg-coffee-50'
               : 'border-gray-200 bg-white hover:border-coffee-200'
           }`}
         >
           <div className="flex items-center justify-between">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-700">
-              <UsersIcon size={18} />
+              <UsersIcon
+                size={18}
+              />
             </div>
 
             <span className="text-xs font-medium text-gray-400">
@@ -271,18 +531,27 @@ export default function Usuarios() {
           </p>
         </button>
 
+        {/* ACTIVOS */}
+
         <button
           type="button"
-          onClick={() => setFiltroEstado('Activos')}
+          onClick={() =>
+            setFiltroEstado(
+              'Activos'
+            )
+          }
           className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado === 'Activos'
+            filtroEstado ===
+            'Activos'
               ? 'border-emerald-300 bg-emerald-50'
               : 'border-gray-200 bg-white hover:border-emerald-200'
           }`}
         >
           <div className="flex items-center justify-between">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2 size={18} />
+              <CheckCircle2
+                size={18}
+              />
             </div>
 
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -297,18 +566,27 @@ export default function Usuarios() {
           </p>
         </button>
 
+        {/* SUSPENDIDOS */}
+
         <button
           type="button"
-          onClick={() => setFiltroEstado('Suspendidos')}
+          onClick={() =>
+            setFiltroEstado(
+              'Suspendidos'
+            )
+          }
           className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado === 'Suspendidos'
+            filtroEstado ===
+            'Suspendidos'
               ? 'border-red-300 bg-red-50'
               : 'border-gray-200 bg-white hover:border-red-200'
           }`}
         >
           <div className="flex items-center justify-between">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-500">
-              <ShieldBan size={18} />
+              <ShieldBan
+                size={18}
+              />
             </div>
 
             <span className="h-2 w-2 rounded-full bg-red-400" />
@@ -323,10 +601,14 @@ export default function Usuarios() {
           </p>
         </button>
 
+        {/* PUNTOS */}
+
         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Award size={18} />
+              <Award
+                size={18}
+              />
             </div>
 
             <span className="text-xs font-medium text-gray-400">
@@ -344,9 +626,13 @@ export default function Usuarios() {
         </div>
       </section>
 
-      {/* Tabla */}
+      {/* =================================================
+          TABLA
+      ================================================= */}
+
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        {/* Herramientas */}
+        {/* HERRAMIENTAS */}
+
         <div className="flex flex-col gap-4 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full max-w-md">
             <Search
@@ -358,7 +644,9 @@ export default function Usuarios() {
               type="search"
               value={busqueda}
               onChange={(e) =>
-                setBusqueda(e.target.value)
+                setBusqueda(
+                  e.target.value
+                )
               }
               placeholder="Buscar por nombre, correo o teléfono..."
               className="admin-search pl-10"
@@ -366,10 +654,13 @@ export default function Usuarios() {
           </div>
 
           <select
-            value={filtroEstado}
+            value={
+              filtroEstado
+            }
             onChange={(e) =>
               setFiltroEstado(
-                e.target.value as FiltroEstado
+                e.target
+                  .value as FiltroEstado
               )
             }
             className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 outline-none transition-all focus:border-coffee-300 focus:bg-white focus:ring-2 focus:ring-coffee-500/10"
@@ -388,17 +679,22 @@ export default function Usuarios() {
           </select>
         </div>
 
+        {/* CONTENIDO */}
+
         <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
             <div className="space-y-3 p-6">
-              {[1, 2, 3, 4].map((item) => (
-                <div
-                  key={item}
-                  className="h-20 animate-pulse rounded-xl bg-gray-100"
-                />
-              ))}
+              {[1, 2, 3, 4].map(
+                (item) => (
+                  <div
+                    key={item}
+                    className="h-20 animate-pulse rounded-xl bg-gray-100"
+                  />
+                )
+              )}
             </div>
-          ) : usuariosFiltrados.length > 0 ? (
+          ) : usuariosFiltrados.length >
+            0 ? (
             <table className="w-full min-w-[1100px] text-left">
               <thead className="bg-gray-50/80">
                 <tr className="text-xs uppercase tracking-wider text-gray-400">
@@ -425,164 +721,223 @@ export default function Usuarios() {
               </thead>
 
               <tbody className="divide-y divide-gray-100">
-                {usuariosFiltrados.map((usuario) => {
-                  const estaActualizando =
-                    actualizando === usuario.id;
+                {usuariosFiltrados.map(
+                  (usuario) => {
+                    const estaActualizando =
+                      actualizando ===
+                      usuario.id;
 
-                  return (
-                    <tr
-                      key={usuario.id}
-                      className="transition-colors hover:bg-gray-50/70"
-                    >
-                      {/* Cliente */}
-                      <td className="px-6 py-5">
-                        <div className="flex items-center gap-4">
-                          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-coffee-100 font-display text-sm font-bold text-coffee-700">
-                            {obtenerIniciales(
-                              usuario.nombre
-                            )}
-                          </div>
+                    return (
+                      <tr
+                        key={
+                          usuario.id
+                        }
+                        className="transition-colors hover:bg-gray-50/70"
+                      >
+                        {/* CLIENTE */}
 
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-gray-900">
-                              {usuario.nombre}
-                            </p>
-
-                            <p className="mt-1 text-xs text-gray-400">
-                              Cliente #{usuario.id} ·{' '}
-                              {formatearFecha(
-                                usuario.created_at
+                        <td className="px-6 py-5">
+                          <div className="flex items-center gap-4">
+                            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-coffee-100 font-display text-sm font-bold text-coffee-700">
+                              {obtenerIniciales(
+                                usuario.nombre
                               )}
-                            </p>
+                            </div>
+
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-gray-900">
+                                {
+                                  usuario.nombre
+                                }
+                              </p>
+
+                              <p className="mt-1 text-xs text-gray-400">
+                                Cliente #
+                                {
+                                  usuario.id
+                                }{' '}
+                                ·{' '}
+                                {formatearFecha(
+                                  usuario.created_at
+                                )}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* Contacto */}
-                      <td className="px-6 py-5">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <Mail
-                              size={14}
-                              className="flex-shrink-0 text-gray-400"
-                            />
+                        {/* CONTACTO */}
 
-                            <span className="max-w-[260px] truncate">
-                              {usuario.email}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2 text-sm text-gray-500">
-                            <Phone
-                              size={14}
-                              className="flex-shrink-0 text-gray-400"
-                            />
-
-                            <span>
-                              {usuario.telefono ||
-                                'Sin teléfono'}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Puntos */}
-                      <td className="px-6 py-5">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-700">
-                          <Award size={14} />
-
-                          {Number(
-                            usuario.puntos || 0
-                          ).toLocaleString()}{' '}
-                          pts
-                        </span>
-                      </td>
-
-                      {/* Estado */}
-                      <td className="px-6 py-5">
-                        {usuario.activo ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            Activo
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
-                            <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
-                            Suspendido
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Acciones */}
-                      <td className="px-6 py-5">
-                        <div className="flex items-center justify-end gap-2">
-                          <Link
-                            to={`/admin/usuarios/${usuario.id}`}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-500 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-700"
-                            title="Ver detalle del cliente"
-                          >
-                            <Eye size={15} />
-                            Ver detalle
-                          </Link>
-
-                          <button
-                            type="button"
-                            disabled={estaActualizando}
-                            onClick={() =>
-                              cambiarEstado(usuario)
-                            }
-                            className={`inline-flex min-w-[118px] items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                              usuario.activo
-                                ? 'border-red-100 bg-white text-red-500 hover:bg-red-50 hover:text-red-600'
-                                : 'border-emerald-200 bg-white text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700'
-                            }`}
-                          >
-                            {estaActualizando ? (
-                              <RefreshCw
-                                size={14}
-                                className="animate-spin"
+                        <td className="px-6 py-5">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <Mail
+                                size={
+                                  14
+                                }
+                                className="flex-shrink-0 text-gray-400"
                               />
-                            ) : usuario.activo ? (
-                              <ShieldBan size={15} />
-                            ) : (
-                              <CheckCircle2 size={15} />
-                            )}
 
-                            {estaActualizando
-                              ? 'Procesando'
-                              : usuario.activo
-                                ? 'Suspender'
-                                : 'Activar'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                              <span className="max-w-[260px] truncate">
+                                {
+                                  usuario.email
+                                }
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 text-sm text-gray-500">
+                              <Phone
+                                size={
+                                  14
+                                }
+                                className="flex-shrink-0 text-gray-400"
+                              />
+
+                              <span>
+                                {usuario.telefono ||
+                                  'Sin teléfono'}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* PUNTOS */}
+
+                        <td className="px-6 py-5">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-700">
+                            <Award
+                              size={
+                                14
+                              }
+                            />
+
+                            {Number(
+                              usuario.puntos ||
+                                0
+                            ).toLocaleString()}{' '}
+                            pts
+                          </span>
+                        </td>
+
+                        {/* ESTADO */}
+
+                        <td className="px-6 py-5">
+                          {usuario.activo ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+
+                              Activo
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
+                              <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+
+                              Suspendido
+                            </span>
+                          )}
+                        </td>
+
+                        {/* ACCIONES */}
+
+                        <td className="px-6 py-5">
+                          <div className="flex items-center justify-end gap-2">
+                            <Link
+                              to={`/admin/usuarios/${usuario.id}`}
+                              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-500 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-700"
+                              title="Ver detalle del cliente"
+                            >
+                              <Eye
+                                size={
+                                  15
+                                }
+                              />
+
+                              Ver detalle
+                            </Link>
+
+                            {puedeGestionar && (
+                              <button
+                                type="button"
+                                disabled={
+                                  estaActualizando
+                                }
+                                onClick={() =>
+                                  solicitarCambioEstado(
+                                    usuario
+                                  )
+                                }
+                                className={`inline-flex min-w-[118px] items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                                  usuario.activo
+                                    ? 'border-red-100 bg-white text-red-500 hover:bg-red-50 hover:text-red-600'
+                                    : 'border-emerald-200 bg-white text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700'
+                                }`}
+                              >
+                                {estaActualizando ? (
+                                  <RefreshCw
+                                    size={
+                                      14
+                                    }
+                                    className="animate-spin"
+                                  />
+                                ) : usuario.activo ? (
+                                  <ShieldBan
+                                    size={
+                                      15
+                                    }
+                                  />
+                                ) : (
+                                  <CheckCircle2
+                                    size={
+                                      15
+                                    }
+                                  />
+                                )}
+
+                                {estaActualizando
+                                  ? 'Procesando'
+                                  : usuario.activo
+                                    ? 'Suspender'
+                                    : 'Activar'}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }
+                )}
               </tbody>
             </table>
           ) : (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
-                <User size={23} />
+                <User
+                  size={23}
+                />
               </div>
 
               <h3 className="mt-4 font-semibold text-gray-800">
-                No encontramos usuarios
+                No encontramos
+                usuarios
               </h3>
 
               <p className="mt-1 max-w-sm text-sm text-gray-400">
-                No existen clientes que coincidan con la
-                búsqueda o el estado seleccionado.
+                No existen clientes
+                que coincidan con la
+                búsqueda o el estado
+                seleccionado.
               </p>
 
               {(busqueda ||
-                filtroEstado !== 'Todos') && (
+                filtroEstado !==
+                  'Todos') && (
                 <button
                   type="button"
                   onClick={() => {
                     setBusqueda('');
-                    setFiltroEstado('Todos');
+
+                    setFiltroEstado(
+                      'Todos'
+                    );
                   }}
                   className="mt-4 text-sm font-semibold text-coffee-700 hover:text-coffee-800"
                 >
@@ -593,19 +948,136 @@ export default function Usuarios() {
           )}
         </div>
 
-        {!cargando && usuariosFiltrados.length > 0 && (
-          <div className="flex items-center justify-between border-t border-gray-100 px-6 py-3.5">
-            <p className="text-xs text-gray-400">
-              Mostrando {usuariosFiltrados.length} de{' '}
-              {usuarios.length} clientes
-            </p>
+        {!cargando &&
+          usuariosFiltrados.length >
+            0 && (
+            <div className="flex items-center justify-between border-t border-gray-100 px-6 py-3.5">
+              <p className="text-xs text-gray-400">
+                Mostrando{' '}
+                {
+                  usuariosFiltrados.length
+                }{' '}
+                de{' '}
+                {
+                  usuarios.length
+                }{' '}
+                clientes
+              </p>
 
-            <p className="hidden text-xs text-gray-400 sm:block">
-              Administración de cuentas
-            </p>
+              <p className="hidden text-xs text-gray-400 sm:block">
+                {puedeGestionar
+                  ? 'Administración de cuentas'
+                  : 'Consulta de cuentas'}
+              </p>
+            </div>
+          )}
+      </section>
+
+      {/* =================================================
+          CONFIRMACIÓN DE ESTADO
+      ================================================= */}
+
+      {usuarioConfirmando &&
+        puedeGestionar && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+            <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
+              <div
+                className={`mb-5 flex h-12 w-12 items-center justify-center rounded-xl ${
+                  usuarioConfirmando.activo
+                    ? 'bg-red-50 text-red-500'
+                    : 'bg-emerald-50 text-emerald-600'
+                }`}
+              >
+                {usuarioConfirmando.activo ? (
+                  <ShieldBan
+                    size={23}
+                  />
+                ) : (
+                  <CheckCircle2
+                    size={23}
+                  />
+                )}
+              </div>
+
+              <h3 className="text-xl font-bold text-gray-950">
+                {usuarioConfirmando.activo
+                  ? 'Suspender cuenta'
+                  : 'Reactivar cuenta'}
+              </h3>
+
+              <p className="mt-2 text-sm leading-relaxed text-gray-500">
+                {usuarioConfirmando.activo
+                  ? 'La cuenta de '
+                  : 'Se reactivará la cuenta de '}
+
+                <strong className="text-gray-800">
+                  {
+                    usuarioConfirmando.nombre
+                  }
+                </strong>
+
+                {usuarioConfirmando.activo
+                  ? '. El cliente no podrá iniciar sesión mientras permanezca suspendido.'
+                  : ' y podrá volver a utilizar la plataforma normalmente.'}
+              </p>
+
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={
+                    cerrarConfirmacion
+                  }
+                  disabled={
+                    actualizando !==
+                    null
+                  }
+                  className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Volver
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    void cambiarEstado()
+                  }
+                  disabled={
+                    actualizando !==
+                    null
+                  }
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
+                    usuarioConfirmando.activo
+                      ? 'bg-red-600 hover:bg-red-700'
+                      : 'bg-emerald-600 hover:bg-emerald-700'
+                  }`}
+                >
+                  {actualizando !==
+                  null ? (
+                    <RefreshCw
+                      size={16}
+                      className="animate-spin"
+                    />
+                  ) : usuarioConfirmando.activo ? (
+                    <ShieldBan
+                      size={16}
+                    />
+                  ) : (
+                    <CheckCircle2
+                      size={16}
+                    />
+                  )}
+
+                  {actualizando !==
+                  null
+                    ? 'Procesando...'
+                    : usuarioConfirmando.activo
+                      ? 'Suspender'
+                      : 'Reactivar'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
-      </section>
     </div>
   );
 }

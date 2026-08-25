@@ -2,6 +2,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  type FormEvent,
   type ReactNode,
 } from 'react';
 
@@ -11,6 +12,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Edit3,
+  Eye,
   Gift,
   Image as ImageIcon,
   Package,
@@ -22,6 +24,7 @@ import {
 } from 'lucide-react';
 
 import api from '../../api/axios';
+import { useAuth } from '../../context/AuthContext';
 
 /* =========================================================
    TIPOS
@@ -76,18 +79,78 @@ interface FormRecompensa {
   limite_mensual_cliente: number | null;
 }
 
-type TabActual = 'promociones' | 'recompensas';
+type TabActual =
+  | 'promociones'
+  | 'recompensas';
 
 type FiltroEstado =
   | 'Todos'
   | 'Activos'
   | 'Inactivos';
 
+type TipoMensaje =
+  | 'success'
+  | 'error';
+
+interface Mensaje {
+  tipo: TipoMensaje;
+  texto: string;
+}
+
 /* =========================================================
    COMPONENTE PRINCIPAL
 ========================================================= */
 
 export default function PromocionesRecompensas() {
+  const { tienePermiso } = useAuth();
+
+  const puedeVerPromociones =
+    tienePermiso(
+      'ver_promociones'
+    );
+
+  const puedeGestionarPromociones =
+    tienePermiso(
+      'gestionar_promociones'
+    );
+
+  const puedeVerRecompensas =
+    tienePermiso(
+      'ver_recompensas'
+    );
+
+  const puedeGestionarRecompensas =
+    tienePermiso(
+      'gestionar_recompensas'
+    );
+
+  const tabsDisponibles =
+    useMemo<TabActual[]>(() => {
+      const tabs: TabActual[] =
+        [];
+
+      if (
+        puedeVerPromociones
+      ) {
+        tabs.push(
+          'promociones'
+        );
+      }
+
+      if (
+        puedeVerRecompensas
+      ) {
+        tabs.push(
+          'recompensas'
+        );
+      }
+
+      return tabs;
+    }, [
+      puedeVerPromociones,
+      puedeVerRecompensas,
+    ]);
+
   const [promociones, setPromociones] =
     useState<Promocion[]>([]);
 
@@ -100,24 +163,41 @@ export default function PromocionesRecompensas() {
   const [cargando, setCargando] =
     useState(true);
 
-  const [error, setError] = useState('');
+  const [mensaje, setMensaje] =
+    useState<Mensaje | null>(
+      null
+    );
 
   const [tabActual, setTabActual] =
-    useState<TabActual>('promociones');
+    useState<TabActual>(
+      puedeVerPromociones
+        ? 'promociones'
+        : 'recompensas'
+    );
 
   const [busqueda, setBusqueda] =
     useState('');
 
-  const [filtroEstado, setFiltroEstado] =
-    useState<FiltroEstado>('Todos');
-
-  const [modalPromocion, setModalPromocion] =
-    useState(false);
-
-  const [promoActual, setPromoActual] =
-    useState<Partial<Promocion> | null>(
-      null
+  const [
+    filtroEstado,
+    setFiltroEstado,
+  ] =
+    useState<FiltroEstado>(
+      'Todos'
     );
+
+  const [
+    modalPromocion,
+    setModalPromocion,
+  ] = useState(false);
+
+  const [
+    promoActual,
+    setPromoActual,
+  ] =
+    useState<
+      Partial<Promocion> | null
+    >(null);
 
   const [
     modalRecompensa,
@@ -127,285 +207,511 @@ export default function PromocionesRecompensas() {
   const [
     recompensaActual,
     setRecompensaActual,
-  ] = useState<FormRecompensa | null>(
-    null
-  );
+  ] =
+    useState<FormRecompensa | null>(
+      null
+    );
 
   const [guardando, setGuardando] =
     useState(false);
 
-  const [desactivando, setDesactivando] =
-    useState<number | null>(null);
+  const [
+    recompensaConfirmando,
+    setRecompensaConfirmando,
+  ] =
+    useState<Recompensa | null>(
+      null
+    );
+
+  const [
+    desactivando,
+    setDesactivando,
+  ] =
+    useState<number | null>(
+      null
+    );
+
+  const puedeGestionarActual =
+    tabActual ===
+    'promociones'
+      ? puedeGestionarPromociones
+      : puedeGestionarRecompensas;
+
+  /* =======================================================
+     PERMISOS / TAB INICIAL
+  ======================================================= */
+
+  useEffect(() => {
+    if (
+      tabsDisponibles.length ===
+      0
+    ) {
+      return;
+    }
+
+    if (
+      !tabsDisponibles.includes(
+        tabActual
+      )
+    ) {
+      setTabActual(
+        tabsDisponibles[0]
+      );
+    }
+  }, [
+    tabsDisponibles,
+    tabActual,
+  ]);
 
   /* =======================================================
      CARGA
   ======================================================= */
 
   useEffect(() => {
+    if (
+      tabsDisponibles.length ===
+      0
+    ) {
+      setCargando(false);
+      return;
+    }
+
     void cargarDatos();
-  }, [tabActual]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    tabActual,
+    puedeVerPromociones,
+    puedeVerRecompensas,
+  ]);
 
   useEffect(() => {
     setBusqueda('');
-    setFiltroEstado('Todos');
-    setError('');
+    setFiltroEstado(
+      'Todos'
+    );
+
+    setMensaje(null);
   }, [tabActual]);
 
-  const cargarDatos = async () => {
-    try {
-      setCargando(true);
-      setError('');
-
-      if (tabActual === 'promociones') {
-        const { data } = await api.get(
-          '/admin/promociones'
-        );
-
-        setPromociones(
-          Array.isArray(data) ? data : []
-        );
-
-        return;
-      }
-
-      const [
-        resRecompensas,
-        resProductos,
-      ] = await Promise.all([
-        api.get('/admin/recompensas'),
-        api.get('/admin/productos'),
-      ]);
-
-      setRecompensas(
-        Array.isArray(resRecompensas.data)
-          ? resRecompensas.data
-          : []
-      );
-
-      setProductos(
-        Array.isArray(resProductos.data)
-          ? resProductos.data
-          : []
-      );
-    } catch (err: any) {
-      console.error(
-        'Error cargando promociones/recompensas:',
-        err
-      );
-
-      setError(
-        err.response?.data?.error ||
-          'No fue posible cargar la información.'
-      );
-    } finally {
-      setCargando(false);
-    }
+  const mostrarMensaje = (
+    tipo: TipoMensaje,
+    texto: string
+  ) => {
+    setMensaje({
+      tipo,
+      texto,
+    });
   };
+
+  const cargarDatos =
+    async () => {
+      try {
+        setCargando(true);
+        setMensaje(null);
+
+        if (
+          tabActual ===
+          'promociones'
+        ) {
+          if (
+            !puedeVerPromociones
+          ) {
+            return;
+          }
+
+          const { data } =
+            await api.get(
+              '/admin/promociones'
+            );
+
+          setPromociones(
+            Array.isArray(data)
+              ? data
+              : []
+          );
+
+          return;
+        }
+
+        if (
+          !puedeVerRecompensas
+        ) {
+          return;
+        }
+
+        /*
+         * Recompensas necesita
+         * productos para el formulario.
+         *
+         * Si el usuario puede ver
+         * productos, cargamos ambos.
+         * Con el esquema actual,
+         * Supervisor y Administrador
+         * tienen ver_productos.
+         */
+        if (
+          tienePermiso(
+            'ver_productos'
+          )
+        ) {
+          const [
+            resRecompensas,
+            resProductos,
+          ] =
+            await Promise.all([
+              api.get(
+                '/admin/recompensas'
+              ),
+
+              api.get(
+                '/admin/productos'
+              ),
+            ]);
+
+          setRecompensas(
+            Array.isArray(
+              resRecompensas.data
+            )
+              ? resRecompensas.data
+              : []
+          );
+
+          setProductos(
+            Array.isArray(
+              resProductos.data
+            )
+              ? resProductos.data
+              : []
+          );
+
+          return;
+        }
+
+        const {
+          data:
+            dataRecompensas,
+        } =
+          await api.get(
+            '/admin/recompensas'
+          );
+
+        setRecompensas(
+          Array.isArray(
+            dataRecompensas
+          )
+            ? dataRecompensas
+            : []
+        );
+
+        setProductos([]);
+      } catch (err: any) {
+        console.error(
+          'Error cargando promociones/recompensas:',
+          err
+        );
+
+        mostrarMensaje(
+          'error',
+          err.response?.data
+            ?.error ||
+            'No fue posible cargar la información.'
+        );
+      } finally {
+        setCargando(false);
+      }
+    };
 
   /* =======================================================
      PROMOCIONES
   ======================================================= */
 
-  const abrirNuevaPromocion = () => {
-    setError('');
+  const abrirNuevaPromocion =
+    () => {
+      if (
+        !puedeGestionarPromociones
+      ) {
+        return;
+      }
 
-    setPromoActual({
-      nombre: '',
-      descripcion: '',
-      descuento_porcentaje: 1,
-      fecha_inicio: '',
-      fecha_fin: '',
-      activo: true,
-    });
+      setMensaje(null);
 
-    setModalPromocion(true);
-  };
-
-  const abrirEditarPromocion = (
-    promocion: Promocion
-  ) => {
-    setError('');
-
-    setPromoActual({
-      ...promocion,
-
-      fecha_inicio:
-        promocion.fecha_inicio
-          ?.split('T')[0] || '',
-
-      fecha_fin:
-        promocion.fecha_fin
-          ?.split('T')[0] || '',
-    });
-
-    setModalPromocion(true);
-  };
-
-  const guardarPromocion = async (
-    e: React.FormEvent<HTMLFormElement>
-  ) => {
-    e.preventDefault();
-
-    if (!promoActual) return;
-
-    if (
-      !promoActual.nombre?.trim() ||
-      !promoActual.descripcion?.trim() ||
-      !promoActual.fecha_inicio ||
-      !promoActual.fecha_fin
-    ) {
-      setError(
-        'Completa todos los campos obligatorios.'
-      );
-
-      return;
-    }
-
-    const descuento = Number(
-      promoActual.descuento_porcentaje
-    );
-
-    if (
-      Number.isNaN(descuento) ||
-      descuento < 0 ||
-      descuento > 100
-    ) {
-      setError(
-        'El descuento debe estar entre 0 y 100.'
-      );
-
-      return;
-    }
-
-    if (
-      new Date(promoActual.fecha_fin) <
-      new Date(promoActual.fecha_inicio)
-    ) {
-      setError(
-        'La fecha final no puede ser anterior a la fecha de inicio.'
-      );
-
-      return;
-    }
-
-    try {
-      setGuardando(true);
-      setError('');
-
-      const payload = {
-        nombre:
-          promoActual.nombre.trim(),
-
-        descripcion:
-          promoActual.descripcion.trim(),
-
+      setPromoActual({
+        nombre: '',
+        descripcion: '',
         descuento_porcentaje:
-          descuento,
+          1,
+        fecha_inicio: '',
+        fecha_fin: '',
+        activo: true,
+      });
+
+      setModalPromocion(true);
+    };
+
+  const abrirEditarPromocion =
+    (
+      promocion: Promocion
+    ) => {
+      if (
+        !puedeGestionarPromociones
+      ) {
+        return;
+      }
+
+      setMensaje(null);
+
+      setPromoActual({
+        ...promocion,
 
         fecha_inicio:
-          promoActual.fecha_inicio,
+          promocion.fecha_inicio
+            ?.split('T')[0] ||
+          '',
 
         fecha_fin:
-          promoActual.fecha_fin,
+          promocion.fecha_fin
+            ?.split('T')[0] ||
+          '',
+      });
 
-        activo:
-          promoActual.activo ?? true,
-      };
+      setModalPromocion(true);
+    };
 
-      if (promoActual.id) {
-        await api.put(
-          `/admin/promociones/${promoActual.id}`,
-          payload
-        );
-      } else {
-        await api.post(
-          '/admin/promociones',
-          payload
-        );
+  const cerrarModalPromocion =
+    () => {
+      if (guardando) {
+        return;
       }
 
       setModalPromocion(false);
       setPromoActual(null);
+    };
 
-      await cargarDatos();
-    } catch (err: any) {
-      console.error(
-        'Error guardando promoción:',
-        err
-      );
+  const guardarPromocion =
+    async (
+      e: FormEvent<HTMLFormElement>
+    ) => {
+      e.preventDefault();
 
-      setError(
-        err.response?.data?.error ||
+      if (
+        !promoActual ||
+        !puedeGestionarPromociones
+      ) {
+        return;
+      }
+
+      if (
+        !promoActual.nombre?.trim() ||
+        !promoActual.descripcion?.trim() ||
+        !promoActual.fecha_inicio ||
+        !promoActual.fecha_fin
+      ) {
+        mostrarMensaje(
+          'error',
+          'Completa todos los campos obligatorios.'
+        );
+
+        return;
+      }
+
+      const descuento =
+        Number(
+          promoActual.descuento_porcentaje
+        );
+
+      if (
+        Number.isNaN(
+          descuento
+        ) ||
+        descuento < 0 ||
+        descuento > 100
+      ) {
+        mostrarMensaje(
+          'error',
+          'El descuento debe estar entre 0 y 100.'
+        );
+
+        return;
+      }
+
+      if (
+        new Date(
+          promoActual.fecha_fin
+        ) <
+        new Date(
+          promoActual.fecha_inicio
+        )
+      ) {
+        mostrarMensaje(
+          'error',
+          'La fecha final no puede ser anterior a la fecha de inicio.'
+        );
+
+        return;
+      }
+
+      try {
+        setGuardando(true);
+        setMensaje(null);
+
+        const editando =
+          Boolean(
+            promoActual.id
+          );
+
+        const payload = {
+          nombre:
+            promoActual.nombre.trim(),
+
+          descripcion:
+            promoActual.descripcion.trim(),
+
+          descuento_porcentaje:
+            descuento,
+
+          fecha_inicio:
+            promoActual.fecha_inicio,
+
+          fecha_fin:
+            promoActual.fecha_fin,
+
+          activo:
+            promoActual.activo ??
+            true,
+        };
+
+        if (promoActual.id) {
+          await api.put(
+            `/admin/promociones/${promoActual.id}`,
+            payload
+          );
+        } else {
+          await api.post(
+            '/admin/promociones',
+            payload
+          );
+        }
+
+        setModalPromocion(false);
+        setPromoActual(null);
+
+        await cargarDatos();
+
+        mostrarMensaje(
+          'success',
+          editando
+            ? 'Promoción actualizada correctamente.'
+            : 'Promoción creada correctamente.'
+        );
+      } catch (err: any) {
+        console.error(
+          'Error guardando promoción:',
+          err
+        );
+
+        mostrarMensaje(
+          'error',
           err.response?.data
-            ?.errors?.[0]?.msg ||
-          'Error al guardar la promoción.'
-      );
-    } finally {
-      setGuardando(false);
-    }
-  };
+            ?.error ||
+            err.response?.data
+              ?.errors?.[0]
+              ?.msg ||
+            'Error al guardar la promoción.'
+        );
+      } finally {
+        setGuardando(false);
+      }
+    };
 
   /* =======================================================
      RECOMPENSAS
   ======================================================= */
 
-  const abrirNuevaRecompensa = () => {
-    setError('');
+  const abrirNuevaRecompensa =
+    () => {
+      if (
+        !puedeGestionarRecompensas
+      ) {
+        return;
+      }
 
-    const primerProducto =
-      productos.find(
-        (producto) =>
-          producto.disponible &&
-          Number(producto.stock) > 0
-      ) ?? productos[0];
+      setMensaje(null);
 
-    setRecompensaActual({
-      producto_id:
-        primerProducto?.id,
+      const primerProducto =
+        productos.find(
+          (producto) =>
+            producto.disponible &&
+            Number(
+              producto.stock
+            ) > 0
+        ) ?? productos[0];
 
-      puntos_requeridos: 1,
+      setRecompensaActual({
+        producto_id:
+          primerProducto?.id,
 
-      es_activo: true,
+        puntos_requeridos: 1,
 
-      limite_diario: null,
+        es_activo: true,
 
-      limite_diario_cliente: null,
+        limite_diario: null,
 
-      limite_mensual_cliente: null,
-    });
+        limite_diario_cliente:
+          null,
 
-    setModalRecompensa(true);
-  };
+        limite_mensual_cliente:
+          null,
+      });
 
-  const abrirEditarRecompensa = (
-    recompensa: Recompensa
-  ) => {
-    setError('');
+      setModalRecompensa(true);
+    };
 
-    setRecompensaActual({
-      id: recompensa.id,
+  const abrirEditarRecompensa =
+    (
+      recompensa: Recompensa
+    ) => {
+      if (
+        !puedeGestionarRecompensas
+      ) {
+        return;
+      }
 
-      producto_id:
-        recompensa.producto_id,
+      setMensaje(null);
 
-      puntos_requeridos:
-        recompensa.puntos_requeridos,
+      setRecompensaActual({
+        id: recompensa.id,
 
-      es_activo:
-        recompensa.es_activo,
+        producto_id:
+          recompensa.producto_id,
 
-      limite_diario:
-        recompensa.limite_diario,
+        puntos_requeridos:
+          recompensa.puntos_requeridos,
 
-      limite_diario_cliente:
-        recompensa.limite_diario_cliente,
+        es_activo:
+          recompensa.es_activo,
 
-      limite_mensual_cliente:
-        recompensa.limite_mensual_cliente,
-    });
+        limite_diario:
+          recompensa.limite_diario,
 
-    setModalRecompensa(true);
-  };
+        limite_diario_cliente:
+          recompensa.limite_diario_cliente,
+
+        limite_mensual_cliente:
+          recompensa.limite_mensual_cliente,
+      });
+
+      setModalRecompensa(true);
+    };
+
+  const cerrarModalRecompensa =
+    () => {
+      if (guardando) {
+        return;
+      }
+
+      setModalRecompensa(false);
+      setRecompensaActual(null);
+    };
 
   const normalizarLimite = (
     valor: number | null
@@ -420,144 +726,204 @@ export default function PromocionesRecompensas() {
     return Number(valor);
   };
 
-  const guardarRecompensa = async (
-    e: React.FormEvent<HTMLFormElement>
-  ) => {
-    e.preventDefault();
+  const guardarRecompensa =
+    async (
+      e: FormEvent<HTMLFormElement>
+    ) => {
+      e.preventDefault();
 
-    if (!recompensaActual) return;
-
-    if (
-      !recompensaActual.producto_id
-    ) {
-      setError(
-        'Debes seleccionar un producto.'
-      );
-
-      return;
-    }
-
-    const puntos = Number(
-      recompensaActual.puntos_requeridos
-    );
-
-    if (
-      !Number.isInteger(puntos) ||
-      puntos < 1
-    ) {
-      setError(
-        'Los puntos requeridos deben ser un entero mayor que cero.'
-      );
-
-      return;
-    }
-
-    try {
-      setGuardando(true);
-      setError('');
-
-      /*
-       * IMPORTANTE:
-       * El backend no permite cambiar
-       * producto_id al editar.
-       */
-      if (recompensaActual.id) {
-        await api.put(
-          `/admin/recompensas/${recompensaActual.id}`,
-          {
-            puntos_requeridos:
-              puntos,
-
-            es_activo:
-              recompensaActual.es_activo,
-
-            limite_diario:
-              normalizarLimite(
-                recompensaActual.limite_diario
-              ),
-
-            limite_diario_cliente:
-              normalizarLimite(
-                recompensaActual
-                  .limite_diario_cliente
-              ),
-
-            limite_mensual_cliente:
-              normalizarLimite(
-                recompensaActual
-                  .limite_mensual_cliente
-              ),
-          }
-        );
-      } else {
-        await api.post(
-          '/admin/recompensas',
-          {
-            producto_id: Number(
-              recompensaActual.producto_id
-            ),
-
-            puntos_requeridos:
-              puntos,
-
-            limite_diario:
-              normalizarLimite(
-                recompensaActual.limite_diario
-              ),
-
-            limite_diario_cliente:
-              normalizarLimite(
-                recompensaActual
-                  .limite_diario_cliente
-              ),
-
-            limite_mensual_cliente:
-              normalizarLimite(
-                recompensaActual
-                  .limite_mensual_cliente
-              ),
-          }
-        );
+      if (
+        !recompensaActual ||
+        !puedeGestionarRecompensas
+      ) {
+        return;
       }
 
-      setModalRecompensa(false);
-      setRecompensaActual(null);
-
-      await cargarDatos();
-    } catch (err: any) {
-      console.error(
-        'Error guardando recompensa:',
-        err
-      );
-
-      setError(
-        err.response?.data?.error ||
-          err.response?.data
-            ?.errors?.[0]?.msg ||
-          'Error al guardar la recompensa.'
-      );
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  const desactivarRecompensa =
-    async (
-      recompensa: Recompensa
-    ) => {
-      const confirmar =
-        window.confirm(
-          `¿Desactivar la recompensa de "${recompensa.nombre_producto}"? El historial de canjes se conservará.`
+      if (
+        !recompensaActual.producto_id
+      ) {
+        mostrarMensaje(
+          'error',
+          'Debes seleccionar un producto.'
         );
 
-      if (!confirmar) return;
+        return;
+      }
+
+      const puntos =
+        Number(
+          recompensaActual.puntos_requeridos
+        );
+
+      if (
+        !Number.isInteger(
+          puntos
+        ) ||
+        puntos < 1
+      ) {
+        mostrarMensaje(
+          'error',
+          'Los puntos requeridos deben ser un entero mayor que cero.'
+        );
+
+        return;
+      }
+
+      try {
+        setGuardando(true);
+        setMensaje(null);
+
+        const editando =
+          Boolean(
+            recompensaActual.id
+          );
+
+        /*
+         * El backend no permite
+         * cambiar producto_id
+         * al editar.
+         */
+        if (
+          recompensaActual.id
+        ) {
+          await api.put(
+            `/admin/recompensas/${recompensaActual.id}`,
+            {
+              puntos_requeridos:
+                puntos,
+
+              es_activo:
+                recompensaActual.es_activo,
+
+              limite_diario:
+                normalizarLimite(
+                  recompensaActual.limite_diario
+                ),
+
+              limite_diario_cliente:
+                normalizarLimite(
+                  recompensaActual.limite_diario_cliente
+                ),
+
+              limite_mensual_cliente:
+                normalizarLimite(
+                  recompensaActual.limite_mensual_cliente
+                ),
+            }
+          );
+        } else {
+          await api.post(
+            '/admin/recompensas',
+            {
+              producto_id:
+                Number(
+                  recompensaActual.producto_id
+                ),
+
+              puntos_requeridos:
+                puntos,
+
+              limite_diario:
+                normalizarLimite(
+                  recompensaActual.limite_diario
+                ),
+
+              limite_diario_cliente:
+                normalizarLimite(
+                  recompensaActual.limite_diario_cliente
+                ),
+
+              limite_mensual_cliente:
+                normalizarLimite(
+                  recompensaActual.limite_mensual_cliente
+                ),
+            }
+          );
+        }
+
+        setModalRecompensa(false);
+        setRecompensaActual(null);
+
+        await cargarDatos();
+
+        mostrarMensaje(
+          'success',
+          editando
+            ? 'Recompensa actualizada correctamente.'
+            : 'Recompensa creada correctamente.'
+        );
+      } catch (err: any) {
+        console.error(
+          'Error guardando recompensa:',
+          err
+        );
+
+        mostrarMensaje(
+          'error',
+          err.response?.data
+            ?.error ||
+            err.response?.data
+              ?.errors?.[0]
+              ?.msg ||
+            'Error al guardar la recompensa.'
+        );
+      } finally {
+        setGuardando(false);
+      }
+    };
+
+  /* =======================================================
+     DESACTIVAR RECOMPENSA
+  ======================================================= */
+
+  const solicitarDesactivarRecompensa =
+    (
+      recompensa: Recompensa
+    ) => {
+      if (
+        !puedeGestionarRecompensas
+      ) {
+        return;
+      }
+
+      setMensaje(null);
+
+      setRecompensaConfirmando(
+        recompensa
+      );
+    };
+
+  const cerrarConfirmacion =
+    () => {
+      if (
+        desactivando !== null
+      ) {
+        return;
+      }
+
+      setRecompensaConfirmando(
+        null
+      );
+    };
+
+  const confirmarDesactivarRecompensa =
+    async () => {
+      if (
+        !recompensaConfirmando ||
+        !puedeGestionarRecompensas
+      ) {
+        return;
+      }
+
+      const recompensa =
+        recompensaConfirmando;
 
       try {
         setDesactivando(
           recompensa.id
         );
 
-        setError('');
+        setMensaje(null);
 
         await api.delete(
           `/admin/recompensas/${recompensa.id}`
@@ -565,15 +931,26 @@ export default function PromocionesRecompensas() {
 
         setRecompensas(
           (actuales) =>
-            actuales.map((item) =>
-              item.id ===
-              recompensa.id
-                ? {
-                    ...item,
-                    es_activo: false,
-                  }
-                : item
+            actuales.map(
+              (item) =>
+                item.id ===
+                recompensa.id
+                  ? {
+                      ...item,
+                      es_activo:
+                        false,
+                    }
+                  : item
             )
+        );
+
+        setRecompensaConfirmando(
+          null
+        );
+
+        mostrarMensaje(
+          'success',
+          `La recompensa de "${recompensa.nombre_producto}" fue desactivada correctamente.`
         );
       } catch (err: any) {
         console.error(
@@ -581,8 +958,10 @@ export default function PromocionesRecompensas() {
           err
         );
 
-        setError(
-          err.response?.data?.error ||
+        mostrarMensaje(
+          'error',
+          err.response?.data
+            ?.error ||
             'No fue posible desactivar la recompensa.'
         );
       } finally {
@@ -645,8 +1024,7 @@ export default function PromocionesRecompensas() {
         (recompensa) => {
           const coincideBusqueda =
             !texto ||
-            recompensa
-              .nombre_producto
+            recompensa.nombre_producto
               ?.toLowerCase()
               .includes(texto);
 
@@ -700,12 +1078,14 @@ export default function PromocionesRecompensas() {
 
         activas:
           recompensas.filter(
-            (r) => r.es_activo
+            (r) =>
+              r.es_activo
           ).length,
 
         inactivas:
           recompensas.filter(
-            (r) => !r.es_activo
+            (r) =>
+              !r.es_activo
           ).length,
       };
     }, [
@@ -725,9 +1105,10 @@ export default function PromocionesRecompensas() {
       year,
       month,
       day,
-    ] = fecha
-      .split('T')[0]
-      .split('-');
+    ] =
+      fecha
+        .split('T')[0]
+        .split('-');
 
     if (
       !year ||
@@ -749,6 +1130,39 @@ export default function PromocionesRecompensas() {
     );
 
   /* =======================================================
+     SIN PERMISOS
+  ======================================================= */
+
+  if (
+    tabsDisponibles.length ===
+    0
+  ) {
+    return (
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
+        <div className="flex items-start gap-3">
+          <AlertCircle
+            size={22}
+            className="mt-0.5 flex-shrink-0 text-red-500"
+          />
+
+          <div>
+            <h2 className="font-display text-lg font-semibold text-red-900">
+              Acceso restringido
+            </h2>
+
+            <p className="mt-1 text-sm text-red-700">
+              Tu cuenta no tiene
+              permisos para consultar
+              promociones ni
+              recompensas.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* =======================================================
      RENDER
   ======================================================= */
 
@@ -767,57 +1181,105 @@ export default function PromocionesRecompensas() {
           </h1>
 
           <p className="admin-page-description">
-            Administra descuentos y
-            productos disponibles
-            mediante puntos.
+            {puedeGestionarActual
+              ? 'Administra descuentos y productos disponibles mediante puntos.'
+              : 'Consulta descuentos y productos disponibles mediante puntos.'}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={
-            tabActual ===
-            'promociones'
-              ? abrirNuevaPromocion
-              : abrirNuevaRecompensa
-          }
-          className="btn-primary w-fit"
-        >
-          <Plus size={18} />
+        {puedeGestionarActual && (
+          <button
+            type="button"
+            onClick={
+              tabActual ===
+              'promociones'
+                ? abrirNuevaPromocion
+                : abrirNuevaRecompensa
+            }
+            className="btn-primary w-fit"
+          >
+            <Plus size={18} />
 
-          {tabActual ===
-          'promociones'
-            ? 'Nueva promoción'
-            : 'Nueva recompensa'}
-        </button>
+            {tabActual ===
+            'promociones'
+              ? 'Nueva promoción'
+              : 'Nueva recompensa'}
+          </button>
+        )}
       </div>
 
-      {/* ERROR */}
+      {/* MODO CONSULTA */}
 
-      {error && (
-        <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
-          <AlertCircle
+      {!puedeGestionarActual && (
+        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
+          <Eye
             size={20}
             className="mt-0.5 flex-shrink-0"
           />
 
+          <div>
+            <p className="text-sm font-semibold">
+              Modo consulta
+            </p>
+
+            <p className="mt-1 text-sm text-blue-600">
+              Puedes consultar{' '}
+              {tabActual ===
+              'promociones'
+                ? 'las promociones'
+                : 'las recompensas'}
+              , pero tu rol no tiene
+              permiso para
+              modificarlas.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* MENSAJE */}
+
+      {mensaje && (
+        <div
+          className={`flex items-start gap-3 rounded-2xl border p-4 ${
+            mensaje.tipo ===
+            'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              : 'border-red-200 bg-red-50 text-red-700'
+          }`}
+        >
+          {mensaje.tipo ===
+          'success' ? (
+            <CheckCircle2
+              size={20}
+              className="mt-0.5 flex-shrink-0"
+            />
+          ) : (
+            <AlertCircle
+              size={20}
+              className="mt-0.5 flex-shrink-0"
+            />
+          )}
+
           <div className="flex-1">
             <p className="font-semibold">
-              No fue posible
-              completar la operación
+              {mensaje.tipo ===
+              'success'
+                ? 'Operación completada'
+                : 'No fue posible completar la operación'}
             </p>
 
             <p className="mt-1 text-sm">
-              {error}
+              {mensaje.texto}
             </p>
           </div>
 
           <button
             type="button"
             onClick={() =>
-              setError('')
+              setMensaje(null)
             }
-            className="text-red-400 hover:text-red-700"
+            className="opacity-60 hover:opacity-100"
+            aria-label="Cerrar mensaje"
           >
             <X size={18} />
           </button>
@@ -826,36 +1288,55 @@ export default function PromocionesRecompensas() {
 
       {/* TABS */}
 
-      <section className="grid gap-3 sm:grid-cols-2">
-        <TabButton
-          active={
-            tabActual ===
-            'promociones'
-          }
-          onClick={() =>
-            setTabActual(
+      <section
+        className={`grid gap-3 ${
+          tabsDisponibles.length >
+          1
+            ? 'sm:grid-cols-2'
+            : 'sm:grid-cols-1'
+        }`}
+      >
+        {puedeVerPromociones && (
+          <TabButton
+            active={
+              tabActual ===
               'promociones'
-            )
-          }
-          icon={<Gift size={20} />}
-          title="Promociones"
-          description="Descuentos y vigencias"
-        />
+            }
+            onClick={() =>
+              setTabActual(
+                'promociones'
+              )
+            }
+            icon={
+              <Gift
+                size={20}
+              />
+            }
+            title="Promociones"
+            description="Descuentos y vigencias"
+          />
+        )}
 
-        <TabButton
-          active={
-            tabActual ===
-            'recompensas'
-          }
-          onClick={() =>
-            setTabActual(
+        {puedeVerRecompensas && (
+          <TabButton
+            active={
+              tabActual ===
               'recompensas'
-            )
-          }
-          icon={<Award size={20} />}
-          title="Recompensas"
-          description="Productos mediante puntos"
-        />
+            }
+            onClick={() =>
+              setTabActual(
+                'recompensas'
+              )
+            }
+            icon={
+              <Award
+                size={20}
+              />
+            }
+            title="Recompensas"
+            description="Productos mediante puntos"
+          />
+        )}
       </section>
 
       {/* RESUMEN */}
@@ -912,7 +1393,7 @@ export default function PromocionesRecompensas() {
         />
       </section>
 
-      {/* CONTENEDOR TABLA */}
+      {/* TABLA */}
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:justify-between">
@@ -942,7 +1423,9 @@ export default function PromocionesRecompensas() {
 
           <div className="flex gap-2">
             <select
-              value={filtroEstado}
+              value={
+                filtroEstado
+              }
               onChange={(e) =>
                 setFiltroEstado(
                   e.target
@@ -969,8 +1452,10 @@ export default function PromocionesRecompensas() {
               onClick={() =>
                 void cargarDatos()
               }
-              disabled={cargando}
-              className="rounded-xl border border-gray-200 p-2.5 text-gray-500 hover:bg-gray-50"
+              disabled={
+                cargando
+              }
+              className="rounded-xl border border-gray-200 p-2.5 text-gray-500 hover:bg-gray-50 disabled:opacity-50"
               title="Actualizar"
             >
               <RefreshCw
@@ -1001,6 +1486,9 @@ export default function PromocionesRecompensas() {
             formatearFecha={
               formatearFecha
             }
+            puedeGestionar={
+              puedeGestionarPromociones
+            }
           />
         ) : (
           <RecompensasTable
@@ -1011,38 +1499,31 @@ export default function PromocionesRecompensas() {
               abrirEditarRecompensa
             }
             desactivar={
-              desactivarRecompensa
+              solicitarDesactivarRecompensa
             }
-            desactivando={
-              desactivando
+            puedeGestionar={
+              puedeGestionarRecompensas
             }
           />
         )}
       </section>
 
-      {/* ===================================================
-          MODAL PROMOCION
-      =================================================== */}
+      {/* =================================================
+          MODAL PROMOCIÓN
+      ================================================= */}
 
       {modalPromocion &&
-        promoActual && (
+        promoActual &&
+        puedeGestionarPromociones && (
           <Modal
             title={
               promoActual.id
                 ? 'Editar promoción'
                 : 'Nueva promoción'
             }
-            onClose={() => {
-              if (guardando) return;
-
-              setModalPromocion(
-                false
-              );
-
-              setPromoActual(
-                null
-              );
-            }}
+            onClose={
+              cerrarModalPromocion
+            }
           >
             <form
               onSubmit={
@@ -1061,6 +1542,7 @@ export default function PromocionesRecompensas() {
                   onChange={(e) =>
                     setPromoActual({
                       ...promoActual,
+
                       nombre:
                         e.target
                           .value,
@@ -1081,6 +1563,7 @@ export default function PromocionesRecompensas() {
                   onChange={(e) =>
                     setPromoActual({
                       ...promoActual,
+
                       descripcion:
                         e.target
                           .value,
@@ -1099,13 +1582,13 @@ export default function PromocionesRecompensas() {
                     step="0.01"
                     required
                     value={
-                      promoActual
-                        .descuento_porcentaje ??
+                      promoActual.descuento_porcentaje ??
                       1
                     }
                     onChange={(e) =>
                       setPromoActual({
                         ...promoActual,
+
                         descuento_porcentaje:
                           Number(
                             e.target
@@ -1122,13 +1605,13 @@ export default function PromocionesRecompensas() {
                     type="date"
                     required
                     value={
-                      promoActual
-                        .fecha_inicio ||
+                      promoActual.fecha_inicio ||
                       ''
                     }
                     onChange={(e) =>
                       setPromoActual({
                         ...promoActual,
+
                         fecha_inicio:
                           e.target
                             .value,
@@ -1147,13 +1630,13 @@ export default function PromocionesRecompensas() {
                       undefined
                     }
                     value={
-                      promoActual
-                        .fecha_fin ||
+                      promoActual.fecha_fin ||
                       ''
                     }
                     onChange={(e) =>
                       setPromoActual({
                         ...promoActual,
+
                         fecha_fin:
                           e.target
                             .value,
@@ -1186,43 +1669,30 @@ export default function PromocionesRecompensas() {
                 guardando={
                   guardando
                 }
-                onCancel={() => {
-                  setModalPromocion(
-                    false
-                  );
-
-                  setPromoActual(
-                    null
-                  );
-                }}
+                onCancel={
+                  cerrarModalPromocion
+                }
               />
             </form>
           </Modal>
         )}
 
-      {/* ===================================================
+      {/* =================================================
           MODAL RECOMPENSA
-      =================================================== */}
+      ================================================= */}
 
       {modalRecompensa &&
-        recompensaActual && (
+        recompensaActual &&
+        puedeGestionarRecompensas && (
           <Modal
             title={
               recompensaActual.id
                 ? 'Editar recompensa'
                 : 'Nueva recompensa'
             }
-            onClose={() => {
-              if (guardando) return;
-
-              setModalRecompensa(
-                false
-              );
-
-              setRecompensaActual(
-                null
-              );
-            }}
+            onClose={
+              cerrarModalRecompensa
+            }
           >
             <form
               onSubmit={
@@ -1288,9 +1758,18 @@ export default function PromocionesRecompensas() {
                     recompensa.
                   </p>
                 )}
-              </Field>
 
-              {/* PRODUCTO SELECCIONADO */}
+                {!recompensaActual.id &&
+                  productos.length ===
+                    0 && (
+                    <p className="mt-2 text-xs font-medium text-red-500">
+                      No hay productos
+                      disponibles para
+                      asociar a la
+                      recompensa.
+                    </p>
+                  )}
+              </Field>
 
               {productoSeleccionado && (
                 <div className="flex items-center gap-4 rounded-2xl border border-gray-200 bg-gray-50 p-4">
@@ -1323,7 +1802,9 @@ export default function PromocionesRecompensas() {
                       Q
                       {Number(
                         productoSeleccionado.precio
-                      ).toFixed(2)}
+                      ).toFixed(
+                        2
+                      )}
                       {' · '}
                       {
                         productoSeleccionado.stock
@@ -1335,6 +1816,15 @@ export default function PromocionesRecompensas() {
                       <p className="mt-1 text-xs font-semibold text-red-500">
                         Producto
                         desactivado
+                      </p>
+                    )}
+
+                    {Number(
+                      productoSeleccionado.stock
+                    ) <= 0 && (
+                      <p className="mt-1 text-xs font-semibold text-red-500">
+                        Producto sin
+                        stock
                       </p>
                     )}
                   </div>
@@ -1452,18 +1942,91 @@ export default function PromocionesRecompensas() {
                 guardando={
                   guardando
                 }
-                onCancel={() => {
-                  setModalRecompensa(
-                    false
-                  );
-
-                  setRecompensaActual(
-                    null
-                  );
-                }}
+                onCancel={
+                  cerrarModalRecompensa
+                }
               />
             </form>
           </Modal>
+        )}
+
+      {/* =================================================
+          CONFIRMACIÓN DESACTIVAR RECOMPENSA
+      ================================================= */}
+
+      {recompensaConfirmando &&
+        puedeGestionarRecompensas && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+            <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-500">
+                <XCircle
+                  size={23}
+                />
+              </div>
+
+              <h3 className="text-xl font-bold text-gray-950">
+                Desactivar recompensa
+              </h3>
+
+              <p className="mt-2 text-sm leading-relaxed text-gray-500">
+                ¿Deseas desactivar la
+                recompensa de{' '}
+                <strong className="text-gray-800">
+                  {
+                    recompensaConfirmando.nombre_producto
+                  }
+                </strong>
+                ? El historial de
+                canjes anteriores se
+                conservará.
+              </p>
+
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={
+                    cerrarConfirmacion
+                  }
+                  disabled={
+                    desactivando !==
+                    null
+                  }
+                  className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    void confirmarDesactivarRecompensa()
+                  }
+                  disabled={
+                    desactivando !==
+                    null
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+                >
+                  {desactivando !==
+                  null ? (
+                    <RefreshCw
+                      size={16}
+                      className="animate-spin"
+                    />
+                  ) : (
+                    <XCircle
+                      size={16}
+                    />
+                  )}
+
+                  {desactivando !==
+                  null
+                    ? 'Desactivando...'
+                    : 'Desactivar'}
+                </button>
+              </div>
+            </div>
+          </div>
         )}
     </div>
   );
@@ -1483,12 +2046,15 @@ interface PromocionesTableProps {
   formatearFecha: (
     fecha: string
   ) => string;
+
+  puedeGestionar: boolean;
 }
 
 function PromocionesTable({
   promociones,
   editar,
   formatearFecha,
+  puedeGestionar,
 }: PromocionesTableProps) {
   if (!promociones.length) {
     return (
@@ -1498,7 +2064,7 @@ function PromocionesTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[850px]">
+      <table className="w-full min-w-[750px]">
         <thead className="bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-400">
           <tr>
             <th className="px-6 py-4 font-semibold">
@@ -1517,9 +2083,11 @@ function PromocionesTable({
               Estado
             </th>
 
-            <th className="px-6 py-4 text-right font-semibold">
-              Acción
-            </th>
+            {puedeGestionar && (
+              <th className="px-6 py-4 text-right font-semibold">
+                Acción
+              </th>
+            )}
           </tr>
         </thead>
 
@@ -1565,9 +2133,7 @@ function PromocionesTable({
                       promocion.fecha_inicio
                     )}
 
-                    <span>
-                      —
-                    </span>
+                    <span>—</span>
 
                     {formatearFecha(
                       promocion.fecha_fin
@@ -1583,22 +2149,24 @@ function PromocionesTable({
                   />
                 </td>
 
-                <td className="px-6 py-5 text-right">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      editar(
-                        promocion
-                      )
-                    }
-                    className="rounded-xl border border-gray-200 p-2 text-gray-500 hover:bg-gray-50 hover:text-coffee-700"
-                    title="Editar promoción"
-                  >
-                    <Edit3
-                      size={16}
-                    />
-                  </button>
-                </td>
+                {puedeGestionar && (
+                  <td className="px-6 py-5 text-right">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        editar(
+                          promocion
+                        )
+                      }
+                      className="rounded-xl border border-gray-200 p-2 text-gray-500 hover:bg-gray-50 hover:text-coffee-700"
+                      title="Editar promoción"
+                    >
+                      <Edit3
+                        size={16}
+                      />
+                    </button>
+                  </td>
+                )}
               </tr>
             )
           )}
@@ -1623,16 +2191,14 @@ interface RecompensasTableProps {
     recompensa: Recompensa
   ) => void;
 
-  desactivando:
-    | number
-    | null;
+  puedeGestionar: boolean;
 }
 
 function RecompensasTable({
   recompensas,
   editar,
   desactivar,
-  desactivando,
+  puedeGestionar,
 }: RecompensasTableProps) {
   if (!recompensas.length) {
     return (
@@ -1642,7 +2208,7 @@ function RecompensasTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1000px]">
+      <table className="w-full min-w-[900px]">
         <thead className="bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-400">
           <tr>
             <th className="px-6 py-4 font-semibold">
@@ -1665,9 +2231,11 @@ function RecompensasTable({
               Estado
             </th>
 
-            <th className="px-6 py-4 text-right font-semibold">
-              Acciones
-            </th>
+            {puedeGestionar && (
+              <th className="px-6 py-4 text-right font-semibold">
+                Acciones
+              </th>
+            )}
           </tr>
         </thead>
 
@@ -1779,57 +2347,43 @@ function RecompensasTable({
                   />
                 </td>
 
-                <td className="px-6 py-5">
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        editar(
-                          recompensa
-                        )
-                      }
-                      className="rounded-xl border border-gray-200 p-2 text-gray-500 hover:bg-gray-50 hover:text-coffee-700"
-                      title="Editar recompensa"
-                    >
-                      <Edit3
-                        size={16}
-                      />
-                    </button>
-
-                    {recompensa.es_activo && (
+                {puedeGestionar && (
+                  <td className="px-6 py-5">
+                    <div className="flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() =>
-                          desactivar(
+                          editar(
                             recompensa
                           )
                         }
-                        disabled={
-                          desactivando ===
-                          recompensa.id
-                        }
-                        className="rounded-xl border border-red-100 p-2 text-red-500 hover:bg-red-50 disabled:opacity-50"
-                        title="Desactivar recompensa"
+                        className="rounded-xl border border-gray-200 p-2 text-gray-500 hover:bg-gray-50 hover:text-coffee-700"
+                        title="Editar recompensa"
                       >
-                        {desactivando ===
-                        recompensa.id ? (
-                          <RefreshCw
-                            size={
-                              16
-                            }
-                            className="animate-spin"
-                          />
-                        ) : (
-                          <XCircle
-                            size={
-                              16
-                            }
-                          />
-                        )}
+                        <Edit3
+                          size={16}
+                        />
                       </button>
-                    )}
-                  </div>
-                </td>
+
+                      {recompensa.es_activo && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            desactivar(
+                              recompensa
+                            )
+                          }
+                          className="rounded-xl border border-red-100 p-2 text-red-500 hover:bg-red-50"
+                          title="Desactivar recompensa"
+                        >
+                          <XCircle
+                            size={16}
+                          />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                )}
               </tr>
             )
           )}
@@ -1984,6 +2538,7 @@ function Modal({
             type="button"
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            aria-label="Cerrar"
           >
             <X size={20} />
           </button>
