@@ -17,31 +17,39 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
   const { aplicarPromocion } = useCart();
   const { usuario } = useAuth();
 
+  // Filtrar promociones ya consumidas guardadas en localStorage
+  const cuponesUsados: string[] = JSON.parse(localStorage.getItem('cupones_usados') || '[]');
+  
+  const promocionesDisponibles = promociones.filter((promo) => {
+    const identificador = String(promo.codigo || promo.id);
+    return !promo.utilizada && !cuponesUsados.includes(identificador);
+  });
+
   /* Temporizador automático de 10 minutos (600,000 ms) */
   useEffect(() => {
-    if (!isOpen || promociones.length === 0) return;
+    if (!isOpen || promocionesDisponibles.length === 0) return;
 
     const timer = setTimeout(() => {
       onClose();
     }, 600000);
 
     return () => clearTimeout(timer);
-  }, [isOpen, currentIndex, promociones, onClose]);
+  }, [isOpen, currentIndex, promocionesDisponibles.length, onClose]);
 
-  if (!isOpen || promociones.length === 0) return null;
+  if (!isOpen || promocionesDisponibles.length === 0) return null;
 
-  const promoActual = promociones[currentIndex] || promociones[0];
+  const promoActual = promocionesDisponibles[currentIndex] || promocionesDisponibles[0];
 
   const nextPromo = (e: React.MouseEvent) => {
     e.stopPropagation();
     setMensajeAplicado(false);
-    setCurrentIndex((prev) => (prev + 1) % promociones.length);
+    setCurrentIndex((prev) => (prev + 1) % promocionesDisponibles.length);
   };
   
   const prevPromo = (e: React.MouseEvent) => {
     e.stopPropagation();
     setMensajeAplicado(false);
-    setCurrentIndex((prev) => (prev - 1 + promociones.length) % promociones.length);
+    setCurrentIndex((prev) => (prev - 1 + promocionesDisponibles.length) % promocionesDisponibles.length);
   };
 
   const handleBotonAccion = () => {
@@ -54,7 +62,7 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
     aplicarPromocion({
       id: promoActual.id,
       nombre: promoActual.nombre,
-      descuento_porcentaje: Number(promoActual.descuento_porcentaje || 0)
+      descuento_porcentaje: Number(promoActual.descuento_porcentaje || promoActual.descuento || 0)
     });
 
     setMensajeAplicado(true);
@@ -98,7 +106,7 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
         </p>
 
         {/* Flechas de navegación si hay múltiples promociones */}
-        {promociones.length > 1 && (
+        {promocionesDisponibles.length > 1 && (
           <div className="flex items-center justify-between mb-4">
             <button 
               onClick={prevPromo}
@@ -107,7 +115,7 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
               <ChevronLeft size={16} /> Anterior
             </button>
             <span className="text-[10px] font-extrabold text-stone-400 font-mono">
-              {currentIndex + 1} / {promociones.length}
+              {currentIndex + 1} / {promocionesDisponibles.length}
             </span>
             <button 
               onClick={nextPromo}
@@ -122,11 +130,10 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
         {mensajeAplicado ? (
           <div className="p-3 bg-stone-100 border border-stone-200 text-[#382320] rounded-2xl flex items-center justify-center gap-2 text-xs font-extrabold animate-fade-in">
             <Check size={16} className="text-emerald-600" />
-            <span>¡Descuento de {Number(promoActual.descuento_porcentaje).toFixed(0)}% activado!</span>
+            <span>¡Descuento de {Number(promoActual.descuento_porcentaje || promoActual.descuento || 0).toFixed(0)}% activado!</span>
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            {/* Botón Principal: ¡APLICAR! o "INICIA SESIÓN PARA APLICAR DESCUENTO" si no hay sesión */}
             <button
               onClick={handleBotonAccion}
               className="w-full py-3 px-4 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl flex items-center justify-center transition-all active:scale-95 cursor-pointer border border-[#4e362e] text-center"
