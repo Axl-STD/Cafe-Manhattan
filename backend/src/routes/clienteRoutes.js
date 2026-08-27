@@ -6,8 +6,7 @@ const ctrl = require('../controllers/clienteController');
 
 router.use(requireAuth);
 router.get('/perfil', ctrl.perfil);
-router.put('/perfil', ctrl.actualizarPerfil);
-
+router.get('/puntos', ctrl.puntos);
 router.post('/direcciones', [
   body('direccion').trim().isLength({ min: 5, max: 255 }),
 ], checkValidation, ctrl.agregarDireccion);
