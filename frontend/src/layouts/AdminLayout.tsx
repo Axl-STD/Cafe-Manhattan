@@ -1,5 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import {
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+import {
+  Link,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+
 import {
   Award,
   Bell,
@@ -9,15 +20,21 @@ import {
   Menu,
   Package,
   Search,
+  ShieldCheck,
   ShoppingCart,
   Tags,
   Users,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
 import logoSmall from '../assets/images/logo3.png';
 import api from '../api/axios';
+
+/* =========================================================
+   TIPOS
+========================================================= */
 
 interface PedidoReciente {
   id: number;
@@ -28,24 +45,53 @@ interface PedidoReciente {
   created_at?: string;
 }
 
+interface NavItem {
+  name: string;
+  path: string;
+  icon: LucideIcon;
+  permiso?: string;
+}
+
+/* =========================================================
+   COMPONENTE
+========================================================= */
+
 export default function AdminLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const {
+    logout,
+    usuario,
+    tienePermiso,
+  } = useAuth();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notificacionesOpen, setNotificacionesOpen] = useState(false);
-  const [pedidosRecientes, setPedidosRecientes] = useState<PedidoReciente[]>([]);
+
+  const [pedidosRecientes, setPedidosRecientes] =
+    useState<PedidoReciente[]>([]);
 
   const notificacionesRef = useRef<HTMLDivElement>(null);
 
-  const { logout, usuario } = useAuth();
+  /* =======================================================
+     PEDIDOS RECIENTES
+  ======================================================= */
 
   useEffect(() => {
     const fetchPedidos = async () => {
+      if (!tienePermiso('ver_pedidos')) {
+        setPedidosRecientes([]);
+        return;
+      }
+
       try {
         const { data } = await api.get('/admin/pedidos');
 
-        const pedidos = Array.isArray(data) ? data : [];
+        const pedidos = Array.isArray(data)
+          ? data
+          : [];
 
         const recientes = pedidos
           .filter(
@@ -56,27 +102,35 @@ export default function AdminLayout() {
 
         setPedidosRecientes(recientes);
       } catch {
-        // Las notificaciones no deben impedir el uso del panel.
         setPedidosRecientes([]);
       }
     };
 
     if (usuario) {
-      fetchPedidos();
+      void fetchPedidos();
     }
-  }, [usuario]);
+  }, [usuario, tienePermiso]);
+
+  /* =======================================================
+     CERRAR NOTIFICACIONES AL HACER CLICK AFUERA
+  ======================================================= */
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
         notificacionesRef.current &&
-        !notificacionesRef.current.contains(event.target as Node)
+        !notificacionesRef.current.contains(
+          event.target as Node
+        )
       ) {
         setNotificacionesOpen(false);
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener(
+      'mousedown',
+      handleClickOutside
+    );
 
     return () => {
       document.removeEventListener(
@@ -86,49 +140,83 @@ export default function AdminLayout() {
     };
   }, []);
 
+  /* =======================================================
+     CERRAR SIDEBAR MÓVIL AL NAVEGAR
+  ======================================================= */
+
   useEffect(() => {
     setMobileSidebarOpen(false);
   }, [location.pathname]);
 
-  const navItems = [
+  /* =======================================================
+     NAVEGACIÓN SEGÚN PERMISOS
+  ======================================================= */
+
+  const navItems: NavItem[] = [
     {
       name: 'Dashboard',
       path: '/admin/dashboard',
       icon: LayoutDashboard,
     },
     {
+      name: 'Pedidos',
+      path: '/admin/pedidos',
+      icon: ShoppingCart,
+      permiso: 'ver_pedidos',
+    },
+    {
       name: 'Productos',
       path: '/admin/productos',
       icon: Package,
+      permiso: 'ver_productos',
     },
     {
       name: 'Categorías',
       path: '/admin/categorias',
       icon: Tags,
-    },
-    {
-      name: 'Pedidos',
-      path: '/admin/pedidos',
-      icon: ShoppingCart,
+      permiso: 'ver_productos',
     },
     {
       name: 'Promo & Recompensas',
       path: '/admin/promociones-recompensas',
       icon: Award,
+      permiso: 'ver_promociones',
     },
     {
-      name: 'Usuarios',
+      name: 'Clientes',
       path: '/admin/usuarios',
       icon: Users,
+      permiso: 'ver_usuarios',
+    },
+    {
+      name: 'Administradores',
+      path: '/admin/administradores',
+      icon: ShieldCheck,
+      permiso: 'gestionar_admins',
     },
     {
       name: 'Bitácora',
       path: '/admin/bitacora',
       icon: ClipboardList,
+      permiso: 'ver_bitacora',
     },
   ];
 
-  const formatearMoneda = (valor: number | string) => {
+  const navItemsVisibles = navItems.filter((item) => {
+    if (!item.permiso) {
+      return true;
+    }
+
+    return tienePermiso(item.permiso);
+  });
+
+  /* =======================================================
+     HELPERS
+  ======================================================= */
+
+  const formatearMoneda = (
+    valor: number | string
+  ) => {
     const numero = Number(valor);
 
     if (Number.isNaN(numero)) {
@@ -157,12 +245,43 @@ export default function AdminLayout() {
     });
   };
 
+  const obtenerNombreRol = () => {
+    switch (usuario?.rol) {
+      case 'pedidos':
+        return 'Pedidos';
+
+      case 'supervisor':
+        return 'Supervisor';
+
+      case 'administrador':
+        return 'Administrador';
+
+      default:
+        return 'Panel administrativo';
+    }
+  };
+
+  const cerrarSesion = () => {
+    logout();
+
+    navigate('/admin/login', {
+      replace: true,
+    });
+  };
+
+  /* =======================================================
+     SIDEBAR
+  ======================================================= */
+
   const SidebarContent = () => (
     <>
-      {/* Logo */}
+      {/* LOGO */}
+
       <div
         className={`flex h-20 items-center border-b border-white/10 ${
-          sidebarOpen ? 'px-5' : 'justify-center px-3'
+          sidebarOpen
+            ? 'px-5'
+            : 'justify-center px-3'
         }`}
       >
         <div className="flex min-w-0 items-center gap-3">
@@ -181,17 +300,18 @@ export default function AdminLayout() {
               </p>
 
               <p className="truncate text-xs text-white/45">
-                Panel administrativo
+                {obtenerNombreRol()}
               </p>
             </div>
           )}
         </div>
       </div>
 
-      {/* Navegación */}
+      {/* NAVEGACIÓN */}
+
       <nav className="admin-scrollbar flex-1 overflow-y-auto px-3 py-6">
         <div className="space-y-1.5">
-          {navItems.map((item) => {
+          {navItemsVisibles.map((item) => {
             const Icon = item.icon;
 
             const isActive =
@@ -205,7 +325,9 @@ export default function AdminLayout() {
                 key={item.path}
                 to={item.path}
                 title={
-                  !sidebarOpen ? item.name : undefined
+                  !sidebarOpen
+                    ? item.name
+                    : undefined
                 }
                 className={`group flex min-h-12 items-center rounded-xl transition-all duration-200 ${
                   sidebarOpen
@@ -238,11 +360,36 @@ export default function AdminLayout() {
         </div>
       </nav>
 
-      {/* Cerrar sesión */}
+      {/* USUARIO */}
+
+      {sidebarOpen && usuario && (
+        <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-white/5 p-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white/10 font-display text-sm font-bold uppercase text-white">
+              {usuario.nombre
+                ?.charAt(0)
+                .toUpperCase() || 'A'}
+            </div>
+
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-white/90">
+                {usuario.nombre}
+              </p>
+
+              <p className="mt-0.5 truncate text-[11px] text-white/40">
+                {obtenerNombreRol()}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CERRAR SESIÓN */}
+
       <div className="border-t border-white/10 p-3">
         <button
           type="button"
-          onClick={logout}
+          onClick={cerrarSesion}
           title={
             !sidebarOpen
               ? 'Cerrar sesión'
@@ -270,18 +417,26 @@ export default function AdminLayout() {
     </>
   );
 
+  /* =======================================================
+     RENDER
+  ======================================================= */
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#F5F4F1] font-sans text-gray-900">
-      {/* Sidebar escritorio */}
+      {/* SIDEBAR ESCRITORIO */}
+
       <aside
         className={`relative hidden flex-col bg-[#171717] transition-[width] duration-300 lg:flex ${
-          sidebarOpen ? 'w-64' : 'w-[76px]'
+          sidebarOpen
+            ? 'w-64'
+            : 'w-[76px]'
         }`}
       >
         <SidebarContent />
       </aside>
 
-      {/* Overlay sidebar móvil */}
+      {/* OVERLAY MÓVIL */}
+
       {mobileSidebarOpen && (
         <button
           type="button"
@@ -293,7 +448,8 @@ export default function AdminLayout() {
         />
       )}
 
-      {/* Sidebar móvil */}
+      {/* SIDEBAR MÓVIL */}
+
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-[#171717] shadow-2xl transition-transform duration-300 lg:hidden ${
           mobileSidebarOpen
@@ -317,12 +473,15 @@ export default function AdminLayout() {
         <SidebarContent />
       </aside>
 
-      {/* Área principal */}
+      {/* ÁREA PRINCIPAL */}
+
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Topbar */}
+        {/* TOPBAR */}
+
         <header className="relative z-30 flex h-20 flex-shrink-0 items-center border-b border-gray-200 bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            {/* Menú móvil */}
+            {/* MENÚ MÓVIL */}
+
             <button
               type="button"
               onClick={() =>
@@ -334,11 +493,14 @@ export default function AdminLayout() {
               <Menu size={21} />
             </button>
 
-            {/* Contraer sidebar */}
+            {/* CONTRAER SIDEBAR */}
+
             <button
               type="button"
               onClick={() =>
-                setSidebarOpen((prev) => !prev)
+                setSidebarOpen(
+                  (prev) => !prev
+                )
               }
               className="hidden rounded-xl p-2.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:inline-flex"
               aria-label={
@@ -350,7 +512,8 @@ export default function AdminLayout() {
               <Menu size={21} />
             </button>
 
-            {/* Buscador visual */}
+            {/* BUSCADOR */}
+
             <div className="relative hidden w-full max-w-sm md:block">
               <Search
                 size={17}
@@ -366,155 +529,165 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            {/* Notificaciones */}
-            <div
-              className="relative"
-              ref={notificacionesRef}
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  setNotificacionesOpen(
-                    (prev) => !prev
-                  )
-                }
-                className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition-all ${
-                  notificacionesOpen
-                    ? 'border-coffee-200 bg-coffee-50 text-coffee-700'
-                    : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-900'
-                }`}
-                aria-label="Notificaciones"
+            {/* NOTIFICACIONES */}
+
+            {tienePermiso('ver_pedidos') && (
+              <div
+                className="relative"
+                ref={notificacionesRef}
               >
-                <Bell size={18} />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setNotificacionesOpen(
+                      (prev) => !prev
+                    )
+                  }
+                  className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition-all ${
+                    notificacionesOpen
+                      ? 'border-coffee-200 bg-coffee-50 text-coffee-700'
+                      : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                  }`}
+                  aria-label="Notificaciones"
+                >
+                  <Bell size={18} />
 
-                {pedidosRecientes.length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-coffee-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                    {pedidosRecientes.length}
-                  </span>
-                )}
-              </button>
+                  {pedidosRecientes.length > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-coffee-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                      {pedidosRecientes.length}
+                    </span>
+                  )}
+                </button>
 
-              {notificacionesOpen && (
-                <div className="absolute right-0 top-12 z-50 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:w-96">
-                  {/* Cabecera notificaciones */}
-                  <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-                    <div>
-                      <h3 className="font-display font-semibold text-gray-900">
-                        Notificaciones
-                      </h3>
+                {notificacionesOpen && (
+                  <div className="absolute right-0 top-12 z-50 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:w-96">
+                    {/* CABECERA */}
 
-                      <p className="mt-0.5 text-xs text-gray-500">
-                        Pedidos pendientes recientes
-                      </p>
+                    <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+                      <div>
+                        <h3 className="font-display font-semibold text-gray-900">
+                          Notificaciones
+                        </h3>
+
+                        <p className="mt-0.5 text-xs text-gray-500">
+                          Pedidos pendientes recientes
+                        </p>
+                      </div>
+
+                      {pedidosRecientes.length > 0 && (
+                        <span className="rounded-full bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-700">
+                          {pedidosRecientes.length}
+                        </span>
+                      )}
                     </div>
 
-                    {pedidosRecientes.length > 0 && (
-                      <span className="rounded-full bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-700">
-                        {pedidosRecientes.length}
-                      </span>
-                    )}
-                  </div>
+                    {/* LISTA */}
 
-                  {/* Lista notificaciones */}
-                  <div className="admin-scrollbar max-h-80 overflow-y-auto">
-                    {pedidosRecientes.length > 0 ? (
-                      pedidosRecientes.map(
-                        (pedido) => (
-                          <Link
-                            key={pedido.id}
-                            to="/admin/pedidos"
-                            onClick={() =>
-                              setNotificacionesOpen(
-                                false
-                              )
-                            }
-                            className="block border-b border-gray-100 px-5 py-4 transition-colors last:border-b-0 hover:bg-gray-50"
-                          >
-                            <div className="flex items-start justify-between gap-4">
-                              <div className="min-w-0">
-                                <p className="text-sm font-semibold text-gray-900">
-                                  Pedido #{pedido.id}
-                                </p>
+                    <div className="admin-scrollbar max-h-80 overflow-y-auto">
+                      {pedidosRecientes.length > 0 ? (
+                        pedidosRecientes.map(
+                          (pedido) => (
+                            <Link
+                              key={pedido.id}
+                              to="/admin/pedidos"
+                              onClick={() =>
+                                setNotificacionesOpen(
+                                  false
+                                )
+                              }
+                              className="block border-b border-gray-100 px-5 py-4 transition-colors last:border-b-0 hover:bg-gray-50"
+                            >
+                              <div className="flex items-start justify-between gap-4">
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold text-gray-900">
+                                    Pedido #{pedido.id}
+                                  </p>
 
-                                <p className="mt-1 truncate text-sm text-gray-500">
-                                  {pedido.cliente_nombre ||
-                                    pedido.cliente ||
-                                    'Cliente'}
-                                </p>
+                                  <p className="mt-1 truncate text-sm text-gray-500">
+                                    {pedido.cliente_nombre ||
+                                      pedido.cliente ||
+                                      'Cliente'}
+                                  </p>
 
-                                <p className="mt-1 text-xs text-gray-400">
-                                  {formatearFecha(
-                                    pedido.created_at
+                                  <p className="mt-1 text-xs text-gray-400">
+                                    {formatearFecha(
+                                      pedido.created_at
+                                    )}
+                                  </p>
+                                </div>
+
+                                <span className="flex-shrink-0 text-sm font-semibold text-coffee-700">
+                                  {formatearMoneda(
+                                    pedido.total
                                   )}
-                                </p>
+                                </span>
                               </div>
-
-                              <span className="flex-shrink-0 text-sm font-semibold text-coffee-700">
-                                {formatearMoneda(
-                                  pedido.total
-                                )}
-                              </span>
-                            </div>
-                          </Link>
+                            </Link>
+                          )
                         )
-                      )
-                    ) : (
-                      <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-                        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                          <Bell size={19} />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+                          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+                            <Bell size={19} />
+                          </div>
+
+                          <p className="text-sm font-medium text-gray-700">
+                            Todo está al día
+                          </p>
+
+                          <p className="mt-1 text-xs text-gray-400">
+                            No hay pedidos pendientes nuevos.
+                          </p>
                         </div>
+                      )}
+                    </div>
 
-                        <p className="text-sm font-medium text-gray-700">
-                          Todo está al día
-                        </p>
+                    {/* FOOTER */}
 
-                        <p className="mt-1 text-xs text-gray-400">
-                          No hay pedidos pendientes
-                          nuevos.
-                        </p>
+                    {pedidosRecientes.length > 0 && (
+                      <div className="border-t border-gray-100 p-3">
+                        <Link
+                          to="/admin/pedidos"
+                          onClick={() =>
+                            setNotificacionesOpen(
+                              false
+                            )
+                          }
+                          className="block rounded-xl px-3 py-2.5 text-center text-sm font-medium text-coffee-700 transition-colors hover:bg-coffee-50"
+                        >
+                          Ver todos los pedidos
+                        </Link>
                       </div>
                     )}
                   </div>
+                )}
+              </div>
+            )}
 
-                  {/* Footer notificaciones */}
-                  {pedidosRecientes.length > 0 && (
-                    <div className="border-t border-gray-100 p-3">
-                      <Link
-                        to="/admin/pedidos"
-                        onClick={() =>
-                          setNotificacionesOpen(false)
-                        }
-                        className="block rounded-xl px-3 py-2.5 text-center text-sm font-medium text-coffee-700 transition-colors hover:bg-coffee-50"
-                      >
-                        Ver todos los pedidos
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            {/* USUARIO AUTENTICADO */}
 
-            {/* Usuario autenticado */}
             <div className="hidden items-center gap-3 border-l border-gray-200 pl-4 sm:flex">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-coffee-100 font-display text-sm font-bold uppercase text-coffee-700">
-                {usuario?.nombre?.charAt(0) || 'A'}
+                {usuario?.nombre
+                  ?.charAt(0)
+                  .toUpperCase() || 'A'}
               </div>
 
               <div className="hidden min-w-0 xl:block">
                 <p className="max-w-40 truncate text-sm font-semibold text-gray-800">
-                  {usuario?.nombre ||
-                    'Administrador'}
+                  {usuario?.nombre || 'Usuario'}
                 </p>
 
-                <p className="text-xs capitalize text-gray-400">
-                  {usuario?.rol || 'admin'}
+                <p className="text-xs text-gray-400">
+                  {obtenerNombreRol()}
                 </p>
               </div>
             </div>
           </div>
         </header>
 
-        {/* Contenido */}
+        {/* CONTENIDO */}
+
         <main className="admin-scrollbar flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
             <Outlet />

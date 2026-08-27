@@ -2,17 +2,26 @@ const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { sign } = require('../utils/jwt');
 
+// Mapa de permisos por rol administrativo
+const PERMISOS = {
+  cliente:        [],
+  pedidos:        ['ver_pedidos', 'cambiar_estado_pedido'],
+  supervisor:     ['ver_pedidos', 'cambiar_estado_pedido', 'ver_usuarios', 'ver_productos', 'ver_recompensas', 'ver_promociones'],
+  administrador:  ['ver_pedidos', 'cambiar_estado_pedido', 'ver_usuarios', 'gestionar_usuarios',
+                   'ver_productos', 'gestionar_productos', 'ver_recompensas', 'gestionar_recompensas',
+                   'ver_promociones', 'gestionar_promociones', 'ver_bitacora', 'gestionar_admins'],
+};
+
 async function register(req, res, next) {
   try {
     const { nombre, email, password, telefono, direccion } = req.body;
     const existe = await db.query('SELECT id FROM usuarios WHERE email = $1', [email]);
-    if (existe.rows.length > 0) {
-      return res.status(409).json({ error: 'El correo ya está registrado' });
-    }
+    if (existe.rows.length > 0) return res.status(409).json({ error: 'El correo ya está registrado' });
+
     const hash = await bcrypt.hash(password, 12);
     const { rows } = await db.query(
       `INSERT INTO usuarios (nombre, email, password_hash, telefono, rol)
-       VALUES ($1,$2,$3,$4,'cliente') RETURNING id, nombre, email, rol`,
+       VALUES ($1,$2,$3,$4,'cliente') RETURNING id, nombre, email, rol, puntos, activo`,
       [nombre, email, hash, telefono]
     );
     const usuario = rows[0];
@@ -22,8 +31,9 @@ async function register(req, res, next) {
         [usuario.id, direccion]
       );
     }
-    const token = sign({ id: usuario.id, rol: usuario.rol, email: usuario.email });
-    res.status(201).json({ token, usuario });
+    const permisos = PERMISOS[usuario.rol] || [];
+    const token = sign({ id: usuario.id, rol: usuario.rol, email: usuario.email, permisos });
+    res.status(201).json({ token, usuario: { ...usuario, permisos } });
   } catch (err) { next(err); }
 }
 
@@ -31,20 +41,32 @@ async function login(req, res, next) {
   try {
     const { email, password } = req.body;
     const { rows } = await db.query(
-      'SELECT id, nombre, email, password_hash, rol, activo FROM usuarios WHERE email = $1',
+      'SELECT id, nombre, email, password_hash, rol, puntos, activo FROM usuarios WHERE email = $1',
       [email]
     );
     const usuario = rows[0];
     if (!usuario) return res.status(401).json({ error: 'Credenciales inválidas' });
-    if (!usuario.activo) return res.status(403).json({ error: 'Cuenta bloqueada, contacta al administrador' });
+
+    // Cuenta desactivada → rechazar acceso
+    if (!usuario.activo) return res.status(403).json({ error: 'Cuenta desactivada. Contacta al administrador.' });
 
     const ok = await bcrypt.compare(password, usuario.password_hash);
     if (!ok) return res.status(401).json({ error: 'Credenciales inválidas' });
 
-    const token = sign({ id: usuario.id, rol: usuario.rol, email: usuario.email });
+    const permisos = PERMISOS[usuario.rol] || [];
+    const token = sign({ id: usuario.id, rol: usuario.rol, email: usuario.email, permisos });
     delete usuario.password_hash;
-    res.json({ token, usuario });
+
+    res.json({
+      token,
+      usuario: {
+        ...usuario,
+        permisos,
+        // tipo indica si es usuario de portal cliente o del panel admin
+        tipo: usuario.rol === 'cliente' ? 'cliente' : 'admin',
+      },
+    });
   } catch (err) { next(err); }
 }
 
-module.exports = { register, login };
+module.exports = { register, login, PERMISOS };

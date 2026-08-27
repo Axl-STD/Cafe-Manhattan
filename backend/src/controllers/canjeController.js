@@ -144,7 +144,7 @@ async function canjear(req, res, next) {
     await client.query(
       `INSERT INTO transaccion_puntos
          (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
-       VALUES ($1, 'Canjear', $2, 'REWARD_REDEMPTION', $3)`,
+       VALUES ($1, 'REDEEM', $2, 'REWARD_REDEMPTION', $3)`,
       [clienteId, -recompensa.puntos_requeridos, canje.id]
     );
 
