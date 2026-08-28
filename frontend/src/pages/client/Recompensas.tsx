@@ -9,7 +9,7 @@ import api from "../../api/axios";
 
 export default function Recompensas() {
     const { usuario } = useAuth();
-    const [puntos, setPuntos] = useState(0);
+    const [puntos, setPuntos] = useState(usuario?.puntos || 0);
 
     useEffect(() => {
         if (usuario) {

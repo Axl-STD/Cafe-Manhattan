@@ -13,7 +13,7 @@ export default function Perfil() {
     const { usuario, logout, actualizarUsuario } = useAuth();
     const navigate = useNavigate();
     const [actividad, setActividad] = useState<any[]>([]);
-    const [puntos, setPuntos] = useState(0);
+    const [puntos, setPuntos] = useState(usuario?.puntos || 0);
     const [seccionActiva, setSeccionActiva] = useState<'perfil' | 'pedidos' | 'direcciones' | 'nivel' | null>(null);
     const [modalEditarDirecto, setModalEditarDirecto] = useState(false);
     const seccionRef = useRef<HTMLDivElement>(null);
