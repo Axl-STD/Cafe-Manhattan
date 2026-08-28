@@ -8,5 +8,6 @@ export function ClienteRoute() {
 
 export function AdminRoute() {
   const { usuario } = useAuth();
-  return usuario?.rol === 'admin' ? <Outlet /> : <Navigate to="/admin/login" replace />;
+  const esAdmin = usuario?.rol && ['administrador', 'admin', 'supervisor', 'pedidos'].includes(usuario.rol.toLowerCase());
+  return esAdmin ? <Outlet /> : <Navigate to="/login" replace />;
 }

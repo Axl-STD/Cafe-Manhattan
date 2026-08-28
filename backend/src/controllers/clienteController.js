@@ -28,6 +28,13 @@ async function agregarDireccion(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function puntos(req, res, next) {
+  try {
+    const { rows } = await db.query('SELECT puntos FROM usuarios WHERE id = $1', [req.user.id]);
+    res.json({ puntos: rows[0]?.puntos || 0 });
+  } catch (err) { next(err); }
+}
+
 async function actualizarPerfil(req, res, next) {
   try {
     const { nombre, telefono } = req.body;
@@ -55,4 +62,4 @@ async function actualizarPerfil(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { perfil, agregarDireccion, actualizarPerfil };
+module.exports = { perfil, agregarDireccion, puntos, actualizarPerfil };

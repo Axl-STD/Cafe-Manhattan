@@ -50,7 +50,7 @@ export default function App() {
       </Route>
 
       {/* Panel administrativo */}
-      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin/login" element={<Navigate to="/login" replace />} />
       <Route path="/admin" element={<AdminLayout />}>
         <Route element={<AdminRoute />}>
           <Route index element={<Navigate to="dashboard" replace />} />

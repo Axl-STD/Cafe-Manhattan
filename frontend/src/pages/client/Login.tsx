@@ -22,14 +22,13 @@ export default function Login() {
       const respuesta = await api.post('/auth/login', { email, password });
       
       if (respuesta.data.token && respuesta.data.usuario) {
-        const rolNormalizado = respuesta.data.usuario.rol.toLowerCase();
-        if (rolNormalizado.includes('admin')) {
-          setError('Acceso denegado. Utiliza el portal de administración para iniciar sesión.');
-          return;
-        }
-
         login(respuesta.data.token, respuesta.data.usuario);
-        navigate('/perfil');
+        const rolNormalizado = respuesta.data.usuario.rol.toLowerCase();
+        if (['administrador', 'admin', 'supervisor', 'pedidos'].includes(rolNormalizado)) {
+          navigate('/admin/dashboard');
+        } else {
+          navigate('/perfil');
+        }
       }
     } catch (err: any) {
       setError(err.response?.data?.error || err.response?.data?.message || 'Ocurrió un error al iniciar sesión. Verifica tus credenciales.');

@@ -238,11 +238,10 @@ export default function AdminLayout() {
         </div>
       </nav>
 
-      {/* Cerrar sesión */}
       <div className="border-t border-white/10 p-3">
         <button
           type="button"
-          onClick={logout}
+          onClick={() => { logout(); window.location.href = '/'; }}
           title={
             !sidebarOpen
               ? 'Cerrar sesión'

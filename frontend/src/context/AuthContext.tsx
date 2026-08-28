@@ -48,9 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   function logout() {
     localStorage.removeItem("token");
     localStorage.removeItem("usuario");
-
-    setToken(null);
-    setUsuario(null);
+    
+    window.location.href = '/';
   }
 
   function actualizarUsuario(datos: Partial<Usuario>) {
