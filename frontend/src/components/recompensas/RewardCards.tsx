@@ -36,6 +36,12 @@ export default function RewardCards({ puntosUsuario }: Props) {
     };
 
     const handleCanjear = (recompensa: any) => {
+        if (!usuario) {
+            localStorage.setItem('manhattan_pending_reward', JSON.stringify(recompensa));
+            window.location.href = '/login';
+            return;
+        }
+
         if (items.length === 0) {
             setMostrarAlerta(true);
             return;
@@ -68,6 +74,12 @@ export default function RewardCards({ puntosUsuario }: Props) {
                 const nombreMostrar = recompensa.nombre_producto || recompensa.nombre || 'Recompensa';
                 const esExpandido = expandidos[recId] || false;
                 const tieneDescripcionLarga = recompensa.descripcion && recompensa.descripcion.length > 80;
+
+                const cantidadEnCarrito = items
+                    .filter(item => item.id === (recompensa.producto_id || recompensa.id))
+                    .reduce((acc, item) => acc + item.cantidad, 0);
+                const stockDisponibleReal = Math.max(Number(recompensa.stock || 0) - cantidadEnCarrito, 0);
+                const estaAgotada = recompensa.agotada || stockDisponibleReal <= 0;
 
                 return (
                     <div
@@ -118,21 +130,23 @@ export default function RewardCards({ puntosUsuario }: Props) {
                         </div>
 
                         <button
-                            disabled={!desbloqueada}
+                            disabled={(usuario && !desbloqueada) || estaAgotada}
                             onClick={() => handleCanjear(recompensa)}
                             className={`w-full py-4 rounded-2xl transition-all font-extrabold text-xs uppercase tracking-wider shadow-xs cursor-pointer ${
-                                desbloqueada
-                                    ? "bg-[#382320] hover:bg-[#4e362e] text-white shadow-md active:scale-95 border border-[#4e362e]"
-                                    : !usuario 
-                                        ? "bg-white/60 text-stone-400 cursor-not-allowed border border-white/80"
+                                estaAgotada
+                                    ? "bg-stone-100 text-stone-500 cursor-not-allowed border border-stone-200"
+                                    : (!usuario || desbloqueada)
+                                        ? "bg-[#382320] hover:bg-[#4e362e] text-white shadow-md active:scale-95 border border-[#4e362e]"
                                         : "bg-white/60 text-stone-400 cursor-not-allowed border border-white/80"
                             }`}
                         >
-                            {desbloqueada
-                                ? "CANJEAR RECOMPENSA"
-                                : !usuario 
-                                    ? "INICIA SESIÓN PARA CANJEAR"
-                                    : "SIGUE COMPRANDO PARA ACUMULAR PUNTOS"}
+                            {estaAgotada
+                                ? "NO DISPONIBLE"
+                                : desbloqueada
+                                    ? "CANJEAR RECOMPENSA"
+                                    : !usuario 
+                                        ? "INICIA SESIÓN PARA CANJEAR"
+                                        : "SIGUE COMPRANDO PARA ACUMULAR PUNTOS"}
                         </button>
                     </div>
                 );

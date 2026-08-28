@@ -47,42 +47,7 @@ export function ClienteRoute() {
 ========================================================= */
 
 export function AdminRoute() {
-  const {
-    usuario,
-    token,
-    esAdministrativo,
-  } = useAuth();
-
-  /*
-   * Sin sesión -> login administrativo.
-   */
-  if (!usuario || !token) {
-    return (
-      <Navigate
-        to="/admin/login"
-        replace
-      />
-    );
-  }
-
-  /*
-   * Solo pueden entrar al panel:
-   *
-   * - pedidos
-   * - supervisor
-   * - administrador
-   *
-   * esAdministrativo ya realiza esta comprobación
-   * desde AuthContext.
-   */
-  if (!esAdministrativo) {
-    return (
-      <Navigate
-        to="/"
-        replace
-      />
-    );
-  }
-
-  return <Outlet />;
+  const { usuario } = useAuth();
+  const esAdmin = usuario?.rol && ['administrador', 'admin', 'supervisor', 'pedidos'].includes(usuario.rol.toLowerCase());
+  return esAdmin ? <Outlet /> : <Navigate to="/login" replace />;
 }

@@ -360,36 +360,10 @@ export default function AdminLayout() {
         </div>
       </nav>
 
-      {/* USUARIO */}
-
-      {sidebarOpen && usuario && (
-        <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-white/5 p-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white/10 font-display text-sm font-bold uppercase text-white">
-              {usuario.nombre
-                ?.charAt(0)
-                .toUpperCase() || 'A'}
-            </div>
-
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-white/90">
-                {usuario.nombre}
-              </p>
-
-              <p className="mt-0.5 truncate text-[11px] text-white/40">
-                {obtenerNombreRol()}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* CERRAR SESIÓN */}
-
       <div className="border-t border-white/10 p-3">
         <button
           type="button"
-          onClick={cerrarSesion}
+          onClick={() => { logout(); window.location.href = '/'; }}
           title={
             !sidebarOpen
               ? 'Cerrar sesión'

@@ -122,93 +122,20 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* ===================================================
-          PANEL ADMINISTRATIVO
-      =================================================== */}
-
-      <Route
-        path="/admin/login"
-        element={<AdminLogin />}
-      />
-
-      {/*
-        AdminRoute permite los roles administrativos:
-        - pedidos
-        - supervisor
-        - administrador
-
-        La visibilidad de cada módulo se controla además
-        mediante los permisos del usuario.
-      */}
-
-      <Route element={<AdminRoute />}>
-        <Route
-          path="/admin"
-          element={<AdminLayout />}
-        >
-          <Route
-            index
-            element={
-              <Navigate
-                to="dashboard"
-                replace
-              />
-            }
-          />
-
-          <Route
-            path="dashboard"
-            element={<AdminDashboard />}
-          />
-
-          <Route
-            path="pedidos"
-            element={<AdminPedidos />}
-          />
-
-          <Route
-            path="pedidos/:id"
-            element={<AdminPedidoDetalle />}
-          />
-
-          <Route
-            path="productos"
-            element={<AdminProductos />}
-          />
-
-          <Route
-            path="categorias"
-            element={<AdminCategorias />}
-          />
-
-          <Route
-            path="promociones-recompensas"
-            element={
-              <AdminPromocionesRecompensas />
-            }
-          />
-
-          <Route
-            path="usuarios"
-            element={<AdminUsuarios />}
-          />
-
-          <Route
-            path="usuarios/:id"
-            element={<AdminUsuarioDetalle />}
-          />
-
-          {/* Gestión de usuarios administrativos */}
-
-          <Route
-            path="administradores"
-            element={<AdminAdministradores />}
-          />
-
-          <Route
-            path="bitacora"
-            element={<AdminBitacora />}
-          />
+      {/* Panel administrativo */}
+      <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route element={<AdminRoute />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="productos" element={<AdminProductos />} />
+          <Route path="categorias" element={<AdminCategorias />} />
+          <Route path="pedidos" element={<AdminPedidos />} />
+          <Route path="pedidos/:id" element={<AdminPedidoDetalle />} />
+          <Route path="promociones-recompensas" element={<AdminPromocionesRecompensas />} />
+          <Route path="usuarios" element={<AdminUsuarios />} />
+          <Route path="usuarios/:id" element={<AdminUsuarioDetalle />} />
+          <Route path="bitacora" element={<AdminBitacora />} />
         </Route>
       </Route>
 
