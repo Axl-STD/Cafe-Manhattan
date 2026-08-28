@@ -3,7 +3,8 @@ const db = require('../config/db');
 async function listarVigentes(req, res, next) {
   try {
     const { rows } = await db.query(
-      `SELECT * FROM promociones WHERE activo = true ORDER BY id DESC`
+      `SELECT * FROM promociones WHERE activo = true
+       AND CURRENT_DATE BETWEEN fecha_inicio AND fecha_fin ORDER BY id DESC`
     );
     res.json(rows);
   } catch (err) { next(err); }

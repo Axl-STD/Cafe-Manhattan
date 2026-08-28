@@ -1,49 +1,145 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  type ReactNode,
+} from "react";
+
+/* =========================================================
+   TIPOS
+========================================================= */
+
+export type RolUsuario =
+  | "cliente"
+  | "pedidos"
+  | "supervisor"
+  | "administrador";
+
+export type TipoUsuario = "cliente" | "admin";
 
 export interface Usuario {
   id: number;
   nombre: string;
   email: string;
-  rol: "cliente" | "admin";
+
+  rol: RolUsuario;
 
   telefono?: string;
   direccion?: string;
+
   puntos?: number;
   nivel?: string;
   fecha_registro?: string;
+
   direcciones?: any[];
+
+  activo?: boolean;
+
+  /*
+   * El backend devuelve los permisos correspondientes
+   * al rol del usuario.
+   */
+  permisos?: string[];
+
+  /*
+   * El backend devuelve:
+   * cliente -> "cliente"
+   * cualquier rol administrativo -> "admin"
+   */
+  tipo?: TipoUsuario;
 }
 
 interface AuthState {
   usuario: Usuario | null;
   token: string | null;
 
-  login: (token: string, usuario: Usuario) => void;
+  login: (
+    token: string,
+    usuario: Usuario
+  ) => void;
 
   logout: () => void;
 
-  actualizarUsuario: (datos: Partial<Usuario>) => void;
+  actualizarUsuario: (
+    datos: Partial<Usuario>
+  ) => void;
+
+  tienePermiso: (
+    permiso: string
+  ) => boolean;
+
+  esAdministrativo: boolean;
 }
 
-const AuthContext = createContext<AuthState | undefined>(undefined);
+/* =========================================================
+   CONTEXTO
+========================================================= */
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(
-    localStorage.getItem("token")
-  );
+const AuthContext = createContext<
+  AuthState | undefined
+>(undefined);
 
-  const [usuario, setUsuario] = useState<Usuario | null>(() => {
-    const data = localStorage.getItem("usuario");
-    return data ? JSON.parse(data) : null;
+/* =========================================================
+   PROVIDER
+========================================================= */
+
+export function AuthProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const [token, setToken] = useState<
+    string | null
+  >(() => {
+    return localStorage.getItem("token");
   });
 
-  function login(token: string, usuario: Usuario) {
-    localStorage.setItem("token", token);
-    localStorage.setItem("usuario", JSON.stringify(usuario));
+  const [usuario, setUsuario] =
+    useState<Usuario | null>(() => {
+      const data =
+        localStorage.getItem("usuario");
 
-    setToken(token);
-    setUsuario(usuario);
+      if (!data) {
+        return null;
+      }
+
+      try {
+        return JSON.parse(data) as Usuario;
+      } catch {
+        localStorage.removeItem("usuario");
+        return null;
+      }
+    });
+
+  /* =======================================================
+     LOGIN
+
+     No realiza ninguna petición.
+     Solamente almacena la información que otra pantalla
+     obtuvo del backend.
+  ======================================================= */
+
+  function login(
+    nuevoToken: string,
+    nuevoUsuario: Usuario
+  ) {
+    localStorage.setItem(
+      "token",
+      nuevoToken
+    );
+
+    localStorage.setItem(
+      "usuario",
+      JSON.stringify(nuevoUsuario)
+    );
+
+    setToken(nuevoToken);
+    setUsuario(nuevoUsuario);
   }
+
+  /* =======================================================
+     LOGOUT
+  ======================================================= */
 
   function logout() {
     localStorage.removeItem("token");
@@ -52,10 +148,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = '/';
   }
 
-  function actualizarUsuario(datos: Partial<Usuario>) {
-    if (!usuario) return;
+  /* =======================================================
+     ACTUALIZAR USUARIO
+  ======================================================= */
 
-    const actualizado = {
+  function actualizarUsuario(
+    datos: Partial<Usuario>
+  ) {
+    if (!usuario) {
+      return;
+    }
+
+    const actualizado: Usuario = {
       ...usuario,
       ...datos,
     };
@@ -68,14 +172,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  /* =======================================================
+     PERMISOS
+  ======================================================= */
+
+  function tienePermiso(
+    permiso: string
+  ): boolean {
+    if (!usuario) {
+      return false;
+    }
+
+    return (
+      usuario.permisos?.includes(
+        permiso
+      ) ?? false
+    );
+  }
+
+  /*
+   * No dependemos solamente de usuario.tipo porque
+   * también queremos soportar sesiones almacenadas
+   * donde ese campo pudiera no existir.
+   */
+  const esAdministrativo =
+    usuario !== null &&
+    (
+      usuario.tipo === "admin" ||
+      usuario.rol === "pedidos" ||
+      usuario.rol === "supervisor" ||
+      usuario.rol === "administrador"
+    );
+
+  /* =======================================================
+     PROVIDER
+  ======================================================= */
+
   return (
     <AuthContext.Provider
       value={{
         usuario,
         token,
+
         login,
         logout,
         actualizarUsuario,
+
+        tienePermiso,
+        esAdministrativo,
       }}
     >
       {children}
@@ -83,8 +227,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/* =========================================================
+   HOOK
+========================================================= */
+
 export function useAuth() {
-  const contexto = useContext(AuthContext);
+  const contexto =
+    useContext(AuthContext);
 
   if (!contexto) {
     throw new Error(

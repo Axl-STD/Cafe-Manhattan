@@ -1,10 +1,50 @@
-import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import {
+  Navigate,
+  Outlet,
+} from 'react-router-dom';
+
+import {
+  useAuth,
+} from '../context/AuthContext';
+
+/* =========================================================
+   RUTA CLIENTE
+========================================================= */
 
 export function ClienteRoute() {
-  const { usuario } = useAuth();
-  return usuario ? <Outlet /> : <Navigate to="/login" replace />;
+  const {
+    usuario,
+    token,
+  } = useAuth();
+
+  if (!usuario || !token) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+      />
+    );
+  }
+
+  /*
+   * Las rutas del cliente deben pertenecer
+   * únicamente a usuarios cliente.
+   */
+  if (usuario.rol !== 'cliente') {
+    return (
+      <Navigate
+        to="/admin/dashboard"
+        replace
+      />
+    );
+  }
+
+  return <Outlet />;
 }
+
+/* =========================================================
+   RUTA ADMINISTRATIVA
+========================================================= */
 
 export function AdminRoute() {
   const { usuario } = useAuth();
