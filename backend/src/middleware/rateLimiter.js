@@ -10,9 +10,12 @@ const generalLimiter = rateLimit({
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100, // Aumentado para desarrollo
+  max: 30,
   standardHeaders: true,
   legacyHeaders: false,
+  skipSuccessfulRequests: true, // Bug 0.1: un login exitoso no debe consumir el límite;
+  // solo los intentos fallidos cuentan (protección real contra fuerza bruta
+  // sin bloquear ciclos legítimos de login/logout repetidos).
   message: { error: 'Demasiados intentos, intenta más tarde' },
 });
 

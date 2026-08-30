@@ -41,7 +41,7 @@ async function login(req, res, next) {
   try {
     const { email, password } = req.body;
     const { rows } = await db.query(
-      'SELECT id, nombre, email, password_hash, rol, puntos, activo FROM usuarios WHERE email = $1',
+      'SELECT id, nombre, email, telefono, password_hash, rol, puntos, activo FROM usuarios WHERE email = $1',
       [email]
     );
     const usuario = rows[0];
@@ -57,11 +57,21 @@ async function login(req, res, next) {
     const token = sign({ id: usuario.id, rol: usuario.rol, email: usuario.email, permisos });
     delete usuario.password_hash;
 
+    // Bug 0.2: la sesión quedaba incompleta (faltaba teléfono y direcciones),
+    // obligando al frontend a hacer una llamada extra tras el login.
+    const direcciones = usuario.rol === 'cliente'
+      ? (await db.query(
+          'SELECT id, direccion, es_principal FROM direcciones WHERE usuario_id = $1 ORDER BY es_principal DESC',
+          [usuario.id]
+        )).rows
+      : [];
+
     res.json({
       token,
       usuario: {
         ...usuario,
         permisos,
+        direcciones,
         // tipo indica si es usuario de portal cliente o del panel admin
         tipo: usuario.rol === 'cliente' ? 'cliente' : 'admin',
       },
