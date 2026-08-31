@@ -8,6 +8,8 @@ const recompensaCtrl= require('../controllers/recompensaController');
 const promocionCtrl = require('../controllers/promocionController');
 const adminCtrl     = require('../controllers/adminController');
 const uploadCtrl    = require('../controllers/uploadController');
+const envioCtrl      = require('../controllers/envioController');
+const ubicacionCtrl   = require('../controllers/ubicacionController');
 
 // Todas las rutas admin requieren autenticación + ser admin (cualquier rol admin)
 router.use(requireAuth, requireAdmin);
@@ -34,6 +36,7 @@ router.put('/categorias/:id',          requirePermiso('gestionar_productos'),   
 router.get('/pedidos',                 requirePermiso('ver_pedidos'),          pedidoCtrl.listarTodos);
 router.get('/pedidos/:id',             requirePermiso('ver_pedidos'),          pedidoCtrl.detalleAdmin);
 router.put('/pedidos/:id/estado',      requirePermiso('cambiar_estado_pedido'),pedidoCtrl.cambiarEstado);
+router.post('/pedidos/:id/cancelar',   requirePermiso('cambiar_estado_pedido'),pedidoCtrl.cancelarAdmin); // Tarea 3A.1
 
 // ── Recompensas ───────────────────────────────────────────────────────────────
 router.get('/recompensas',             requirePermiso('ver_recompensas'),      recompensaCtrl.listarAdmin);
@@ -57,6 +60,16 @@ router.post('/admins',                 requirePermiso('gestionar_admins'),     a
 router.put('/admins/:id',              requirePermiso('gestionar_admins'),     adminCtrl.editarAdmin);
 router.patch('/admins/:id/password',   requirePermiso('gestionar_admins'),     adminCtrl.cambiarPasswordAdmin);
 router.patch('/admins/:id/estado',     requirePermiso('gestionar_admins'),     adminCtrl.cambiarEstadoAdmin);
+
+// ── Envío (Tarea 1.1/1.2) ────────────────────────────────────────────────────
+router.get('/envio-tarifas',           requirePermiso('gestionar_productos'),  envioCtrl.listarAdmin);
+router.post('/envio-tarifas',          requirePermiso('gestionar_productos'),  envioCtrl.crear);
+router.put('/envio-tarifas/:id',       requirePermiso('gestionar_productos'),  envioCtrl.actualizar);
+
+// ── Zonas de entrega (Tarea 2D.1) ────────────────────────────────────────────
+router.get('/zonas-entrega',           requirePermiso('gestionar_productos'),  ubicacionCtrl.listarZonas);
+router.post('/zonas-entrega',          requirePermiso('gestionar_productos'),  ubicacionCtrl.crearZona);
+router.put('/zonas-entrega/:id',       requirePermiso('gestionar_productos'),  ubicacionCtrl.actualizarZona);
 
 // ── Bitácora ──────────────────────────────────────────────────────────────────
 router.get('/bitacora',                requirePermiso('ver_bitacora'),         adminCtrl.bitacora);

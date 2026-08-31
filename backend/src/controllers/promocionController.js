@@ -6,7 +6,18 @@ async function listarVigentes(req, res, next) {
       `SELECT * FROM promociones WHERE activo = true
        AND CURRENT_DATE BETWEEN fecha_inicio AND fecha_fin ORDER BY id DESC`
     );
-    res.json(rows);
+
+    // Tarea 2B.1: indicar si el usuario autenticado ya usó cada promoción.
+    // Ruta pública: si no hay usuario (sin token), is_applied siempre es false.
+    if (!req.user || rows.length === 0) {
+      return res.json(rows.map((p) => ({ ...p, is_applied: false })));
+    }
+    const { rows: usos } = await db.query(
+      'SELECT promocion_id FROM uso_promociones WHERE usuario_id = $1',
+      [req.user.id]
+    );
+    const usadas = new Set(usos.map((u) => u.promocion_id));
+    res.json(rows.map((p) => ({ ...p, is_applied: usadas.has(p.id) })));
   } catch (err) { next(err); }
 }
 

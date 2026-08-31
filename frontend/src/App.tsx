@@ -135,6 +135,7 @@ export default function App() {
           <Route path="promociones-recompensas" element={<AdminPromocionesRecompensas />} />
           <Route path="usuarios" element={<AdminUsuarios />} />
           <Route path="usuarios/:id" element={<AdminUsuarioDetalle />} />
+          <Route path="administradores" element={<AdminAdministradores />} />
           <Route path="bitacora" element={<AdminBitacora />} />
         </Route>
       </Route>

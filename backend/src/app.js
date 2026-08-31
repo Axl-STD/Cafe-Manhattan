@@ -16,6 +16,7 @@ app.use(sanitizeBody); // Sanitización anti-XSS de todo el body
 app.use(generalLimiter); // Rate limiting general
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api/validate-location', require('./routes/ubicacionRoutes')); // Tarea 2D.2
 app.use('/api', routes);
 
 app.use(notFound);

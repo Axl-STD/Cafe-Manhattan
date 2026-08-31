@@ -46,7 +46,10 @@ interface DetalleItem {
 
 interface PedidoDetalleCompleto extends Pedido {
   email: string;
+  telefono?: string;
   direccion: string;
+  municipio?: string;
+  zona?: string;
   detalle: DetalleItem[];
 }
 
@@ -1319,6 +1322,10 @@ export default function Pedidos() {
                           pedidoDetalle.email
                         }
                       </p>
+
+                      <p className="mt-1 text-sm text-gray-500">
+                        Teléfono: {pedidoDetalle.telefono || 'No registrado'}
+                      </p>
                     </DetalleDato>
 
                     <DetalleDato
@@ -1328,6 +1335,14 @@ export default function Pedidos() {
                         {pedidoDetalle.direccion ||
                           'Recoger en tienda'}
                       </p>
+
+                      {(pedidoDetalle.municipio || pedidoDetalle.zona) && (
+                        <p className="mt-1 text-sm text-gray-500">
+                          {[pedidoDetalle.municipio, pedidoDetalle.zona]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
 
                       <p className="mt-1 text-xs text-gray-400">
                         {formatearFecha(

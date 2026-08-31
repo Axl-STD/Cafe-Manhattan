@@ -46,4 +46,16 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth, requireRole, requirePermiso, requireAdmin };
+// Igual que requireAuth, pero nunca bloquea: si hay token válido lo decodifica
+// en req.user, si no hay o es inválido simplemente sigue sin autenticar.
+// Usado en rutas públicas que se personalizan opcionalmente (Tarea 2B.1).
+function optionalAuth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (token) {
+    try { req.user = verify(token); } catch { /* token inválido: continúa sin usuario */ }
+  }
+  next();
+}
+
+module.exports = { requireAuth, requireRole, requirePermiso, requireAdmin, optionalAuth };
