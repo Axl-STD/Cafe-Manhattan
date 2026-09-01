@@ -11,9 +11,39 @@ export default function Checkout() {
   const [procesando, setProcesando] = useState(false);
   const [pagoEstado, setPagoEstado] = useState<'idle' | 'banco' | 'autorizando' | 'exito'>('idle');
   const [exitoInfo, setExitoInfo] = useState<{ id: number, estado: string, montoPaid: number } | null>(null);
-  const { total, items, agregarAlCarrito, limpiarCarrito, subtotal, descuentoPromocion, promocionAplicada } = useCart();
+  const { total, items, agregarAlCarrito, limpiarCarrito, subtotal, descuentoPromocion, promocionAplicada, removerPromocion } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // ── Tarea 2D.5: estados de validación de geolocalización ─────────────────
+  const [gpsLat, setGpsLat] = useState<number | null>(null);
+  const [gpsLng, setGpsLng] = useState<number | null>(null);
+  const [zonaValida, setZonaValida] = useState<boolean | null>(null);   // null = pendiente
+  const [validandoZona, setValidandoZona] = useState(false);
+  const [mensajeZona, setMensajeZona] = useState('');
+  // ── Tarea 2D.6: usar coordenadas GPS como dirección de envío ──────────────
+  const [usarUbicacionActual, setUsarUbicacionActual] = useState(false);
+  const [direccionReferencia, setDireccionReferencia] = useState('');
+
+  // ── ESTADOS DE PUNTOS Y RECOMPENSAS ──────────────────────────────────────────
+  const recompensaNombreInicial = location.state?.recompensaNombre || '';
+  const puntosRequeridos = location.state?.puntosRequeridos || 0;
+  const recompensaIdInicial = location.state?.recompensaId || null;
+  const [recompensaId, setRecompensaId] = useState<number | null>(recompensaIdInicial);
+  const [puntosACanjear, setPuntosACanjear] = useState(puntosRequeridos);
+  const [recompensaActiva, setRecompensaActiva] = useState<string | null>(recompensaNombreInicial);
+
+  const [mostrarModalPuntos, setMostrarModalPuntos] = useState(false);
+  const [modalMostradoInicialmente, setModalMostradoInicialmente] = useState(false);
+  const [recompensas, setRecompensas] = useState<any[]>([]);
+
+  const [puntosDisponibles, setPuntosDisponibles] = useState(0);
+  const [direcciones, setDirecciones] = useState<any[]>([]);
+  const [direccionSeleccionada, setDireccionSeleccionada] = useState<number | null>(null);
+  const [nuevaDireccion, setNuevaDireccion] = useState('');
+  const [mostrandoNuevaDireccion, setMostrandoNuevaDireccion] = useState(false);
+  const [cargandoDatos, setCargandoDatos] = useState(true);
+  const [modalMensaje, setModalMensaje] = useState<string | null>(null);
 
   if (items.length === 0 && !exitoInfo) {
     return (
@@ -34,27 +64,7 @@ export default function Checkout() {
     );
   }
 
-  // Extraer información de recompensas del state
-  const recompensaNombreInicial = location.state?.recompensaNombre || '';
-  const puntosRequeridos = location.state?.puntosRequeridos || 0;
-  const recompensaIdInicial = location.state?.recompensaId || null;
-  const [recompensaId, setRecompensaId] = useState(recompensaIdInicial);
-  const [puntosACanjear, setPuntosACanjear] = useState(puntosRequeridos);
-  const [recompensaActiva, setRecompensaActiva] = useState(recompensaNombreInicial);
-
-  const [mostrarModalPuntos, setMostrarModalPuntos] = useState(false);
-  const [modalMostradoInicialmente, setModalMostradoInicialmente] = useState(false);
   const [declinoPuntos, setDeclinoPuntos] = useState(false);
-  const [recompensas, setRecompensas] = useState<any[]>([]);
-
-  // Estados cargados simulados para la demostración
-  const [puntosDisponibles, setPuntosDisponibles] = useState(0);
-  const [direcciones, setDirecciones] = useState<any[]>([]);
-  const [direccionSeleccionada, setDireccionSeleccionada] = useState<number | null>(null);
-  const [nuevaDireccion, setNuevaDireccion] = useState('');
-  const [mostrandoNuevaDireccion, setMostrandoNuevaDireccion] = useState(false);
-  const [cargandoDatos, setCargandoDatos] = useState(true);
-  const [modalMensaje, setModalMensaje] = useState<string | null>(null);
 
   useEffect(() => {
     api.get('/cliente/perfil')
@@ -78,6 +88,32 @@ export default function Checkout() {
           setRecompensas(sorted);
       })
       .catch(err => console.error("Error obteniendo recompensas", err));
+
+    // Tarea 2D.5: validar zona con coords guardadas por Carrito.tsx
+    const lat = sessionStorage.getItem('checkout_lat');
+    const lng = sessionStorage.getItem('checkout_lng');
+    if (lat && lng) {
+      const numLat = parseFloat(lat);
+      const numLng = parseFloat(lng);
+      setGpsLat(numLat);
+      setGpsLng(numLng);
+      setUsarUbicacionActual(true); // Seleccionar la ubicación GPS por defecto
+      setValidandoZona(true);
+      api.post('/validate-location', { lat: numLat, lng: numLng })
+        .then(res => {
+          if (res.data.valido) {
+            setZonaValida(true);
+            setMensajeZona('');
+          } else {
+            setZonaValida(false);
+            setMensajeZona(res.data.mensaje || 'Ubicación fuera del área de cobertura en Santa Lucía Cotzumalguapa.');
+          }
+        })
+        .catch(() => { setZonaValida(true); }) // Si el endpoint falla, no bloqueamos
+        .finally(() => setValidandoZona(false));
+    } else {
+      setZonaValida(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -113,6 +149,16 @@ export default function Checkout() {
 
   const handleProcesar = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Tarea 2D.5: no permitir pago si zona no está validada
+    if (validandoZona || zonaValida === false) return;
+
+    // Tarea 2D.6: si eligió usar GPS, pasar dirId=null y coordenadas
+    if (usarUbicacionActual && gpsLat && gpsLng) {
+      iniciarProcesoDePago(undefined, gpsLat, gpsLng);
+      return;
+    }
+
     let dirId = direccionSeleccionada;
 
     // Si no hay dirección seleccionada pero ingresó una nueva en el formulario
@@ -170,7 +216,7 @@ export default function Checkout() {
     }
   };
 
-  const iniciarProcesoDePago = async (dirIdTarget?: number) => {
+  const iniciarProcesoDePago = async (dirIdTarget?: number, lat?: number, lng?: number) => {
     const dirFinal = dirIdTarget || direccionSeleccionada;
     setProcesando(true);
     
@@ -189,7 +235,7 @@ export default function Checkout() {
 
           setTimeout(() => {
             setPagoEstado('exito');
-            finalizarPedido(dirFinal as number);
+            finalizarPedido(dirFinal as number, lat, lng);
           }, 1200);
         } else {
           throw new Error(simRes.data?.error || 'Transacción con tarjeta no aprobada');
@@ -203,11 +249,11 @@ export default function Checkout() {
       }
     } else {
       reproducirSonidoMastercard();
-      finalizarPedido(dirFinal as number);
+      finalizarPedido(dirFinal as number, lat, lng);
     }
   };
 
-  const finalizarPedido = async (dirIdTarget?: number) => {
+  const finalizarPedido = async (dirIdTarget?: number, lat?: number, lng?: number) => {
     const dirFinal = dirIdTarget || direccionSeleccionada;
     try {
       const payload: any = {
@@ -216,10 +262,20 @@ export default function Checkout() {
           cantidad: Number(i.cantidad),
           es_canje: !!i.es_canje
         })),
-        direccion_id: Number(dirFinal),
         metodo_pago: metodoPago,
         tarjeta: metodoPago === 'tarjeta' ? { numero, cvv: cvc, vencimiento: expiracion } : undefined
       };
+
+      // Enviar coordenadas GPS, referencia y/o id de dirección guardada
+      if (direccionReferencia.trim()) {
+        payload.direccion_referencia = direccionReferencia.trim();
+      }
+      if (lat !== undefined && lng !== undefined) {
+        payload.direccion_lat = lat;
+        payload.direccion_lng = lng;
+      } else if (dirFinal) {
+        payload.direccion_id = Number(dirFinal);
+      }
 
       const itemCanje = items.find(i => i.es_canje && i.recompensa_id);
       if (itemCanje) {
@@ -234,6 +290,9 @@ export default function Checkout() {
 
       const res = await api.post('/pedidos', payload);
       window.dispatchEvent(new Event('stockUpdated'));
+      // Limpiar GPS al confirmar pedido
+      sessionStorage.removeItem('checkout_lat');
+      sessionStorage.removeItem('checkout_lng');
 
       setExitoInfo({ id: res.data.id, estado: res.data.estado || 'En preparación', montoPaid: totalFinal });
       limpiarCarrito();
@@ -438,40 +497,99 @@ export default function Checkout() {
           {/* Formulario de Pago */}
           <div className="lg:col-span-3 bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-sm border border-slate-100 animate-slide-up">
             
-            {/* DIRECCIÓN DE ENVÍO */}
+            {/* DIRECCIÓN DE ENVÍO Y GPS */}
             <h2 className="text-2xl font-extrabold text-[#382320] mb-6 flex items-center gap-2 font-display">
-              <MapPin className="text-[#8c6756]" /> Dirección de Entrega
+              <MapPin className="text-[#8c6756]" /> Ubicación de Entrega
             </h2>
             <div className="mb-10 space-y-4">
-              {direcciones.map(dir => (
-                <label key={dir.id} className={`flex items-center gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all ${direccionSeleccionada === dir.id ? 'border-[#8c6756] bg-stone-50/80 shadow-2xs' : 'border-stone-200/70 bg-white hover:border-stone-300'}`}>
-                  <input type="radio" name="direccion" className="w-5 h-5 text-[#8c6756] focus:ring-[#8c6756] border-stone-300" checked={direccionSeleccionada === dir.id} onChange={() => setDireccionSeleccionada(dir.id)} />
-                  <span className="flex-grow font-bold text-[#382320] text-sm">{dir.direccion}</span>
-                  {dir.es_principal && <span className="bg-[#382320] text-white text-xs px-2.5 py-0.5 rounded-full font-bold border border-[#4e362e]">Principal</span>}
-                </label>
-              ))}
-              
-              {!mostrandoNuevaDireccion ? (
-                <button type="button" onClick={() => setMostrandoNuevaDireccion(true)} className="flex items-center gap-2 text-[#8c6756] font-extrabold hover:text-[#382320] transition-colors p-2 text-sm cursor-pointer">
-                  <Plus size={18} /> Agregar nueva dirección
-                </button>
-              ) : (
-                <div className="flex gap-2 animate-fade-in">
-                  <input type="text" className="flex-grow bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#8c6756]/30 text-[#382320]" placeholder="Ej. 5ta Avenida 12-40 Zona 1..." value={nuevaDireccion} onChange={(e) => setNuevaDireccion(e.target.value)} />
-                  <button type="button" onClick={async () => {
-                    if(!nuevaDireccion.trim()) return;
-                    try {
-                      const res = await api.post('/cliente/direcciones', { direccion: nuevaDireccion, es_principal: false });
-                      setDirecciones([...direcciones, res.data]);
-                      setDireccionSeleccionada(res.data.id);
-                      setMostrandoNuevaDireccion(false);
-                      setNuevaDireccion('');
-                    } catch(err) {
-                      console.error("Error guardando dirección", err);
-                    }
-                  }} className="bg-[#4e362e] text-white px-6 rounded-xl font-bold hover:bg-[#382320] transition-colors text-sm cursor-pointer">Guardar</button>
+              {/* Ubicación GPS Principal tomada del mapa/navegador */}
+              <div className="p-4 rounded-2xl border-2 border-[#8c6756] bg-stone-50/90 shadow-2xs flex items-center gap-4">
+                <div className="p-3 bg-[#8c6756]/15 text-[#8c6756] rounded-xl flex-shrink-0">
+                  <MapPin size={22} />
                 </div>
-              )}
+                <div className="flex-grow">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-extrabold text-[#382320] text-sm">Ubicación GPS en Tiempo Real</span>
+                    <span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-wider border border-emerald-200">
+                      Detectada por Mapa
+                    </span>
+                  </div>
+                  <p className="text-stone-500 text-xs font-medium">
+                    {gpsLat && gpsLng ? `Lat: ${gpsLat.toFixed(4)}, Lng: ${gpsLng.toFixed(4)}` : 'Dirección geográfica de entrega activa'}
+                  </p>
+                </div>
+              </div>
+
+              {/* PUNTO DE REFERENCIA / REFERENCIAS GUARDADAS */}
+              <div className="mt-6 pt-6 border-t border-stone-200/80">
+                <label className="block text-xs font-extrabold text-[#382320] uppercase tracking-wider mb-2">
+                  Punto de Referencia / Referencia de Entrega
+                </label>
+                <p className="text-stone-500 text-xs font-medium mb-3">
+                  Selecciona una referencia guardada o escribe los detalles específicos (ej. Edificio, Nivel, Casa):
+                </p>
+
+                {/* Referencias Guardadas (Santa Lucía, UVG Campus Sur, etc.) */}
+                {direcciones.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {direcciones.map(dir => (
+                      <button
+                        key={dir.id}
+                        type="button"
+                        onClick={() => {
+                          setDireccionReferencia(dir.direccion);
+                          setDireccionSeleccionada(dir.id);
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
+                          direccionReferencia === dir.direccion
+                            ? 'bg-[#382320] text-white border-[#4e362e] shadow-xs'
+                            : 'bg-stone-50 text-[#382320] border-stone-200 hover:bg-stone-100'
+                        }`}
+                      >
+                        📍 {dir.direccion} {dir.es_principal ? '(Principal)' : ''}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Input de texto para la Referencia */}
+                <input
+                  type="text"
+                  placeholder="Ej. UVG Campus Sur, Edificio B, frente a la biblioteca..."
+                  value={direccionReferencia}
+                  onChange={(e) => setDireccionReferencia(e.target.value)}
+                  className="w-full bg-stone-50 border border-stone-200 text-[#382320] rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:border-[#8c6756] focus:bg-white focus:ring-2 focus:ring-[#8c6756]/20 transition-all placeholder-stone-400"
+                />
+
+                {!mostrandoNuevaDireccion ? (
+                  <button type="button" onClick={() => setMostrandoNuevaDireccion(true)} className="flex items-center gap-2 text-[#8c6756] font-extrabold hover:text-[#382320] transition-colors p-2 text-xs cursor-pointer mt-2">
+                    <Plus size={16} /> Guardar una nueva referencia
+                  </button>
+                ) : (
+                  <div className="flex gap-2 animate-fade-in mt-2">
+                    <input 
+                      type="text" 
+                      className="flex-grow bg-stone-50 border border-stone-200 rounded-xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#8c6756]/30 text-[#382320]" 
+                      placeholder="Ej. Casa de playa, UVG Edificio N..." 
+                      value={nuevaDireccion} 
+                      onChange={(e) => setNuevaDireccion(e.target.value)} 
+                    />
+                    <button type="button" onClick={async () => {
+                      if(!nuevaDireccion.trim()) return;
+                      try {
+                        const res = await api.post('/cliente/direcciones', { direccion: nuevaDireccion, es_principal: false });
+                        setDirecciones([...direcciones, res.data]);
+                        setDireccionReferencia(res.data.direccion);
+                        setDireccionSeleccionada(res.data.id);
+                        setMostrandoNuevaDireccion(false);
+                        setNuevaDireccion('');
+                      } catch(err) {
+                        console.error("Error guardando referencia", err);
+                      }
+                    }} className="bg-[#4e362e] text-white px-5 rounded-xl font-bold hover:bg-[#382320] transition-colors text-xs cursor-pointer">Guardar</button>
+                  </div>
+                )}
+              </div>
             </div>
 
             <h2 className="text-2xl font-extrabold text-[#382320] mb-8 flex items-center gap-2 font-display">
@@ -559,9 +677,24 @@ export default function Checkout() {
               )}
 
               <div className="pt-6 border-t border-stone-200 mt-8">
-                <button type="submit" disabled={procesando} className={`w-full bg-[#382320] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#4e362e] transition-all shadow-md hover:shadow-lg flex justify-center items-center gap-3 active:scale-[0.98] cursor-pointer ${procesando ? 'opacity-80 cursor-wait' : ''}`}>
+                {/* Tarea 2D.5: aviso de zona inválida */}
+                {zonaValida === false && (
+                  <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-2xl text-red-700 text-sm font-bold flex items-center gap-2">
+                    <span>⚠️</span> Delivery no disponible en tu zona. Serás redirigido...
+                  </div>
+                )}
+                {validandoZona && (
+                  <div className="mb-4 p-3 bg-stone-50 border border-stone-200 rounded-2xl text-stone-600 text-xs font-medium flex items-center gap-2">
+                    <Loader2 size={14} className="animate-spin" /> Verificando zona de entrega...
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={procesando || validandoZona || zonaValida === false}
+                  className={`w-full bg-[#382320] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#4e362e] transition-all shadow-md hover:shadow-lg flex justify-center items-center gap-3 active:scale-[0.98] cursor-pointer ${(procesando || validandoZona || zonaValida === false) ? 'opacity-80 cursor-wait' : ''}`}
+                >
                   {procesando ? <Loader2 className="animate-spin" size={24} /> : <CreditCard size={24} />}
-                  {procesando ? 'Procesando Pago Seguro...' : `Pagar Q${totalFinal.toFixed(2)} - Confirmar Orden`}
+                  {procesando ? 'Procesando Pago Seguro...' : validandoZona ? 'Verificando zona...' : `Pagar Q${totalFinal.toFixed(2)} - Confirmar Orden`}
                 </button>
               </div>
             </form>
@@ -648,7 +781,17 @@ export default function Checkout() {
                           {promocionAplicada.nombre}
                         </span>
                       </div>
-                      <span className="font-extrabold text-green-700 text-sm tracking-tight flex-shrink-0">-Q{descuentoPromocion.toFixed(2)}</span>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="font-extrabold text-green-700 text-sm tracking-tight">-Q{descuentoPromocion.toFixed(2)}</span>
+                        <button
+                          type="button"
+                          onClick={() => removerPromocion()}
+                          className="p-1 text-stone-400 hover:text-red-600 hover:bg-stone-200/60 rounded-full transition-colors cursor-pointer"
+                          title="Quitar promoción"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
                     </div>
                   )}
 

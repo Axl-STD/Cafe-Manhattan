@@ -20,6 +20,7 @@ interface Promocion {
   descuento_porcentaje: number;
   imagen_url?: string;
   precio?: number;
+  is_applied?: boolean;  // Tarea 2B.2: indica si esta promo ya fue aplicada al carrito activo
 }
 
 /* Skeleton de carga para producto */
@@ -227,11 +228,16 @@ export default function Menu() {
                       </p>
                     </div>
 
+                    {/* Tarea 2B.2: botón con indicador Aplicar / Ya Aplicado */}
                     <button
                       onClick={() => setCategoriaActiva('Todos')}
-                      className="w-full py-2.5 rounded-xl bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-[11px] uppercase tracking-wider transition-all shadow-xs active:scale-95 cursor-pointer border border-[#4e362e]"
+                      className={`w-full py-2.5 rounded-xl font-extrabold text-[11px] uppercase tracking-wider transition-all shadow-xs active:scale-95 cursor-pointer border ${
+                        promo.is_applied
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'
+                          : 'bg-[#382320] hover:bg-[#4e362e] text-white border-[#4e362e]'
+                      }`}
                     >
-                      Ver Productos
+                      {promo.is_applied ? '✓ Ya Aplicado al Carrito' : 'Ver Productos'}
                     </button>
                   </div>
                 ))

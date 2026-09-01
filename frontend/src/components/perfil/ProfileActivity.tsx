@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { ShoppingBag, X, Coffee, Eye, MapPin, Calendar, CreditCard } from "lucide-react";
+import { ShoppingBag, X, Coffee, Eye, MapPin, Calendar, CreditCard, RotateCcw, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useCart } from "../../context/CartContext";
 import api from "../../api/axios";
 
 interface Pedido {
@@ -15,9 +17,13 @@ interface Props {
 }
 
 export default function ProfileActivity({ pedidos }: Props) {
+    const navigate = useNavigate();
+    const { limpiarCarrito, agregarAlCarrito } = useCart();
     const [modalAbierto, setModalAbierto] = useState(false);
     const [pedidoDetalle, setPedidoDetalle] = useState<any | null>(null);
     const [cargando, setCargando] = useState(false);
+    const [reordenando, setReordenando] = useState(false);
+    const [mensajeToast, setMensajeToast] = useState('');
 
     const pedidosEnProceso = pedidos.filter(p => p.estado !== 'Entregado' && p.estado !== 'Cancelado');
     const pedidosCompletados = pedidos.filter(p => p.estado === 'Entregado' || p.estado === 'Cancelado');
@@ -37,6 +43,38 @@ export default function ProfileActivity({ pedidos }: Props) {
             console.error("Error al obtener detalle del pedido:", err);
         } finally {
             setCargando(false);
+        }
+    };
+
+    const volverAPedir = async (pedidoId: number) => {
+        try {
+            setReordenando(true);
+            const res = await api.post(`/pedidos/${pedidoId}/reorder`);
+            const { items_disponibles, items_sin_stock } = res.data;
+            if (!items_disponibles || items_disponibles.length === 0) {
+                setMensajeToast('⚠️ Ninguno de los productos de este pedido tiene stock disponible.');
+                setTimeout(() => setMensajeToast(''), 4000);
+                return;
+            }
+            limpiarCarrito();
+            items_disponibles.forEach((item: any) => {
+                agregarAlCarrito({
+                    id: item.producto_id,
+                    nombre: item.nombre,
+                    precio: Number(item.precio),
+                    imagen: item.imagen_url || '',
+                    cantidad: item.cantidad,
+                    stock: item.stock ?? 999
+                });
+            });
+            setModalAbierto(false);
+            navigate('/carrito');
+        } catch (err) {
+            console.error("Error al reordenar pedido:", err);
+            setMensajeToast('⚠️ Ocurrió un inconveniente al reordenar el pedido.');
+            setTimeout(() => setMensajeToast(''), 4000);
+        } finally {
+            setReordenando(false);
         }
     };
 
@@ -232,15 +270,34 @@ export default function ProfileActivity({ pedidos }: Props) {
                                     </div>
                                 </div>
 
-                                <button 
-                                    onClick={() => setModalAbierto(false)}
-                                    className="w-full mt-6 py-3.5 bg-[#36221c] hover:bg-black text-white font-bold text-base rounded-2xl backdrop-blur-md transition-all shadow-md active:scale-95"
-                                >
-                                    Cerrar Detalle
-                                </button>
+                                <div className="mt-6 flex gap-3">
+                                    <button 
+                                        type="button"
+                                        onClick={() => volverAPedir(pedidoDetalle.id)}
+                                        disabled={reordenando}
+                                        className="flex-1 py-3.5 bg-[#8c6756] hover:bg-[#6b4f41] text-white font-bold text-sm sm:text-base rounded-2xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+                                    >
+                                        {reordenando ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />}
+                                        Volver a Pedir
+                                    </button>
+                                    <button 
+                                        type="button"
+                                        onClick={() => setModalAbierto(false)}
+                                        className="flex-1 py-3.5 bg-[#36221c] hover:bg-black text-white font-bold text-sm sm:text-base rounded-2xl transition-all shadow-md active:scale-95 cursor-pointer"
+                                    >
+                                        Cerrar Detalle
+                                    </button>
+                                </div>
                             </div>
                         ) : null}
                     </div>
+                </div>
+            )}
+
+            {/* Toast de mensaje */}
+            {mensajeToast && (
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] bg-[#382320] border border-[#4e362e] text-white px-6 py-3 rounded-2xl shadow-xl font-bold text-xs animate-slide-up max-w-sm text-center">
+                    {mensajeToast}
                 </div>
             )}
         </div>

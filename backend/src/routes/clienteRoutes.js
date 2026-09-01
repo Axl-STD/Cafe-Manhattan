@@ -6,10 +6,26 @@ const ctrl = require('../controllers/clienteController');
 
 router.use(requireAuth);
 router.get('/perfil', ctrl.perfil);
-router.put('/perfil', ctrl.actualizarPerfil);
+router.patch('/perfil', [
+  body('email').optional().isEmail().normalizeEmail(),
+  body('telefono').optional().isString().isLength({ max: 30 }),
+], checkValidation, ctrl.actualizarPerfil);
+router.put('/perfil', ctrl.actualizarPerfil); // Alias para PUT /perfil
 
+router.get('/puntos', ctrl.puntos);
+
+// Direcciones con aliases (/direcciones y /addresses)
 router.post('/direcciones', [
-  body('direccion').trim().isLength({ min: 5, max: 255 }),
+  body('direccion').trim().isLength({ min: 3, max: 255 }),
 ], checkValidation, ctrl.agregarDireccion);
+router.post('/addresses', [
+  body('direccion').trim().isLength({ min: 3, max: 255 }),
+], checkValidation, ctrl.agregarDireccion);
+
+router.put('/direcciones/:id', ctrl.actualizarDireccion);
+router.put('/addresses/:id', ctrl.actualizarDireccion);
+
+router.delete('/direcciones/:id', ctrl.eliminarDireccion);
+router.delete('/addresses/:id', ctrl.eliminarDireccion);
 
 module.exports = router;

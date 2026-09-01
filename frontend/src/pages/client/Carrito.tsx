@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag, X, AlertTriangle, Coffee } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, X, AlertTriangle, Coffee, Loader2, MapPin } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import api from '../../api/axios';
 
 export default function Carrito() {
+  const navigate = useNavigate();
   const { 
     items, 
     actualizarCantidad, 
@@ -18,6 +19,10 @@ export default function Carrito() {
 
   const [productosStock, setProductosStock] = useState<Record<number, number>>({});
   const [modalStockInfo, setModalStockInfo] = useState<{ nombre: string; stock: number } | null>(null);
+  const [costoEnvio, setCostoEnvio] = useState<number>(0);
+  const [buscandoEnvio, setBuscandoEnvio] = useState(false);
+  const [validandoGps, setValidandoGps] = useState(false);
+  const [mostrarModalGps, setMostrarModalGps] = useState(false);
 
   useEffect(() => {
     api.get('/productos')
@@ -30,6 +35,16 @@ export default function Carrito() {
       })
       .catch(err => console.error("Error verificando stock en carrito:", err));
   }, []);
+
+  // Tarea 1.3: consultar costo de envío dinámico cuando cambia el subtotal
+  useEffect(() => {
+    if (items.length === 0) { setCostoEnvio(0); return; }
+    setBuscandoEnvio(true);
+    api.get(`/envio/calcular?subtotal=${subtotal}`)
+      .then(res => setCostoEnvio(Number(res.data.costo_envio ?? 0)))
+      .catch(() => setCostoEnvio(0))
+      .finally(() => setBuscandoEnvio(false));
+  }, [subtotal, items.length]);
 
   const itemsConErrorStock = items.filter(item => {
     const stockActual = productosStock[item.id] ?? productosStock[Number(item.id)];
@@ -219,14 +234,20 @@ export default function Carrito() {
 
                 <div className="flex justify-between text-coffee-800 font-medium text-sm">
                   <span>Costo de envío</span>
-                  <span className="text-coffee-950 font-bold">Gratis</span>
+                  {buscandoEnvio ? (
+                    <Loader2 size={14} className="animate-spin text-coffee-500" />
+                  ) : costoEnvio === 0 ? (
+                    <span className="text-green-700 font-bold">Gratis</span>
+                  ) : (
+                    <span className="text-coffee-950 font-bold">Q{costoEnvio.toFixed(2)}</span>
+                  )}
                 </div>
               </div>
 
               <div className="border-t border-coffee-100/60 pt-6 mb-8">
                 <div className="flex justify-between items-end">
                   <span className="text-lg font-semibold text-coffee-950">Total a pagar</span>
-                  <span className="text-3xl font-display font-bold text-coffee-950">Q{total.toFixed(2)}</span>
+                  <span className="text-3xl font-display font-bold text-coffee-950">Q{(total + costoEnvio).toFixed(2)}</span>
                 </div>
                 <p className="text-xs text-coffee-600 text-right mt-1">Incluye impuestos aplicables</p>
               </div>
@@ -239,13 +260,12 @@ export default function Carrito() {
                   <span>Elimina ítems agotados</span>
                 </button>
               ) : (
-                <Link 
-                  to="/checkout" 
+                <button
+                  onClick={() => setMostrarModalGps(true)}
                   className="w-full bg-[#36221c] hover:bg-black text-white font-bold text-lg py-4 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 flex items-center justify-center gap-2 group active:scale-95 cursor-pointer"
                 >
-                  Proceder al Checkout
-                  <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
-                </Link>
+                  Proceder al Checkout <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                </button>
               )}
             </div>
           </div>
@@ -288,6 +308,67 @@ export default function Carrito() {
               className="w-full py-4 bg-[#36221c] hover:bg-black text-white font-bold text-base rounded-2xl backdrop-blur-md transition-all shadow-xl hover:shadow-2xl active:scale-95 cursor-pointer"
             >
               Entendido
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Permiso de Ubicación GPS elegante en Carrito */}
+      {mostrarModalGps && (
+        <div 
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xl animate-fade-in overflow-y-auto"
+          onClick={() => setMostrarModalGps(false)}
+        >
+          <div 
+            className="bg-white/90 backdrop-blur-3xl rounded-[2.5rem] p-8 sm:p-10 max-w-sm w-full shadow-[0_32px_64px_-12px_rgba(0,0,0,0.25)] relative text-center border border-white/80 animate-slide-up my-auto text-[#382320]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button 
+              onClick={() => setMostrarModalGps(false)} 
+              className="absolute top-5 right-5 text-stone-500 hover:text-[#382320] bg-stone-100 hover:bg-stone-200 rounded-full p-2 transition-all shadow-xs cursor-pointer"
+              aria-label="Cerrar"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="w-20 h-20 bg-[#382320] text-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-md border border-[#4e362e]">
+              <MapPin size={36} />
+            </div>
+
+            <h3 className="text-2xl font-extrabold text-[#382320] mb-3 font-display tracking-tight">
+              Permiso de Ubicación
+            </h3>
+
+            <p className="text-stone-600 text-xs font-medium leading-relaxed mb-6">
+              Permite el acceso a tu ubicación GPS para poder realizar tu pedido y verificar la entrega.
+            </p>
+
+            <button 
+              disabled={validandoGps}
+              onClick={async () => {
+                setValidandoGps(true);
+                try {
+                  const pos = await new Promise<GeolocationPosition>((res, rej) =>
+                    navigator.geolocation.getCurrentPosition(res, rej, { timeout: 10000 })
+                  );
+                  sessionStorage.setItem('checkout_lat', String(pos.coords.latitude));
+                  sessionStorage.setItem('checkout_lng', String(pos.coords.longitude));
+                } catch {
+                  sessionStorage.removeItem('checkout_lat');
+                  sessionStorage.removeItem('checkout_lng');
+                } finally {
+                  setValidandoGps(false);
+                  setMostrarModalGps(false);
+                  navigate('/checkout');
+                }
+              }}
+              className="w-full py-4 bg-[#382320] hover:bg-black text-white font-extrabold text-sm rounded-2xl transition-all shadow-lg active:scale-95 cursor-pointer flex items-center justify-center gap-2 border border-[#4e362e]"
+            >
+              {validandoGps ? (
+                <><Loader2 size={18} className="animate-spin" /> Obteniendo ubicación...</>
+              ) : (
+                <>Aceptar y Continuar</>
+              )}
             </button>
           </div>
         </div>
