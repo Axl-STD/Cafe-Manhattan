@@ -52,7 +52,7 @@ export default function Perfil() {
 
     function cerrarSesion() {
         logout();
-        navigate("/");
+        navigate("/login");
     }
 
     const seleccionarSeccion = (seccion: 'perfil' | 'pedidos' | 'direcciones' | 'nivel') => {

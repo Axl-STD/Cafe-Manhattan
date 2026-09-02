@@ -59,7 +59,7 @@ export function AdminRoute() {
   if (!usuario || !token) {
     return (
       <Navigate
-        to="/admin/login"
+        to="/login"
         replace
       />
     );

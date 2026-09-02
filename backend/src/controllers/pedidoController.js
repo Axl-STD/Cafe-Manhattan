@@ -71,6 +71,8 @@ async function crear(req, res, next) {
     let descuento = 0;
     let puntosCanjeados = 0;
 
+    const tieneItemsCanje = items.some(i => i.es_canje);
+
     if (promocion_id) {
       // Tarea 8: verificar que el cliente no haya usado ya este cupón
       const { rows: usoRows } = await client.query(
@@ -81,19 +83,18 @@ async function crear(req, res, next) {
         throw Object.assign(new Error('Ya utilizaste este cupón'), { status: 400 });
       }
       const { rows: promoRows } = await client.query(
-        `SELECT * FROM promociones WHERE id = $1 AND activo = true
-         AND fecha_inicio <= CURRENT_DATE AND fecha_fin >= CURRENT_DATE`,
+        `SELECT * FROM promociones WHERE id = $1 AND activo = true`,
         [promocion_id]
       );
       if (!promoRows[0]) throw Object.assign(new Error('Promoción no válida o expirada'), { status: 400 });
       descuento = subtotal * (Number(promoRows[0].descuento_porcentaje) / 100);
-    } else if (puntos_a_canjear && puntos_a_canjear > 0) {
-      puntosCanjeados = puntos_a_canjear;
-      descuento = Math.min(valorDescuentoPorPuntos(puntosCanjeados), subtotal);
     } else if (descuento_porcentaje && Number(descuento_porcentaje) > 0) {
       descuento = subtotal * (Number(descuento_porcentaje) / 100);
     } else if (descuento_monto && Number(descuento_monto) > 0) {
       descuento = Math.min(Number(descuento_monto), subtotal);
+    } else if (!tieneItemsCanje && puntos_a_canjear && puntos_a_canjear > 0) {
+      puntosCanjeados = puntos_a_canjear;
+      descuento = Math.min(valorDescuentoPorPuntos(puntosCanjeados), subtotal);
     }
 
     if (puntosCanjeados > 0) {

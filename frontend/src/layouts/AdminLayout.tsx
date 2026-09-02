@@ -263,10 +263,7 @@ export default function AdminLayout() {
 
   const cerrarSesion = () => {
     logout();
-
-    navigate('/admin/login', {
-      replace: true,
-    });
+    navigate('/', { replace: true });
   };
 
   /* =======================================================

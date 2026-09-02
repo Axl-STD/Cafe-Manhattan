@@ -35,7 +35,15 @@ interface CartState {
 const CartContext = createContext<CartState | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<ProductoCarrito[]>([]);
+  const [items, setItems] = useState<ProductoCarrito[]>(() => {
+    try {
+      const saved = localStorage.getItem('manhattan_cart_items');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [promocionAplicada, setPromocionAplicada] = useState<PromocionAplicada | null>(() => {
     try {
       const saved = localStorage.getItem('promocionAplicada');
@@ -44,6 +52,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return null;
     }
   });
+
+  useEffect(() => {
+    try {
+      if (items.length > 0) {
+        localStorage.setItem('manhattan_cart_items', JSON.stringify(items));
+      } else {
+        localStorage.removeItem('manhattan_cart_items');
+      }
+    } catch (e) {
+      console.error("Error guardando items del carrito:", e);
+    }
+  }, [items]);
 
   useEffect(() => {
     if (promocionAplicada) {
@@ -55,15 +75,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const agregarAlCarrito = (producto: ProductoCarrito) => {
     setItems(prev => {
+      if (producto.es_canje) {
+        const canjesActuales = prev.filter(p => p.es_canje).reduce((sum, p) => sum + p.cantidad, 0);
+        if (canjesActuales >= 3) return prev; // Límite interno máximo 3 canjes por pedido
+      }
+
       const existente = prev.find(p => p.id === producto.id && !!p.es_canje === !!producto.es_canje);
       const stockDisponible = producto.stock ?? existente?.stock ?? 9999;
 
       if (existente) {
+        if (producto.es_canje) return prev; // Límite 1 por canje individual
         const nuevaCantidad = Math.min(existente.cantidad + producto.cantidad, stockDisponible);
         return prev.map(p => (p.id === producto.id && !!p.es_canje === !!producto.es_canje) ? { ...p, cantidad: nuevaCantidad, stock: stockDisponible } : p);
       }
       
-      const cantidadInicial = Math.min(producto.cantidad, stockDisponible);
+      const cantidadInicial = producto.es_canje ? 1 : Math.min(producto.cantidad, stockDisponible);
       return [...prev, { ...producto, cantidad: cantidadInicial }];
     });
   };
@@ -76,6 +102,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (cantidad < 1) return;
     setItems(prev => prev.map(p => {
       if (p.id !== id || !!p.es_canje !== !!es_canje) return p;
+      if (p.es_canje) {
+        return { ...p, cantidad: 1 };
+      }
       const limite = maxStock ?? p.stock ?? 9999;
       const cantidadValida = Math.min(cantidad, limite);
       return { ...p, cantidad: cantidadValida };
@@ -93,6 +122,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const limpiarCarrito = () => {
     setItems([]);
     setPromocionAplicada(null);
+    try {
+      localStorage.removeItem('manhattan_cart_items');
+      localStorage.removeItem('promocionAplicada');
+    } catch {}
   };
 
   const subtotal = items.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);

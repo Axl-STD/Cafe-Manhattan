@@ -3,6 +3,7 @@ import { ShoppingBag, X, Coffee, Eye, MapPin, Calendar, CreditCard, RotateCcw, L
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
 import api from "../../api/axios";
+import { formatFechaGT } from "../../utils/date";
 
 interface Pedido {
     id: number;
@@ -49,21 +50,23 @@ export default function ProfileActivity({ pedidos }: Props) {
     const volverAPedir = async (pedidoId: number) => {
         try {
             setReordenando(true);
-            const res = await api.post(`/pedidos/${pedidoId}/reorder`);
-            const { items_disponibles, items_sin_stock } = res.data;
-            if (!items_disponibles || items_disponibles.length === 0) {
-                setMensajeToast('⚠️ Ninguno de los productos de este pedido tiene stock disponible.');
+            const res = await api.get(`/pedidos/${pedidoId}/reorder`);
+            const rawItems = res.data.items || res.data.items_disponibles || [];
+            const itemsValidos = rawItems.filter((item: any) => item.disponible !== false && (item.cantidad_sugerida > 0 || item.cantidad > 0));
+            
+            if (!itemsValidos || itemsValidos.length === 0) {
+                setMensajeToast('Ninguno de los productos comprados de este pedido tiene stock disponible actualmente.');
                 setTimeout(() => setMensajeToast(''), 4000);
                 return;
             }
             limpiarCarrito();
-            items_disponibles.forEach((item: any) => {
+            itemsValidos.forEach((item: any) => {
                 agregarAlCarrito({
                     id: item.producto_id,
                     nombre: item.nombre,
-                    precio: Number(item.precio),
+                    precio: Number(item.precio_actual ?? item.precio ?? 0),
                     imagen: item.imagen_url || '',
-                    cantidad: item.cantidad,
+                    cantidad: item.cantidad_sugerida || item.cantidad || 1,
                     stock: item.stock ?? 999
                 });
             });
@@ -71,7 +74,7 @@ export default function ProfileActivity({ pedidos }: Props) {
             navigate('/carrito');
         } catch (err) {
             console.error("Error al reordenar pedido:", err);
-            setMensajeToast('⚠️ Ocurrió un inconveniente al reordenar el pedido.');
+            setMensajeToast('Ocurrió un inconveniente al reordenar el pedido.');
             setTimeout(() => setMensajeToast(''), 4000);
         } finally {
             setReordenando(false);
@@ -202,7 +205,7 @@ export default function ProfileActivity({ pedidos }: Props) {
                                 <div className="bg-white/60 rounded-2xl p-4 mb-6 space-y-2 border border-white/80 text-sm">
                                     <div className="flex items-center gap-2 text-coffee-800">
                                         <Calendar size={16} className="text-coffee-600" />
-                                        <span>Fecha: {new Intl.DateTimeFormat('es-GT', { timeZone: 'America/Guatemala', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(pedidoDetalle.created_at))}</span>
+                                        <span>Fecha: {formatFechaGT(pedidoDetalle.created_at)}</span>
                                     </div>
                                     {pedidoDetalle.direccion && (
                                         <div className="flex items-center gap-2 text-coffee-800">

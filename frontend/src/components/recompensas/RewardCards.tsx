@@ -35,11 +35,15 @@ export default function RewardCards({ puntosUsuario }: Props) {
         setExpandidos(prev => ({ ...prev, [id]: !prev[id] }));
     };
 
+    const puntosUsadosEnCarrito = items
+        .filter(i => i.es_canje)
+        .reduce((sum, i) => sum + Number(i.puntos_requeridos || 0) * i.cantidad, 0);
+
+    const puntosDisponiblesReales = Math.max(puntosUsuario - puntosUsadosEnCarrito, 0);
+
     const handleCanjear = (recompensa: any) => {
-        if (items.length === 0) {
-            setMostrarAlerta(true);
-            return;
-        }
+        const puntosReq = Number(recompensa.puntos_requeridos || 0);
+        if (puntosDisponiblesReales < puntosReq) return;
 
         const nombreProd = recompensa.nombre_producto || recompensa.nombre || 'Producto Recompensa';
         const recId = recompensa.recompensa_id || recompensa.id;
@@ -53,7 +57,7 @@ export default function RewardCards({ puntosUsuario }: Props) {
             cantidad: 1,
             es_canje: true,
             recompensa_id: Number(recId),
-            puntos_requeridos: Number(recompensa.puntos_requeridos)
+            puntos_requeridos: puntosReq
         });
 
         setExitoToast(`¡${nombreProd} agregada a tu carrito!`);
@@ -64,7 +68,7 @@ export default function RewardCards({ puntosUsuario }: Props) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {recompensas.map((recompensa: any) => {
                 const recId = recompensa.recompensa_id || recompensa.id;
-                const desbloqueada = usuario ? puntosUsuario >= recompensa.puntos_requeridos : false;
+                const desbloqueada = usuario ? puntosDisponiblesReales >= recompensa.puntos_requeridos : false;
                 const nombreMostrar = recompensa.nombre_producto || recompensa.nombre || 'Recompensa';
                 const esExpandido = expandidos[recId] || false;
                 const tieneDescripcionLarga = recompensa.descripcion && recompensa.descripcion.length > 80;

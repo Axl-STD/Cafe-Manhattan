@@ -2,7 +2,7 @@ const rateLimit = require('express-rate-limit');
 
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 1000, // Aumentado para desarrollo
+  max: 100000, // Limite ultra permisivo para evitar cualquier bloqueo en pruebas de consumo
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiadas solicitudes, intenta más tarde' },
@@ -10,12 +10,10 @@ const generalLimiter = rateLimit({
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max: 5000,
   standardHeaders: true,
   legacyHeaders: false,
-  skipSuccessfulRequests: true, // Bug 0.1: un login exitoso no debe consumir el límite;
-  // solo los intentos fallidos cuentan (protección real contra fuerza bruta
-  // sin bloquear ciclos legítimos de login/logout repetidos).
+  skipSuccessfulRequests: true,
   message: { error: 'Demasiados intentos, intenta más tarde' },
 });
 

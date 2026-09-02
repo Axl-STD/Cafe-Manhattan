@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Truck, Clock, ChevronRight, ShoppingBag, CheckCircle, X, MapPin, CreditCard, Calendar, Coffee, RotateCcw, AlertTriangle, Loader2 } from 'lucide-react';
 import api from '../../api/axios';
 import { useCart } from '../../context/CartContext';
+import { formatFechaGT } from '../../utils/date';
 
 export default function MisPedidos() {
     const navigate = useNavigate();
@@ -78,37 +79,35 @@ export default function MisPedidos() {
     const volverAPedir = async (pedidoId: number) => {
         try {
             setReordenando(true);
-            const res = await api.post(`/pedidos/${pedidoId}/reorder`);
-            const { items_disponibles, items_sin_stock } = res.data;
-            if (!items_disponibles || items_disponibles.length === 0) {
-                setMensajeExito('⚠️ Ninguno de los productos de este pedido tiene stock disponible.');
+            const res = await api.get(`/pedidos/${pedidoId}/reorder`);
+            const rawItems = res.data.items || res.data.items_disponibles || [];
+            const itemsValidos = rawItems.filter((item: any) => item.disponible !== false && (item.cantidad_sugerida > 0 || item.cantidad > 0));
+
+            if (!itemsValidos || itemsValidos.length === 0) {
+                setMensajeExito('Ninguno de los productos comprados de este pedido tiene stock disponible actualmente.');
                 setTimeout(() => setMensajeExito(''), 4000);
                 return;
             }
             limpiarCarrito();
-            items_disponibles.forEach((item: any) => {
+            itemsValidos.forEach((item: any) => {
                 agregarAlCarrito({
                     id: item.producto_id,
                     nombre: item.nombre,
-                    precio: Number(item.precio),
+                    precio: Number(item.precio_actual ?? item.precio ?? 0),
                     imagen: item.imagen_url || '',
-                    cantidad: item.cantidad,
+                    cantidad: item.cantidad_sugerida || item.cantidad || 1,
                     stock: item.stock ?? 999
                 });
             });
             setModalAbierto(false);
-            if (items_sin_stock && items_sin_stock.length > 0) {
-                setMensajeExito(`Se agregaron ${items_disponibles.length} productos al carrito. Agotados: ${items_sin_stock.map((i: any) => i.nombre).join(', ')}`);
-            } else {
-                setMensajeExito(`¡${items_disponibles.length} productos agregados al carrito!`);
-            }
+            setMensajeExito(`${itemsValidos.length} productos agregados al carrito`);
             setTimeout(() => {
                 setMensajeExito('');
                 navigate('/carrito');
-            }, 1200);
+            }, 1000);
         } catch (err: any) {
             console.error("Error al repetir pedido:", err);
-            setMensajeExito(err.response?.data?.error || 'No se pudo repetir el pedido.');
+            setMensajeExito('Ocurrió un inconveniente al reordenar el pedido.');
             setTimeout(() => setMensajeExito(''), 4000);
         } finally {
             setReordenando(false);
@@ -145,21 +144,7 @@ export default function MisPedidos() {
     const pedidosCompletados = pedidos.filter(p => p.estado === 'Entregado' || p.estado === 'Cancelado');
 
     const formatearFecha = (fechaStr: string) => {
-        try {
-            if (!fechaStr) return '';
-            const f = new Date(fechaStr);
-            return new Intl.DateTimeFormat('es-GT', { 
-                timeZone: 'America/Guatemala',
-                day: '2-digit', 
-                month: 'short', 
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            }).format(f);
-        } catch {
-            return fechaStr;
-        }
+        return formatFechaGT(fechaStr);
     };
 
     return (
@@ -499,7 +484,7 @@ export default function MisPedidos() {
                             Esta acción no se puede deshacer.
                         </p>
                         <p className="text-amber-700 text-xs font-bold bg-amber-50 border border-amber-200 rounded-xl p-3 mb-6">
-                            ⚠️ Si tu pago fue realizado con tarjeta, el monto se te reembolsará en forma de puntos Manhattan.
+                            Si tu pago fue realizado con tarjeta, el monto se te reembolsará en forma de puntos Manhattan.
                         </p>
                         <div className="flex gap-3">
                             <button

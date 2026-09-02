@@ -144,6 +144,8 @@ export function AuthProvider({
   function logout() {
     localStorage.removeItem("token");
     localStorage.removeItem("usuario");
+    localStorage.removeItem("manhattan_cart_items");
+    localStorage.removeItem("promocionAplicada");
 
     setToken(null);
     setUsuario(null);

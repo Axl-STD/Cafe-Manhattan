@@ -9,18 +9,15 @@ async function calcular(req, res, next) {
       return res.status(400).json({ error: 'subtotal inválido' });
     }
 
-    const { rows } = await db.query(
-      `SELECT costo FROM envio_tarifas
-       WHERE activo = true
-         AND subtotal_desde <= $1
-         AND (subtotal_hasta IS NULL OR $1 <= subtotal_hasta)
-       ORDER BY subtotal_desde DESC LIMIT 1`,
-      [subtotal]
-    );
+    let costo_envio = 0;
+    if (subtotal < 25) {
+      costo_envio = 15;
+    } else if (subtotal < 50) {
+      costo_envio = 10;
+    } else {
+      costo_envio = 0;
+    }
 
-    // Sin rango configurado que cubra ese subtotal: no se cobra envío por defecto
-    // en vez de bloquear el checkout por un hueco de configuración.
-    const costo_envio = rows[0] ? Number(rows[0].costo) : 0;
     res.json({ subtotal, costo_envio, total_con_envio: Number((subtotal + costo_envio).toFixed(2)) });
   } catch (err) { next(err); }
 }

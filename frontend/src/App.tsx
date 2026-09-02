@@ -128,7 +128,7 @@ export default function App() {
 
       <Route
         path="/admin/login"
-        element={<AdminLogin />}
+        element={<Navigate to="/login" replace />}
       />
 
       {/*
