@@ -1430,7 +1430,7 @@ export default function Pedidos() {
                         </thead>
 
                         <tbody className="divide-y divide-gray-100">
-                          {pedidoDetalle.detalle.map(
+                          {(pedidoDetalle.detalle || []).map(
                             (
                               item,
                               index
