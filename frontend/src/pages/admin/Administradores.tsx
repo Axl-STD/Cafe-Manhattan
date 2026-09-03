@@ -837,7 +837,7 @@ export default function Administradores() {
                 )
               }
               placeholder="Buscar por nombre, correo o teléfono..."
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-coffee-300 focus:bg-white focus:ring-2 focus:ring-coffee-500/10"
+              className="admin-search pl-10"
             />
           </div>
 
@@ -851,7 +851,7 @@ export default function Administradores() {
                   | RolAdministrativo
               )
             }
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-700 outline-none focus:border-coffee-300"
+            className="admin-select"
           >
             <option value="todos">
               Todos los roles
@@ -1580,13 +1580,13 @@ function RolBadge({
     string
   > = {
     pedidos:
-      'border-blue-200 bg-blue-50 text-blue-700',
+      'border-coffee-200 bg-coffee-50/70 text-coffee-800',
 
     supervisor:
-      'border-amber-200 bg-amber-50 text-amber-700',
+      'border-stone-200 bg-stone-100/90 text-stone-700',
 
     administrador:
-      'border-coffee-200 bg-coffee-50 text-coffee-700',
+      'border-coffee-300 bg-coffee-100/80 text-coffee-950',
   };
 
   const nombres: Record<
@@ -1612,7 +1612,6 @@ function AccionButton({
   titulo,
   onClick,
   icono: Icon,
-  peligro = false,
   disabled = false,
 }: {
   titulo: string;
@@ -1627,11 +1626,7 @@ function AccionButton({
       title={titulo}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all disabled:cursor-not-allowed disabled:opacity-35 ${
-        peligro
-          ? 'border-red-200 text-red-500 hover:bg-red-50'
-          : 'border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-gray-900'
-      }`}
+      className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-900 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
     >
       <Icon size={16} />
     </button>
