@@ -104,9 +104,14 @@ export default function Usuarios() {
     });
   };
 
+  const [recargando, setRecargando] = useState(false);
+
   const cargarUsuarios = async () => {
     try {
-      setCargando(true);
+      if (usuarios.length === 0) {
+        setCargando(true);
+      }
+      setRecargando(true);
       setMensaje(null);
 
       const { data } =
@@ -132,6 +137,7 @@ export default function Usuarios() {
       );
     } finally {
       setCargando(false);
+      setRecargando(false);
     }
   };
 

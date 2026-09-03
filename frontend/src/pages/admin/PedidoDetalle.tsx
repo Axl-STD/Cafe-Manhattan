@@ -562,7 +562,7 @@ function EstadoBadge({
       'border-blue-200 bg-blue-50 text-blue-700',
 
     'En camino':
-      'border-violet-200 bg-violet-50 text-violet-700',
+      'border-coffee-200 bg-coffee-50 text-coffee-700',
 
     Entregado:
       'border-emerald-200 bg-emerald-50 text-emerald-700',

@@ -207,6 +207,7 @@ export default function Administradores() {
   /* =======================================================
      CARGA
   ======================================================= */
+  const [recargando, setRecargando] = useState(false);
 
   const cargarAdministradores =
     async () => {
@@ -216,11 +217,14 @@ export default function Administradores() {
       }
 
       try {
-        setCargando(true);
+        if (administradores.length === 0) {
+          setCargando(true);
+        }
+        setRecargando(true);
 
         const { data } =
           await api.get(
-            '/admin/admins'
+            '/admin/administradores'
           );
 
         setAdministradores(
@@ -229,14 +233,20 @@ export default function Administradores() {
             : []
         );
       } catch (err: any) {
+        console.error(
+          'Error cargando administradores:',
+          err
+        );
+
         mostrarMensaje(
           'error',
           err.response?.data
             ?.error ||
-            'No fue posible cargar los usuarios administrativos.'
+            'Error al cargar la lista de administradores.'
         );
       } finally {
         setCargando(false);
+        setRecargando(false);
       }
     };
 

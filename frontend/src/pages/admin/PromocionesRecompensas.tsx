@@ -303,10 +303,15 @@ export default function PromocionesRecompensas() {
     });
   };
 
+  const [recargando, setRecargando] = useState(false);
+
   const cargarDatos =
     async () => {
       try {
-        setCargando(true);
+        if (promociones.length === 0 && recompensas.length === 0) {
+          setCargando(true);
+        }
+        setRecargando(true);
         setMensaje(null);
 
         if (
@@ -418,6 +423,7 @@ export default function PromocionesRecompensas() {
         );
       } finally {
         setCargando(false);
+        setRecargando(false);
       }
     };
 

@@ -30,9 +30,14 @@ export default function AdminBitacora() {
     cargarBitacora();
   }, []);
 
+  const [recargando, setRecargando] = useState(false);
+
   const cargarBitacora = async () => {
     try {
-      setCargando(true);
+      if (bitacora.length === 0) {
+        setCargando(true);
+      }
+      setRecargando(true);
       setError('');
 
       const { data } = await api.get('/admin/bitacora');
@@ -47,6 +52,7 @@ export default function AdminBitacora() {
       );
     } finally {
       setCargando(false);
+      setRecargando(false);
     }
   };
 
@@ -208,12 +214,12 @@ export default function AdminBitacora() {
         <button
           type="button"
           onClick={cargarBitacora}
-          disabled={cargando}
+          disabled={recargando || cargando}
           className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             size={16}
-            className={cargando ? 'animate-spin' : ''}
+            className={recargando || cargando ? 'animate-spin' : ''}
           />
           Actualizar
         </button>

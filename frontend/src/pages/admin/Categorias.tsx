@@ -110,10 +110,15 @@ export default function Categorias() {
     });
   };
 
+  const [recargando, setRecargando] = useState(false);
+
   const cargarCategorias =
     async () => {
       try {
-        setCargando(true);
+        if (categorias.length === 0) {
+          setCargando(true);
+        }
+        setRecargando(true);
         setMensaje(null);
 
         const { data } =
@@ -140,6 +145,7 @@ export default function Categorias() {
         );
       } finally {
         setCargando(false);
+        setRecargando(false);
       }
     };
 

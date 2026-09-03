@@ -513,7 +513,7 @@ export default function Pedidos() {
             icon: Truck,
 
             badge:
-              'border-violet-200 bg-violet-50 text-violet-700',
+              'border-coffee-200 bg-coffee-50 text-coffee-700',
           };
 
         case 'Entregado':
@@ -885,14 +885,14 @@ export default function Pedidos() {
           icon={
             <Truck
               size={18}
-              className="text-violet-600"
+              className="text-coffee-600"
             />
           }
           active={
             filtroEstado ===
             'En camino'
           }
-          activeClass="border-violet-300 bg-violet-50"
+          activeClass="border-coffee-300 bg-coffee-50"
           onClick={() =>
             setFiltroEstado(
               'En camino'

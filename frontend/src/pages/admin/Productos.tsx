@@ -165,10 +165,14 @@ export default function Productos() {
       texto,
     });
   };
+  const [recargando, setRecargando] = useState(false);
 
   const cargarDatos = async () => {
     try {
-      setCargando(true);
+      if (productos.length === 0) {
+        setCargando(true);
+      }
+      setRecargando(true);
       setMensaje(null);
 
       const [
@@ -204,12 +208,13 @@ export default function Productos() {
         'error',
         err.response?.data
           ?.error ||
-          'No fue posible cargar los productos.'
+          'Error al cargar los productos.'
       );
     } finally {
       setCargando(false);
+      setRecargando(false);
     }
-  };
+  };;
 
   /* =======================================================
      PRODUCTO
