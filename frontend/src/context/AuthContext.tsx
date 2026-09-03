@@ -182,6 +182,19 @@ export function AuthProvider({
      PERMISOS
   ======================================================= */
 
+const PERMISOS_POR_ROL: Record<string, string[]> = {
+  cliente: [],
+  pedidos: ['ver_pedidos', 'cambiar_estado_pedido'],
+  repartidor: ['ver_pedidos', 'cambiar_estado_pedido'],
+  supervisor: ['ver_pedidos', 'cambiar_estado_pedido', 'ver_usuarios', 'ver_productos', 'ver_recompensas', 'ver_promociones'],
+  administrador: ['ver_pedidos', 'cambiar_estado_pedido', 'ver_usuarios', 'gestionar_usuarios',
+                   'ver_productos', 'gestionar_productos', 'ver_recompensas', 'gestionar_recompensas',
+                   'ver_promociones', 'gestionar_promociones', 'ver_bitacora', 'gestionar_admins'],
+  admin: ['ver_pedidos', 'cambiar_estado_pedido', 'ver_usuarios', 'gestionar_usuarios',
+          'ver_productos', 'gestionar_productos', 'ver_recompensas', 'gestionar_recompensas',
+          'ver_promociones', 'gestionar_promociones', 'ver_bitacora', 'gestionar_admins'],
+};
+
   function tienePermiso(
     permiso: string
   ): boolean {
@@ -190,16 +203,15 @@ export function AuthProvider({
     }
 
     const rolLower = (usuario.rol || '').toLowerCase();
-    const esAdmin = usuario.tipo === 'admin' || ['administrador', 'admin', 'supervisor', 'pedidos'].some(r => rolLower.includes(r));
-    if (esAdmin) {
+    if (rolLower === 'administrador' || rolLower === 'admin') {
       return true;
     }
 
-    return (
-      usuario.permisos?.includes(
-        permiso
-      ) ?? false
-    );
+    const listaPermisos = usuario.permisos && usuario.permisos.length > 0
+      ? usuario.permisos
+      : PERMISOS_POR_ROL[rolLower] || [];
+
+    return listaPermisos.includes(permiso);
   }
 
   /*
@@ -211,9 +223,7 @@ export function AuthProvider({
     usuario !== null &&
     (
       usuario.tipo === "admin" ||
-      usuario.rol === "pedidos" ||
-      usuario.rol === "supervisor" ||
-      usuario.rol === "administrador"
+      ['pedidos', 'repartidor', 'supervisor', 'administrador', 'admin'].includes((usuario.rol || '').toLowerCase())
     );
 
   /* =======================================================

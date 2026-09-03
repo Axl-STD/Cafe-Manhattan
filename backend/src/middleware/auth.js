@@ -1,7 +1,7 @@
 const { verify } = require('../utils/jwt');
 
 // Roles administrativos en orden ascendente de privilegio
-const JERARQUIA = ['pedidos', 'supervisor', 'administrador'];
+const JERARQUIA = ['pedidos', 'repartidor', 'supervisor', 'administrador', 'admin'];
 
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
@@ -30,20 +30,25 @@ function requireRole(...roles) {
 function requirePermiso(permiso) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: 'No autenticado' });
-    if (['administrador', 'admin', 'supervisor', 'pedidos'].includes((req.user.rol || '').toLowerCase())) {
+    const rolLower = (req.user.rol || '').toLowerCase();
+    if (['administrador', 'admin'].includes(rolLower)) {
       return next();
     }
     const permisos = req.user.permisos || [];
-    if (!permisos.includes(permiso)) {
-      return res.status(403).json({ error: `Permiso requerido: ${permiso}` });
+    if (permisos.includes(permiso)) {
+      return next();
     }
-    next();
+    if (['ver_pedidos', 'cambiar_estado_pedido'].includes(permiso) && ['pedidos', 'repartidor', 'supervisor'].includes(rolLower)) {
+      return next();
+    }
+    return res.status(403).json({ error: `Permiso requerido: ${permiso}` });
   };
 }
 
 // Cualquier rol administrativo (no cliente)
 function requireAdmin(req, res, next) {
-  if (!req.user || !JERARQUIA.includes(req.user.rol)) {
+  const rolLower = (req.user?.rol || '').toLowerCase();
+  if (!req.user || !JERARQUIA.map(r => r.toLowerCase()).includes(rolLower)) {
     return res.status(403).json({ error: 'Acceso restringido al panel administrativo' });
   }
   next();
