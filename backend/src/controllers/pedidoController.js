@@ -240,8 +240,8 @@ async function revertirPedido(client, pedido) {
 
   const esTarjeta = String(pedido.metodo_pago || '').toLowerCase().includes('tarjeta');
   if (esTarjeta && Number(pedido.total) > 0) {
-    // Si pagó con tarjeta, el dinero cobrado se le devuelve en puntos (1 pto = Q0.10 -> Q1.00 = 10 puntos)
-    puntosReembolsoTarjeta = Math.round(Number(pedido.total) * 10);
+    // Regla global: Q1 = 1 punto. El reembolso con tarjeta devuelve 1 punto por cada Quetzal pagado.
+    puntosReembolsoTarjeta = Math.round(Number(pedido.total));
   }
 
   const ajustePuntos = canjeados - ganados + puntosReembolsoTarjeta;
