@@ -662,7 +662,7 @@ export default function Usuarios() {
                   .value as FiltroEstado
               )
             }
-            className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 outline-none transition-all focus:border-coffee-300 focus:bg-white focus:ring-2 focus:ring-coffee-500/10"
+            className="admin-select"
           >
             <option value="Todos">
               Todos los usuarios
@@ -682,16 +682,41 @@ export default function Usuarios() {
 
         <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3, 4].map(
-                (item) => (
-                  <div
-                    key={item}
-                    className="h-20 animate-pulse rounded-xl bg-gray-100"
-                  />
-                )
-              )}
-            </div>
+            <table className="w-full min-w-[1100px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Cliente</th>
+                  <th className="px-6 py-4 font-semibold">Contacto</th>
+                  <th className="px-6 py-4 font-semibold">Puntos</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  <th className="px-6 py-4 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-4">
+                        <div className="h-11 w-11 rounded-full bg-gray-200/70" />
+                        <div className="space-y-2">
+                          <div className="h-4 w-32 rounded bg-gray-200/70" />
+                          <div className="h-3 w-40 rounded bg-gray-100" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-5">
+                      <div className="space-y-2">
+                        <div className="h-4 w-36 rounded bg-gray-200/70" />
+                        <div className="h-3 w-24 rounded bg-gray-100" />
+                      </div>
+                    </td>
+                    <td className="px-6 py-5"><div className="h-6 w-20 rounded-lg bg-gray-200/70" /></td>
+                    <td className="px-6 py-5"><div className="h-6 w-16 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-5 text-right"><div className="ml-auto h-8 w-24 rounded-xl bg-gray-200/70" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : usuariosFiltrados.length >
             0 ? (
             <table className="w-full min-w-[1100px] text-left">

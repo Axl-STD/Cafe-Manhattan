@@ -333,14 +333,26 @@ export default function AdminBitacora() {
 
         <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3, 4, 5].map((item) => (
-                <div
-                  key={item}
-                  className="h-16 animate-pulse rounded-xl bg-gray-100"
-                />
-              ))}
-            </div>
+            <table className="w-full min-w-[950px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Fecha</th>
+                  <th className="px-6 py-4 font-semibold">Administrador</th>
+                  <th className="px-6 py-4 font-semibold">Acción</th>
+                  <th className="px-6 py-4 font-semibold">Detalle</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-4"><div className="h-4 w-32 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-4 w-36 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-6 w-24 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-4 w-48 rounded bg-gray-200/70" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : registrosFiltrados.length > 0 ? (
             <table className="w-full min-w-[950px] text-left">
               <thead className="bg-gray-50/80">

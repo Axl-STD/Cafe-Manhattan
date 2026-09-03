@@ -610,7 +610,7 @@ export default function Categorias() {
                     .value as FiltroEstado
                 )
               }
-              className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 outline-none transition-all focus:border-coffee-300 focus:bg-white focus:ring-2 focus:ring-coffee-500/10"
+              className="admin-select"
             >
               <option value="Todas">
                 Todos los estados
@@ -633,7 +633,7 @@ export default function Categorias() {
               disabled={
                 cargando
               }
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-800 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-800 disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw
                 size={16}
@@ -655,16 +655,31 @@ export default function Categorias() {
 
         <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3, 4].map(
-                (item) => (
-                  <div
-                    key={item}
-                    className="h-16 animate-pulse rounded-xl bg-gray-100"
-                  />
-                )
-              )}
-            </div>
+            <table className="w-full min-w-[650px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="w-28 px-6 py-4 font-semibold">ID</th>
+                  <th className="px-6 py-4 font-semibold">Categoría</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  {puedeGestionar && <th className="px-6 py-4 text-right font-semibold">Acción</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-5"><div className="h-4 w-12 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-gray-200/70" />
+                        <div className="h-4 w-32 rounded bg-gray-200/70" />
+                      </div>
+                    </td>
+                    <td className="px-6 py-5"><div className="h-6 w-16 rounded-full bg-gray-200/70" /></td>
+                    {puedeGestionar && <td className="px-6 py-5 text-right"><div className="ml-auto h-8 w-16 rounded-xl bg-gray-200/70" /></td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : categoriasFiltradas.length >
             0 ? (
             <table className="w-full min-w-[650px] text-left">

@@ -891,9 +891,37 @@ export default function Administradores() {
         </div>
 
         {cargando ? (
-          <div className="flex min-h-72 items-center justify-center text-sm text-gray-400">
-            Cargando usuarios
-            administrativos...
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[900px] text-left">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50/70 text-xs uppercase tracking-wide text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Usuario</th>
+                  <th className="px-6 py-4 font-semibold">Rol</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  <th className="px-6 py-4 font-semibold">Registro</th>
+                  <th className="px-6 py-4 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-11 w-11 rounded-xl bg-gray-200/70" />
+                        <div className="space-y-2">
+                          <div className="h-4 w-32 rounded bg-gray-200/70" />
+                          <div className="h-3 w-40 rounded bg-gray-100" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4"><div className="h-6 w-20 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-6 w-16 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-4 w-24 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4 text-right"><div className="ml-auto h-8 w-20 rounded-xl bg-gray-200/70" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : administradoresFiltrados.length ===
           0 ? (
@@ -976,7 +1004,7 @@ export default function Administradores() {
                                 </p>
 
                                 {esMismoUsuario && (
-                                  <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-600">
+                                  <span className="rounded-full bg-coffee-100/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-coffee-800">
                                     Tú
                                   </span>
                                 )}
@@ -1008,25 +1036,15 @@ export default function Administradores() {
                         </td>
 
                         <td className="px-6 py-4">
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                              admin.activo
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                : 'border-red-200 bg-red-50 text-red-600'
-                            }`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                admin.activo
-                                  ? 'bg-emerald-500'
-                                  : 'bg-red-500'
-                              }`}
-                            />
-
-                            {admin.activo
-                              ? 'Activo'
-                              : 'Inactivo'}
-                          </span>
+                          {admin.activo ? (
+                            <span className="inline-flex items-center rounded-full border border-coffee-200 bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-800">
+                              Activo
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">
+                              Inactivo
+                            </span>
+                          )}
                         </td>
 
                         <td className="px-6 py-4 text-sm text-gray-500">

@@ -956,7 +956,7 @@ export default function Productos() {
                   e.target.value
                 )
               }
-              className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 outline-none"
+              className="admin-select"
             >
               <option value="Todas">
                 Todas las categorías
@@ -990,7 +990,7 @@ export default function Productos() {
                     .value as FiltroDisponibilidad
                 )
               }
-              className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 outline-none"
+              className="admin-select"
             >
               <option value="Todos">
                 Todos los estados
@@ -1013,7 +1013,7 @@ export default function Productos() {
               disabled={
                 cargando
               }
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-50 cursor-pointer"
             >
               <RefreshCw
                 size={16}
@@ -1031,16 +1031,38 @@ export default function Productos() {
 
         <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3, 4].map(
-                (item) => (
-                  <div
-                    key={item}
-                    className="h-16 animate-pulse rounded-xl bg-gray-100"
-                  />
-                )
-              )}
-            </div>
+            <table className="w-full min-w-[950px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Producto</th>
+                  <th className="px-6 py-4 font-semibold">Categoría</th>
+                  <th className="px-6 py-4 font-semibold">Precio</th>
+                  <th className="px-6 py-4 font-semibold">Stock</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  {puedeGestionar && <th className="px-6 py-4 text-right font-semibold">Acciones</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 rounded-xl bg-gray-200/70" />
+                        <div className="space-y-2">
+                          <div className="h-4 w-36 rounded bg-gray-200/70" />
+                          <div className="h-3 w-48 rounded bg-gray-100" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4"><div className="h-4 w-20 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-4 w-16 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-6 w-20 rounded-xl bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-6 w-16 rounded-full bg-gray-200/70" /></td>
+                    {puedeGestionar && <td className="px-6 py-4 text-right"><div className="ml-auto h-8 w-16 rounded-xl bg-gray-200/70" /></td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : productosFiltrados.length >
             0 ? (
             <table className="w-full min-w-[950px] text-left">
@@ -1105,16 +1127,17 @@ export default function Productos() {
                             </div>
                           )}
 
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-gray-900">
+                          <div>
+                            <p className="font-semibold text-gray-900">
                               {
                                 producto.nombre
                               }
                             </p>
 
-                            <p className="mt-1 max-w-xs truncate text-xs text-gray-400">
-                              {producto.descripcion ||
-                                'Sin descripción'}
+                            <p className="mt-0.5 line-clamp-1 text-xs text-gray-400">
+                              {
+                                producto.descripcion
+                              }
                             </p>
                           </div>
                         </div>
@@ -1146,14 +1169,8 @@ export default function Productos() {
                               )
                             }
                             title="Ajustar inventario"
-                            className="inline-flex items-center gap-2 rounded-xl border border-coffee-200 bg-coffee-50/60 px-3 py-2 text-sm font-semibold text-coffee-800 transition-colors hover:bg-coffee-100/80"
+                            className="inline-flex items-center rounded-xl border border-coffee-200/80 bg-coffee-50/60 px-3 py-1.5 text-xs font-semibold text-coffee-800 transition-colors hover:bg-coffee-100/80 cursor-pointer"
                           >
-                            <Warehouse
-                              size={
-                                15
-                              }
-                            />
-
                             {
                               producto.stock
                             }{' '}
@@ -1186,28 +1203,11 @@ export default function Productos() {
                             <button
                               type="button"
                               onClick={() =>
-                                abrirStock(
-                                  producto
-                                )
-                              }
-                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-900"
-                              title="Ajustar inventario"
-                            >
-                              <Warehouse
-                                size={
-                                  16
-                                }
-                              />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
                                 abrirModal(
                                   producto
                                 )
                               }
-                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-900"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-900 cursor-pointer"
                               title="Editar producto"
                             >
                               <Edit3
@@ -1225,7 +1225,7 @@ export default function Productos() {
                                     producto
                                   )
                                 }
-                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-400 transition-colors hover:bg-stone-100 hover:text-gray-700"
+                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-400 transition-colors hover:bg-stone-100 hover:text-gray-700 cursor-pointer"
                                 title="Desactivar producto"
                               >
                                 <XCircle
