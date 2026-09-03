@@ -495,7 +495,7 @@ export default function AdminDashboard() {
                   <TrendingUp size={18} />
                 </div>
 
-                <h2 className="text-lg font-bold text-gray-950 capitalize">
+                <h2 className="text-lg font-bold text-gray-950">
                   Pedidos durante el mes de {estadisticasMes.nombreMes}
                 </h2>
               </div>
