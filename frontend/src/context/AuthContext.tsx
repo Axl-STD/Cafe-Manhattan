@@ -189,6 +189,12 @@ export function AuthProvider({
       return false;
     }
 
+    const rolLower = (usuario.rol || '').toLowerCase();
+    const esAdmin = usuario.tipo === 'admin' || ['administrador', 'admin', 'supervisor', 'pedidos'].some(r => rolLower.includes(r));
+    if (esAdmin) {
+      return true;
+    }
+
     return (
       usuario.permisos?.includes(
         permiso

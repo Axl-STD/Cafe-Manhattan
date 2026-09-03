@@ -48,7 +48,9 @@ export function ClienteRoute() {
 
 export function AdminRoute() {
   const { usuario, token } = useAuth();
-  const esAdmin = usuario?.rol && ['administrador', 'admin', 'supervisor', 'pedidos'].includes(usuario.rol.toLowerCase());
+  const rolLower = (usuario?.rol || '').toLowerCase();
+  const tipoLower = (usuario?.tipo || '').toLowerCase();
+  const esAdmin = tipoLower === 'admin' || ['administrador', 'admin', 'supervisor', 'pedidos'].some(r => rolLower.includes(r));
 
   if (!usuario || !token || !esAdmin) {
     return <Navigate to="/login" replace />;
