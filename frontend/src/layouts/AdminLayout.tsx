@@ -15,6 +15,7 @@ import {
   Award,
   Bell,
   ClipboardList,
+  Coffee,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -275,7 +276,7 @@ export default function AdminLayout() {
 
     return (
       <>
-        {/* LOGO */}
+        {/* ENCABEZADO SIDEBAR */}
 
         <div
           className={`flex h-20 items-center border-b border-white/10 ${
@@ -285,22 +286,14 @@ export default function AdminLayout() {
           }`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/10 p-1.5 shadow-sm ring-1 ring-white/15 transition-transform hover:scale-105">
-              <img
-                src={logoSmall}
-                alt="Logo Café Manhattan"
-                className="h-full w-full object-contain"
-              />
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 text-white shadow-sm ring-1 ring-white/15">
+              <Coffee size={20} />
             </div>
 
             {mostrarExpandido && (
               <div className="min-w-0">
-                <p className="truncate font-display text-base font-semibold text-white">
-                  Café Manhattan
-                </p>
-
-                <p className="truncate text-xs text-white/45">
-                  {obtenerNombreRol()}
+                <p className="font-display text-sm font-bold leading-tight text-white">
+                  Sistema de Gestión Cafetería Manhattan
                 </p>
               </div>
             )}
@@ -487,6 +480,10 @@ export default function AdminLayout() {
             >
               <Menu size={20} />
             </button>
+
+            <span className="font-display text-sm font-bold text-gray-900 sm:text-base">
+              Sistema de Gestión Cafetería Manhattan
+            </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
