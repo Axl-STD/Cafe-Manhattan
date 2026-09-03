@@ -1065,7 +1065,7 @@ export default function Productos() {
             </table>
           ) : productosFiltrados.length >
             0 ? (
-            <table className="w-full min-w-[950px] text-left">
+            <table className="w-full min-w-[950px] text-left animate-fade-in">
               <thead className="bg-gray-50/80">
                 <tr className="text-xs uppercase tracking-wider text-gray-400">
                   <th className="px-6 py-4 font-semibold">

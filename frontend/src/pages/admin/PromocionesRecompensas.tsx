@@ -1400,7 +1400,7 @@ export default function PromocionesRecompensas() {
                     .value as FiltroEstado
                 )
               }
-              className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 outline-none"
+              className="admin-select"
             >
               <option value="Todos">
                 Todos
@@ -1423,7 +1423,7 @@ export default function PromocionesRecompensas() {
               disabled={
                 cargando
               }
-              className="rounded-xl border border-gray-200 p-2.5 text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
               title="Actualizar"
             >
               <RefreshCw
@@ -1439,8 +1439,27 @@ export default function PromocionesRecompensas() {
         </div>
 
         {cargando ? (
-          <div className="p-12 text-center text-gray-400">
-            Cargando información...
+          <div className="admin-scrollbar overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Nombre</th>
+                  <th className="px-6 py-4 font-semibold">Detalle</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  <th className="px-6 py-4 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-5"><div className="h-4 w-36 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-5"><div className="h-4 w-48 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-5"><div className="h-6 w-16 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-5 text-right"><div className="ml-auto h-8 w-16 rounded-xl bg-gray-200/70" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : tabActual ===
           'promociones' ? (
@@ -2032,7 +2051,7 @@ function PromocionesTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[750px]">
+      <table className="w-full min-w-[750px] animate-fade-in">
         <thead className="bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-400">
           <tr>
             <th className="px-6 py-4 font-semibold">
@@ -2176,7 +2195,7 @@ function RecompensasTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[900px]">
+      <table className="w-full min-w-[900px] animate-fade-in">
         <thead className="bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-400">
           <tr>
             <th className="px-6 py-4 font-semibold">

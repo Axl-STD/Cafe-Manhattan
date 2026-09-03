@@ -15,6 +15,7 @@ import {
   Package,
   RefreshCw,
   ShoppingCart,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 
@@ -47,6 +48,8 @@ export default function AdminDashboard() {
       null
     );
 
+  const [pedidosMes, setPedidosMes] = useState<any[]>([]);
+
   const [cargando, setCargando] =
     useState(true);
 
@@ -68,12 +71,22 @@ export default function AdminDashboard() {
         setCargando(true);
         setError('');
 
-        const { data } =
-          await api.get(
-            '/admin/dashboard'
-          );
+        const promises: Promise<any>[] = [api.get('/admin/dashboard')];
+        if (puedeVerPedidos) {
+          promises.push(api.get('/admin/pedidos'));
+        }
 
-        setStats(data);
+        const res = await Promise.allSettled(promises);
+
+        if (res[0].status === 'fulfilled') {
+          setStats(res[0].value.data);
+        } else {
+          throw res[0].reason;
+        }
+
+        if (res[1] && res[1].status === 'fulfilled' && Array.isArray(res[1].value.data)) {
+          setPedidosMes(res[1].value.data);
+        }
       } catch (err: any) {
         console.error(
           'Error cargando dashboard:',
@@ -242,6 +255,56 @@ export default function AdminDashboard() {
       puedeVerUsuarios,
     ]);
 
+  const estadisticasMes = useMemo(() => {
+    const ahora = new Date();
+    const anio = ahora.getFullYear();
+    const mes = ahora.getMonth();
+    const diasEnMes = new Date(anio, mes + 1, 0).getDate();
+
+    const conteoPorDia: Record<number, number> = {};
+    for (let i = 1; i <= diasEnMes; i++) {
+      conteoPorDia[i] = 0;
+    }
+
+    pedidosMes.forEach((p) => {
+      if (!p.created_at) return;
+      const f = new Date(p.created_at);
+      if (f.getFullYear() === anio && f.getMonth() === mes) {
+        const dia = f.getDate();
+        conteoPorDia[dia] = (conteoPorDia[dia] || 0) + 1;
+      }
+    });
+
+    const datos = Object.entries(conteoPorDia).map(([dia, cantidad]) => ({
+      dia: Number(dia),
+      cantidad,
+    }));
+
+    const maxCantidad = Math.max(...datos.map((d) => d.cantidad), 1);
+    const totalMes = datos.reduce((acc, curr) => acc + curr.cantidad, 0);
+    const diaPeak = datos.reduce(
+      (max, curr) => (curr.cantidad > max.cantidad ? curr : max),
+      datos[0] || { dia: 1, cantidad: 0 }
+    );
+
+    const promedioDiario = (totalMes / (ahora.getDate() || 1)).toFixed(1);
+
+    const nombreMes = ahora.toLocaleDateString('es-GT', {
+      month: 'long',
+      year: 'numeric',
+    });
+
+    return {
+      diasEnMes,
+      datos,
+      maxCantidad,
+      totalMes,
+      diaPeak,
+      promedioDiario,
+      nombreMes,
+    };
+  }, [pedidosMes]);
+
   /* =======================================================
      CARGANDO
   ======================================================= */
@@ -279,10 +342,6 @@ export default function AdminDashboard() {
     return (
       <div className="space-y-6">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Panel administrativo
-          </p>
-
           <h1 className="admin-page-title">
             Resumen de Operaciones
           </h1>
@@ -338,15 +397,11 @@ export default function AdminDashboard() {
   ======================================================= */
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {/* ENCABEZADO */}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Panel administrativo
-          </p>
-
           <h1 className="admin-page-title">
             Resumen de Operaciones
           </h1>
@@ -426,6 +481,102 @@ export default function AdminDashboard() {
               );
             }
           )}
+        </section>
+      )}
+
+      {/* ESTADÍSTICA DE PEDIDOS POR DÍA EN EL MES */}
+
+      {puedeVerPedidos && (
+        <section className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-sm">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
+            <div>
+              <div className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-800 border border-coffee-100/60">
+                  <TrendingUp size={18} />
+                </div>
+
+                <h2 className="text-lg font-bold text-gray-950">
+                  Pedidos por día en el mes
+                </h2>
+              </div>
+
+              <p className="mt-1 text-xs text-gray-400 capitalize">
+                Estadísticas de {estadisticasMes.nombreMes}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs">
+              <span className="inline-flex items-center rounded-xl border border-coffee-200/80 bg-coffee-50/70 px-3.5 py-1.5 font-semibold text-coffee-900">
+                Total del mes:&nbsp;<strong className="font-bold text-coffee-950">{estadisticasMes.totalMes} pedidos</strong>
+              </span>
+
+              <span className="inline-flex items-center rounded-xl border border-gray-200 bg-stone-50/80 px-3 py-1.5 font-medium text-gray-700">
+                Promedio:&nbsp;<strong className="font-semibold text-gray-900">{estadisticasMes.promedioDiario}/día</strong>
+              </span>
+
+              <span className="inline-flex items-center rounded-xl border border-gray-200 bg-stone-50/80 px-3 py-1.5 font-medium text-gray-700">
+                Día pico:&nbsp;<strong className="font-semibold text-gray-900">Día {estadisticasMes.diaPeak.dia} ({estadisticasMes.diaPeak.cantidad} p.)</strong>
+              </span>
+            </div>
+          </div>
+
+          {/* GRÁFICA DE BARRAS */}
+
+          <div className="relative pt-6 pb-2">
+            <div className="flex items-end justify-between gap-1 sm:gap-2 h-44 border-b border-gray-100 px-1">
+              {estadisticasMes.datos.map((item) => {
+                const pct = Math.max(
+                  6,
+                  (item.cantidad / estadisticasMes.maxCantidad) * 100
+                );
+                const esHoy = item.dia === new Date().getDate();
+
+                return (
+                  <div
+                    key={item.dia}
+                    className="group relative flex flex-1 flex-col items-center h-full justify-end cursor-pointer"
+                  >
+                    {/* TOOLTIP */}
+
+                    <div className="pointer-events-none absolute -top-10 opacity-0 transition-all group-hover:opacity-100 group-hover:-top-12 z-30 whitespace-nowrap rounded-xl bg-coffee-950 px-3 py-1.5 text-xs font-semibold text-white shadow-xl">
+                      Día {item.dia}: {item.cantidad}{' '}
+                      {item.cantidad === 1 ? 'pedido' : 'pedidos'}
+                    </div>
+
+                    {/* BARRA */}
+
+                    <div
+                      style={{ height: `${pct}%` }}
+                      className={`w-full max-w-[20px] sm:max-w-[26px] rounded-t-lg transition-all duration-300 group-hover:bg-coffee-600 ${
+                        item.cantidad > 0
+                          ? esHoy
+                            ? 'bg-coffee-800 ring-2 ring-coffee-400'
+                            : 'bg-coffee-950/85'
+                          : 'bg-gray-100'
+                      }`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* ETIQUETAS DE DÍAS */}
+
+            <div className="flex items-center justify-between gap-1 sm:gap-2 mt-3 px-1 text-[10px] font-semibold text-gray-400">
+              {estadisticasMes.datos.map((item) => (
+                <span
+                  key={item.dia}
+                  className={`flex-1 text-center ${
+                    item.dia === new Date().getDate()
+                      ? 'font-bold text-coffee-900 scale-110'
+                      : ''
+                  }`}
+                >
+                  {item.dia}
+                </span>
+              ))}
+            </div>
+          </div>
         </section>
       )}
 

@@ -682,7 +682,7 @@ export default function Categorias() {
             </table>
           ) : categoriasFiltradas.length >
             0 ? (
-            <table className="w-full min-w-[650px] text-left">
+            <table className="w-full min-w-[650px] text-left animate-fade-in">
               <thead className="bg-gray-50/80">
                 <tr className="text-xs uppercase tracking-wider text-gray-400">
                   <th className="w-28 px-6 py-4 font-semibold">
