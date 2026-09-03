@@ -802,13 +802,7 @@ export default function Usuarios() {
                         {/* PUNTOS */}
 
                         <td className="px-6 py-5">
-                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-700">
-                            <Award
-                              size={
-                                14
-                              }
-                            />
-
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-coffee-200/60 bg-coffee-50 px-3 py-1.5 text-sm font-bold text-coffee-800">
                             {Number(
                               usuario.puntos ||
                                 0
@@ -821,15 +815,11 @@ export default function Usuarios() {
 
                         <td className="px-6 py-5">
                           {usuario.activo ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-
+                            <span className="inline-flex items-center rounded-full border border-coffee-200 bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-800">
                               Activo
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
-                              <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
-
+                            <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">
                               Suspendido
                             </span>
                           )}
@@ -841,15 +831,9 @@ export default function Usuarios() {
                           <div className="flex items-center justify-end gap-2">
                             <Link
                               to={`/admin/usuarios/${usuario.id}`}
-                              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-500 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-700"
+                              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-600 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-900"
                               title="Ver detalle del cliente"
                             >
-                              <Eye
-                                size={
-                                  15
-                                }
-                              />
-
                               Ver detalle
                             </Link>
 

@@ -724,26 +724,17 @@ export default function Categorias() {
                                 categoria.nombre
                               }
                             </p>
-
-                            <p className="mt-0.5 text-xs text-gray-400">
-                              Sección del
-                              menú
-                            </p>
                           </div>
                         </div>
                       </td>
 
                       <td className="px-6 py-5">
                         {categoria.activo ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-
+                          <span className="inline-flex items-center rounded-full border border-coffee-200 bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-800">
                             Activa
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
-                            <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
-
+                          <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">
                             Inactiva
                           </span>
                         )}
@@ -759,14 +750,8 @@ export default function Categorias() {
                                   categoria
                                 )
                               }
-                              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-500 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-700"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-900"
                             >
-                              <Edit3
-                                size={
-                                  15
-                                }
-                              />
-
                               Editar
                             </button>
                           </div>

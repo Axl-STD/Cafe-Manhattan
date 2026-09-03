@@ -1146,18 +1146,7 @@ export default function Productos() {
                               )
                             }
                             title="Ajustar inventario"
-                            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
-                              Number(
-                                producto.stock
-                              ) <= 0
-                                ? 'border-red-200 bg-red-50 text-red-600'
-                                : Number(
-                                      producto.stock
-                                    ) <=
-                                    5
-                                  ? 'border-amber-200 bg-amber-50 text-amber-700'
-                                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-                            }`}
+                            className="inline-flex items-center gap-2 rounded-xl border border-coffee-200 bg-coffee-50/60 px-3 py-2 text-sm font-semibold text-coffee-800 transition-colors hover:bg-coffee-100/80"
                           >
                             <Warehouse
                               size={
@@ -1181,13 +1170,11 @@ export default function Productos() {
 
                       <td className="px-6 py-4">
                         {producto.disponible ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          <span className="inline-flex items-center rounded-full border border-coffee-200 bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-800">
                             Activo
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
-                            <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+                          <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">
                             Inactivo
                           </span>
                         )}
@@ -1203,7 +1190,7 @@ export default function Productos() {
                                   producto
                                 )
                               }
-                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-gray-50"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-900"
                               title="Ajustar inventario"
                             >
                               <Warehouse
@@ -1220,7 +1207,7 @@ export default function Productos() {
                                   producto
                                 )
                               }
-                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-700"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-900"
                               title="Editar producto"
                             >
                               <Edit3
@@ -1238,7 +1225,7 @@ export default function Productos() {
                                     producto
                                   )
                                 }
-                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-100 text-red-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-400 transition-colors hover:bg-stone-100 hover:text-gray-700"
                                 title="Desactivar producto"
                               >
                                 <XCircle
