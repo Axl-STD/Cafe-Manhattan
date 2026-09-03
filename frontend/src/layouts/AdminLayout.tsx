@@ -423,15 +423,9 @@ export default function AdminLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#F5F4F1] font-sans text-gray-900">
-      {/* SIDEBAR ESCRITORIO CONTRÁCTIL */}
+      {/* SIDEBAR ESCRITORIO */}
 
-      <aside
-        className={`relative z-20 hidden flex-col bg-[#171717] transition-all duration-300 ease-in-out lg:flex ${
-          sidebarOpen
-            ? 'w-64 opacity-100'
-            : 'w-0 opacity-0 overflow-hidden pointer-events-none'
-        }`}
-      >
+      <aside className="relative hidden w-[76px] flex-col bg-[#171717] lg:flex">
         <SidebarContent isMobile={false} />
       </aside>
 
@@ -480,26 +474,18 @@ export default function AdminLayout() {
 
         <header className="relative z-30 flex h-16 flex-shrink-0 items-center justify-between border-b border-gray-200/80 bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            {/* BOTÓN MENÚ NAVEGACIÓN */}
+            {/* MENÚ MÓVIL */}
 
             <button
               type="button"
-              onClick={() => {
-                if (window.innerWidth >= 1024) {
-                  setSidebarOpen((prev) => !prev);
-                } else {
-                  setMobileSidebarOpen((prev) => !prev);
-                }
-              }}
-              className="rounded-xl p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
-              aria-label="Alternar menú de navegación"
+              onClick={() =>
+                setMobileSidebarOpen(true)
+              }
+              className="rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:hidden"
+              aria-label="Abrir menú"
             >
               <Menu size={20} />
             </button>
-
-            <span className="font-display text-sm font-bold text-gray-900 sm:text-base">
-              Sistema de Gestión Cafetería Manhattan
-            </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
