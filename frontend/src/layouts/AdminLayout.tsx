@@ -70,7 +70,7 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notificacionesOpen, setNotificacionesOpen] = useState(false);
-  const [mostrarBienvenida, setMostrarBienvenida] = useState(true);
+  const [indiceTitulo, setIndiceTitulo] = useState(0);
   const [animandoTitulo, setAnimandoTitulo] = useState(false);
 
   const [pedidosRecientes, setPedidosRecientes] =
@@ -78,21 +78,28 @@ export default function AdminLayout() {
 
   const notificacionesRef = useRef<HTMLDivElement>(null);
 
+  const esDashboard = location.pathname.includes('/dashboard');
+
   /* =======================================================
-     TRANSICIÓN INICIAL DE BIENVENIDA A TÍTULO DE MÓDULO
+     BUCLE DE TÍTULO CADA 5 SEGUNDOS SOLO EN DASHBOARD
   ======================================================= */
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    if (!esDashboard) {
+      setIndiceTitulo(1);
+      return;
+    }
+
+    const interval = setInterval(() => {
       setAnimandoTitulo(true);
       setTimeout(() => {
-        setMostrarBienvenida(false);
+        setIndiceTitulo((prev) => (prev === 0 ? 1 : 0));
         setAnimandoTitulo(false);
       }, 300);
-    }, 2500);
+    }, 5000);
 
-    return () => clearTimeout(timer);
-  }, []);
+    return () => clearInterval(interval);
+  }, [esDashboard]);
 
   const obtenerTituloModulo = (path: string) => {
     if (path.includes('/dashboard')) return 'Resumen de Operaciones';
@@ -306,39 +313,9 @@ export default function AdminLayout() {
 
     return (
       <>
-        {/* ENCABEZADO SIDEBAR */}
-
-        <div
-          className={`flex h-16 items-center border-b border-white/10 ${
-            mostrarExpandido
-              ? 'px-5'
-              : 'justify-center px-3'
-          }`}
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-transparent">
-              <img
-                src={logoSmall}
-                alt="Logo Café Manhattan"
-                className="h-full w-full object-contain"
-                loading="eager"
-                decoding="sync"
-              />
-            </div>
-
-            {mostrarExpandido && (
-              <div className="min-w-0">
-                <p className="font-display text-sm font-bold leading-tight text-white">
-                  Sistema de Gestión Cafetería Manhattan
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* NAVEGACIÓN */}
 
-        <nav className="admin-scrollbar flex-1 overflow-y-auto px-3 py-6">
+        <nav className="admin-scrollbar flex-1 overflow-y-auto px-3 py-3">
           <div className="space-y-1.5">
             {navItemsVisibles.map((item) => {
               const Icon = item.icon;
@@ -524,8 +501,10 @@ export default function AdminLayout() {
                 animandoTitulo ? 'opacity-0' : 'opacity-100'
               }`}
             >
-              {mostrarBienvenida
-                ? 'Sistema de Gestión Cafetería Manhattan'
+              {esDashboard
+                ? (indiceTitulo === 0
+                    ? 'Sistema de Gestión Cafetería Manhattan'
+                    : 'Resumen de Operaciones')
                 : obtenerTituloModulo(location.pathname)}
             </span>
           </div>
