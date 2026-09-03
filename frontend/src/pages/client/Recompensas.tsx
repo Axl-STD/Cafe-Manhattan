@@ -9,13 +9,17 @@ import api from "../../api/axios";
 
 export default function Recompensas() {
     const { usuario } = useAuth();
-    const [puntos, setPuntos] = useState(usuario?.puntos || 0);
+    const [puntos, setPuntos] = useState<number>(() => usuario?.puntos ?? 0);
+    const [cargandoPuntos, setCargandoPuntos] = useState<boolean>(!usuario?.puntos);
 
     useEffect(() => {
         if (usuario) {
             api.get('/cliente/perfil')
-                .then(res => setPuntos(res.data.puntos ?? 0))
-                .catch(err => console.error("Error obteniendo puntos", err));
+                .then(res => setPuntos(res.data.puntos ?? usuario.puntos ?? 0))
+                .catch(err => console.error("Error obteniendo puntos", err))
+                .finally(() => setCargandoPuntos(false));
+        } else {
+            setCargandoPuntos(false);
         }
     }, [usuario]);
 
@@ -41,6 +45,10 @@ export default function Recompensas() {
                                 Iniciar Sesión
                             </Link>
                         </div>
+                    </div>
+                ) : cargandoPuntos ? (
+                    <div className="flex items-center justify-center py-12">
+                        <div className="w-10 h-10 border-4 border-[#8c6756] border-t-transparent rounded-full animate-spin"></div>
                     </div>
                 ) : (
                     puntos === 0 ? (

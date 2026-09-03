@@ -2,11 +2,29 @@ const db = require('../config/db');
 
 async function listarVigentes(req, res, next) {
   try {
-    const { rows } = await db.query(
-      `SELECT * FROM promociones WHERE activo = true
-       AND CURRENT_DATE BETWEEN fecha_inicio AND fecha_fin ORDER BY id DESC`
+    let rows;
+    try {
+      const result = await db.query(
+        `SELECT * FROM promociones WHERE activo = true
+         AND (fecha_inicio IS NULL OR fecha_inicio <= CURRENT_DATE)
+         AND (fecha_fin IS NULL OR fecha_fin >= CURRENT_DATE)
+         ORDER BY id DESC`
+      );
+      rows = result.rows;
+    } catch {
+      const fallbackResult = await db.query(`SELECT * FROM promociones WHERE activo = true ORDER BY id DESC`);
+      rows = fallbackResult.rows;
+    }
+
+    if (!req.user) {
+      return res.json(rows.map((p) => ({ ...p, is_applied: false })));
+    }
+    const { rows: usos } = await db.query(
+      'SELECT promocion_id FROM uso_promociones WHERE usuario_id = $1',
+      [req.user.id]
     );
-    res.json(rows);
+    const usadas = new Set(usos.map((u) => u.promocion_id));
+    res.json(rows.map((p) => ({ ...p, is_applied: usadas.has(p.id) })));
   } catch (err) { next(err); }
 }
 

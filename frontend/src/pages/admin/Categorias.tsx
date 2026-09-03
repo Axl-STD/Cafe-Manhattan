@@ -110,10 +110,15 @@ export default function Categorias() {
     });
   };
 
+  const [recargando, setRecargando] = useState(false);
+
   const cargarCategorias =
     async () => {
       try {
-        setCargando(true);
+        if (categorias.length === 0) {
+          setCargando(true);
+        }
+        setRecargando(true);
         setMensaje(null);
 
         const { data } =
@@ -140,6 +145,7 @@ export default function Categorias() {
         );
       } finally {
         setCargando(false);
+        setRecargando(false);
       }
     };
 
@@ -339,26 +345,8 @@ export default function Categorias() {
 
   return (
     <div className="space-y-6">
-      {/* =================================================
-          ENCABEZADO
-      ================================================= */}
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Organización del menú
-          </p>
-
-          <h1 className="admin-page-title">
-            Gestión de Categorías
-          </h1>
-
-          <p className="admin-page-description">
-            {puedeGestionar
-              ? 'Organiza los productos del menú en categorías simples y fáciles de administrar.'
-              : 'Consulta las categorías utilizadas para organizar los productos del menú.'}
-          </p>
-        </div>
+      {/* ENCABEZADO Y ACCIONES */}
+      <div className="flex items-center justify-end">
 
         {puedeGestionar && (
           <button
@@ -380,7 +368,7 @@ export default function Categorias() {
       ================================================= */}
 
       {!puedeGestionar && (
-        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-coffee-200 bg-coffee-50 p-4 text-coffee-800">
           <Eye
             size={20}
             className="mt-0.5 flex-shrink-0"
@@ -389,14 +377,6 @@ export default function Categorias() {
           <div>
             <p className="text-sm font-semibold">
               Modo consulta
-            </p>
-
-            <p className="mt-1 text-sm text-blue-600">
-              Puedes consultar las
-              categorías y su estado,
-              pero tu rol no tiene
-              permisos para crearlas
-              o modificarlas.
             </p>
           </div>
         </div>
@@ -468,31 +448,34 @@ export default function Categorias() {
               'Todas'
             )
           }
-          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado ===
-            'Todas'
-              ? 'border-coffee-300 bg-coffee-50'
-              : 'border-gray-200 bg-white hover:border-coffee-200'
+          className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
+            filtroEstado === 'Todas'
+              ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+              : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-700">
-              <Layers3
-                size={18}
-              />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                filtroEstado === 'Todas'
+                  ? 'bg-white/10 text-white'
+                  : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+              }`}
+            >
+              <Layers3 size={18} />
             </div>
 
-            <span className="text-xs font-medium text-gray-400">
+            <span
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                filtroEstado === 'Todas' ? 'text-coffee-300' : 'text-gray-400'
+              }`}
+            >
               Total
             </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className={`mt-4 font-display text-3xl font-bold tracking-tight ${filtroEstado === 'Todas' ? 'text-white' : 'text-gray-900'}`}>
             {resumen.total}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Categorías registradas
           </p>
         </button>
 
@@ -505,29 +488,34 @@ export default function Categorias() {
               'Activas'
             )
           }
-          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado ===
-            'Activas'
-              ? 'border-emerald-300 bg-emerald-50'
-              : 'border-gray-200 bg-white hover:border-emerald-200'
+          className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
+            filtroEstado === 'Activas'
+              ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+              : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2
-                size={18}
-              />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                filtroEstado === 'Activas'
+                  ? 'bg-white/10 text-white'
+                  : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+              }`}
+            >
+              <CheckCircle2 size={18} />
             </div>
 
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                filtroEstado === 'Activas' ? 'text-coffee-300' : 'text-gray-400'
+              }`}
+            >
+              Activas
+            </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className={`mt-4 font-display text-3xl font-bold tracking-tight ${filtroEstado === 'Activas' ? 'text-white' : 'text-gray-900'}`}>
             {resumen.activas}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Categorías activas
           </p>
         </button>
 
@@ -540,29 +528,34 @@ export default function Categorias() {
               'Inactivas'
             )
           }
-          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado ===
-            'Inactivas'
-              ? 'border-red-300 bg-red-50'
-              : 'border-gray-200 bg-white hover:border-red-200'
+          className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
+            filtroEstado === 'Inactivas'
+              ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+              : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-500">
-              <XCircle
-                size={18}
-              />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                filtroEstado === 'Inactivas'
+                  ? 'bg-white/10 text-white'
+                  : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+              }`}
+            >
+              <XCircle size={18} />
             </div>
 
-            <span className="h-2 w-2 rounded-full bg-red-400" />
+            <span
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                filtroEstado === 'Inactivas' ? 'text-coffee-300' : 'text-gray-400'
+              }`}
+            >
+              Inactivas
+            </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className={`mt-4 font-display text-3xl font-bold tracking-tight ${filtroEstado === 'Inactivas' ? 'text-white' : 'text-gray-900'}`}>
             {resumen.inactivas}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Categorías inactivas
           </p>
         </button>
       </section>
@@ -605,7 +598,7 @@ export default function Categorias() {
                     .value as FiltroEstado
                 )
               }
-              className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 outline-none transition-all focus:border-coffee-300 focus:bg-white focus:ring-2 focus:ring-coffee-500/10"
+              className="admin-select"
             >
               <option value="Todas">
                 Todos los estados
@@ -628,7 +621,7 @@ export default function Categorias() {
               disabled={
                 cargando
               }
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-800 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-800 disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw
                 size={16}
@@ -650,19 +643,34 @@ export default function Categorias() {
 
         <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3, 4].map(
-                (item) => (
-                  <div
-                    key={item}
-                    className="h-16 animate-pulse rounded-xl bg-gray-100"
-                  />
-                )
-              )}
-            </div>
+            <table className="w-full min-w-[650px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="w-28 px-6 py-4 font-semibold">ID</th>
+                  <th className="px-6 py-4 font-semibold">Categoría</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  {puedeGestionar && <th className="px-6 py-4 text-right font-semibold">Acción</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-5"><div className="h-4 w-12 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-gray-200/70" />
+                        <div className="h-4 w-32 rounded bg-gray-200/70" />
+                      </div>
+                    </td>
+                    <td className="px-6 py-5"><div className="h-6 w-16 rounded-full bg-gray-200/70" /></td>
+                    {puedeGestionar && <td className="px-6 py-5 text-right"><div className="ml-auto h-8 w-16 rounded-xl bg-gray-200/70" /></td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : categoriasFiltradas.length >
             0 ? (
-            <table className="w-full min-w-[650px] text-left">
+            <table className="w-full min-w-[650px] text-left animate-fade-in">
               <thead className="bg-gray-50/80">
                 <tr className="text-xs uppercase tracking-wider text-gray-400">
                   <th className="w-28 px-6 py-4 font-semibold">
@@ -719,26 +727,17 @@ export default function Categorias() {
                                 categoria.nombre
                               }
                             </p>
-
-                            <p className="mt-0.5 text-xs text-gray-400">
-                              Sección del
-                              menú
-                            </p>
                           </div>
                         </div>
                       </td>
 
                       <td className="px-6 py-5">
                         {categoria.activo ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-
+                          <span className="inline-flex items-center rounded-full border border-coffee-200 bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-800">
                             Activa
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
-                            <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
-
+                          <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">
                             Inactiva
                           </span>
                         )}
@@ -754,14 +753,8 @@ export default function Categorias() {
                                   categoria
                                 )
                               }
-                              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-500 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-700"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-900"
                             >
-                              <Edit3
-                                size={
-                                  15
-                                }
-                              />
-
                               Editar
                             </button>
                           </div>

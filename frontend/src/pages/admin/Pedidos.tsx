@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Clock3,
   Eye,
+  MapPin,
   Package,
   RefreshCw,
   Search,
@@ -46,7 +47,10 @@ interface DetalleItem {
 
 interface PedidoDetalleCompleto extends Pedido {
   email: string;
+  telefono?: string;
   direccion: string;
+  municipio?: string;
+  zona?: string;
   detalle: DetalleItem[];
 }
 
@@ -161,10 +165,15 @@ export default function Pedidos() {
     });
   };
 
+  const [recargando, setRecargando] = useState(false);
+
   const cargarPedidos =
     async () => {
       try {
-        setCargando(true);
+        if (pedidos.length === 0) {
+          setCargando(true);
+        }
+        setRecargando(true);
         setMensaje(null);
 
         const { data } =
@@ -191,6 +200,7 @@ export default function Pedidos() {
         );
       } finally {
         setCargando(false);
+        setRecargando(false);
       }
     };
 
@@ -200,35 +210,34 @@ export default function Pedidos() {
 
   const verDetalle =
     async (id: number) => {
+      const pedidoExistente = pedidos.find((p) => p.id === id);
+
+      if (pedidoExistente) {
+        setPedidoDetalle({
+          ...pedidoExistente,
+          email: (pedidoExistente as any).email || '',
+          telefono: (pedidoExistente as any).telefono || '',
+          direccion: (pedidoExistente as any).direccion || '',
+          detalle: [],
+        } as any);
+      } else {
+        setPedidoDetalle(null);
+      }
+
+      setCargandoDetalle(true);
+      setModalAbierto(true);
+
       try {
-        setCargandoDetalle(
-          true
-        );
-
-        setPedidoDetalle(
-          null
-        );
-
-        setModalAbierto(
-          true
-        );
-
         const { data } =
           await api.get(
             `/admin/pedidos/${id}`
           );
 
-        setPedidoDetalle(
-          data
-        );
+        setPedidoDetalle(data);
       } catch (err: any) {
         console.error(
           'Error cargando detalle:',
           err
-        );
-
-        setModalAbierto(
-          false
         );
 
         mostrarMensaje(
@@ -238,9 +247,7 @@ export default function Pedidos() {
             'No fue posible cargar el detalle del pedido.'
         );
       } finally {
-        setCargandoDetalle(
-          false
-        );
+        setCargandoDetalle(false);
       }
     };
 
@@ -484,7 +491,7 @@ export default function Pedidos() {
             icon: Clock3,
 
             badge:
-              'border-amber-200 bg-amber-50 text-amber-700',
+              'border-amber-200/80 bg-amber-50/80 text-amber-800',
           };
 
         case 'En preparación':
@@ -495,7 +502,7 @@ export default function Pedidos() {
             icon: Package,
 
             badge:
-              'border-blue-200 bg-blue-50 text-blue-700',
+              'border-coffee-200 bg-coffee-50 text-coffee-800',
           };
 
         case 'En camino':
@@ -506,7 +513,7 @@ export default function Pedidos() {
             icon: Truck,
 
             badge:
-              'border-violet-200 bg-violet-50 text-violet-700',
+              'border-coffee-300 bg-coffee-100/80 text-coffee-900',
           };
 
         case 'Entregado':
@@ -518,7 +525,7 @@ export default function Pedidos() {
               CheckCircle2,
 
             badge:
-              'border-emerald-200 bg-emerald-50 text-emerald-700',
+              'border-emerald-200/80 bg-emerald-50/80 text-emerald-800',
           };
 
         case 'Cancelado':
@@ -530,7 +537,7 @@ export default function Pedidos() {
               XCircle,
 
             badge:
-              'border-red-200 bg-red-50 text-red-700',
+              'border-stone-300 bg-stone-100 text-stone-700',
           };
 
         default:
@@ -612,8 +619,26 @@ export default function Pedidos() {
     };
 
   /* =======================================================
-     FILTROS
+     FILTROS Y ORDENAMIENTO
   ======================================================= */
+
+  const obtenerPrioridadEstado = (estado: string) => {
+    switch (estado) {
+      case 'Pendiente':
+        return 1;
+      case 'En preparación':
+        return 2;
+      case 'En camino':
+      case 'Listo':
+        return 3;
+      case 'Entregado':
+        return 4;
+      case 'Cancelado':
+        return 5;
+      default:
+        return 6;
+    }
+  };
 
   const pedidosFiltrados =
     useMemo(() => {
@@ -622,7 +647,7 @@ export default function Pedidos() {
           .trim()
           .toLowerCase();
 
-      return pedidos.filter(
+      const filtrados = pedidos.filter(
         (pedido) => {
           const coincideEstado =
             filtroEstado ===
@@ -645,6 +670,18 @@ export default function Pedidos() {
           );
         }
       );
+
+      // Priorizar primero los pedidos NO terminados (Pendiente, En preparación, En camino)
+      return filtrados.sort((a, b) => {
+        const prioA = obtenerPrioridadEstado(a.estado);
+        const prioB = obtenerPrioridadEstado(b.estado);
+
+        if (prioA !== prioB) {
+          return prioA - prioB;
+        }
+
+        return b.id - a.id;
+      });
     }, [
       pedidos,
       busqueda,
@@ -682,6 +719,13 @@ export default function Pedidos() {
           (pedido) =>
             pedido.estado ===
             'Entregado'
+        ).length,
+
+      cancelados:
+        pedidos.filter(
+          (pedido) =>
+            pedido.estado ===
+            'Cancelado'
         ).length,
     }),
     [pedidos]
@@ -723,6 +767,12 @@ export default function Pedidos() {
       cantidad:
         resumen.entregados,
     },
+    {
+      label: 'Cancelados',
+      value: 'Cancelado',
+      cantidad:
+        resumen.cancelados,
+    },
   ];
 
   /* =======================================================
@@ -731,47 +781,6 @@ export default function Pedidos() {
 
   return (
     <div className="space-y-6">
-      {/* ENCABEZADO */}
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Operaciones
-          </p>
-
-          <h1 className="admin-page-title">
-            Gestión de Pedidos
-          </h1>
-
-          <p className="admin-page-description">
-            Supervisa las órdenes y
-            actualiza su estado
-            durante la preparación
-            y entrega.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() =>
-            void cargarPedidos()
-          }
-          disabled={cargando}
-          className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={
-              cargando
-                ? 'animate-spin'
-                : ''
-            }
-          />
-
-          Actualizar
-        </button>
-      </div>
-
       {/* MODO CONSULTA */}
 
       {!puedeCambiarEstado && (
@@ -819,14 +828,12 @@ export default function Pedidos() {
           icon={
             <Clock3
               size={18}
-              className="text-amber-600"
             />
           }
           active={
             filtroEstado ===
             'Pendiente'
           }
-          activeClass="border-amber-300 bg-amber-50"
           onClick={() =>
             setFiltroEstado(
               'Pendiente'
@@ -842,14 +849,12 @@ export default function Pedidos() {
           icon={
             <Package
               size={18}
-              className="text-blue-600"
             />
           }
           active={
             filtroEstado ===
             'En preparación'
           }
-          activeClass="border-blue-300 bg-blue-50"
           onClick={() =>
             setFiltroEstado(
               'En preparación'
@@ -865,14 +870,12 @@ export default function Pedidos() {
           icon={
             <Truck
               size={18}
-              className="text-violet-600"
             />
           }
           active={
             filtroEstado ===
             'En camino'
           }
-          activeClass="border-violet-300 bg-violet-50"
           onClick={() =>
             setFiltroEstado(
               'En camino'
@@ -888,14 +891,12 @@ export default function Pedidos() {
           icon={
             <CheckCircle2
               size={18}
-              className="text-emerald-600"
             />
           }
           active={
             filtroEstado ===
             'Entregado'
           }
-          activeClass="border-emerald-300 bg-emerald-50"
           onClick={() =>
             setFiltroEstado(
               'Entregado'
@@ -975,19 +976,38 @@ export default function Pedidos() {
 
         <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3, 4].map(
-                (item) => (
-                  <div
-                    key={item}
-                    className="h-16 animate-pulse rounded-xl bg-gray-100"
-                  />
-                )
-              )}
-            </div>
+            <table className="w-full min-w-[1050px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Pedido</th>
+                  <th className="px-6 py-4 font-semibold">Cliente</th>
+                  <th className="px-6 py-4 font-semibold">Fecha</th>
+                  <th className="px-6 py-4 font-semibold">Total</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  <th className="px-6 py-4 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-gray-200/70" />
+                        <div className="h-4 w-20 rounded bg-gray-200/70" />
+                      </div>
+                    </td>
+                    <td className="px-6 py-5"><div className="h-4 w-32 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-5"><div className="h-4 w-36 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-5"><div className="h-4 w-16 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-5"><div className="h-6 w-24 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-5 text-right"><div className="ml-auto h-8 w-24 rounded-xl bg-gray-200/70" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : pedidosFiltrados.length >
             0 ? (
-            <table className="w-full min-w-[1050px] text-left">
+            <table className="w-full min-w-[1050px] text-left animate-fade-in">
               <thead className="bg-gray-50/80">
                 <tr className="text-xs uppercase tracking-wider text-gray-400">
                   <th className="px-6 py-4 font-semibold">
@@ -1259,8 +1279,14 @@ export default function Pedidos() {
       ================================================= */}
 
       {modalAbierto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-fade-in"
+          onClick={() => setModalAbierto(false)}
+        >
+          <div 
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* HEADER */}
 
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
@@ -1284,7 +1310,7 @@ export default function Pedidos() {
                     false
                   )
                 }
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700 cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X size={20} />
@@ -1294,13 +1320,7 @@ export default function Pedidos() {
             {/* CONTENIDO */}
 
             <div className="admin-scrollbar overflow-y-auto p-6">
-              {cargandoDetalle ? (
-                <div className="space-y-4 py-4">
-                  <div className="h-24 animate-pulse rounded-2xl bg-gray-100" />
-
-                  <div className="h-52 animate-pulse rounded-2xl bg-gray-100" />
-                </div>
-              ) : pedidoDetalle ? (
+              {pedidoDetalle ? (
                 <div className="space-y-6">
                   {/* DATOS PRINCIPALES */}
 
@@ -1319,15 +1339,47 @@ export default function Pedidos() {
                           pedidoDetalle.email
                         }
                       </p>
+
+                      <p className="mt-1 text-sm text-gray-500">
+                        Teléfono: {pedidoDetalle.telefono || 'No registrado'}
+                      </p>
                     </DetalleDato>
 
                     <DetalleDato
                       label="Entrega"
                     >
-                      <p className="text-sm font-medium text-gray-700">
-                        {pedidoDetalle.direccion ||
-                          'Recoger en tienda'}
+                      <p className="text-sm font-semibold text-gray-900">
+                        {pedidoDetalle.direccion || pedidoDetalle.direccion_referencia || 'UVG Campus Sur'}
                       </p>
+
+                      {pedidoDetalle.direccion_referencia && (
+                        <p className="mt-1.5 text-xs font-bold text-coffee-700 bg-coffee-50 border border-coffee-200/60 rounded-lg p-2">
+                          Referencia: {pedidoDetalle.direccion_referencia}
+                        </p>
+                      )}
+
+                      {/* Botón Abrir Ubicación en Google Maps */}
+                      <a
+                        href={
+                          pedidoDetalle.direccion_lat != null && pedidoDetalle.direccion_lng != null
+                            ? `https://www.google.com/maps?q=${pedidoDetalle.direccion_lat},${pedidoDetalle.direccion_lng}`
+                            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pedidoDetalle.direccion_referencia || pedidoDetalle.direccion || 'UVG Campus Sur, Santa Lucia Cotzumalguapa, Guatemala')}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-coffee-100/80 hover:bg-coffee-200 px-3 py-1.5 text-xs font-bold text-coffee-800 transition-all cursor-pointer border border-coffee-200 shadow-2xs"
+                      >
+                        <MapPin size={14} className="text-coffee-700" />
+                        Ver en Google Maps ↗
+                      </a>
+
+                      {(pedidoDetalle.municipio || pedidoDetalle.zona) && (
+                        <p className="mt-1 text-xs text-gray-500">
+                          {[pedidoDetalle.municipio, pedidoDetalle.zona]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
 
                       <p className="mt-1 text-xs text-gray-400">
                         {formatearFecha(
@@ -1389,43 +1441,54 @@ export default function Pedidos() {
                         </thead>
 
                         <tbody className="divide-y divide-gray-100">
-                          {pedidoDetalle.detalle.map(
-                            (
-                              item,
-                              index
-                            ) => (
-                              <tr
-                                key={
-                                  index
-                                }
-                              >
-                                <td className="px-5 py-4 font-medium text-gray-800">
-                                  {
-                                    item.nombre
-                                  }
-                                </td>
-
-                                <td className="px-5 py-4 text-center text-gray-500">
-                                  {
-                                    item.cantidad
-                                  }
-                                </td>
-
-                                <td className="px-5 py-4 text-right text-gray-500">
-                                  {formatearMoneda(
-                                    item.precio_unitario
-                                  )}
-                                </td>
-
-                                <td className="px-5 py-4 text-right font-semibold text-gray-800">
-                                  {formatearMoneda(
-                                    Number(
-                                      item.precio_unitario
-                                    ) *
-                                      item.cantidad
-                                  )}
-                                </td>
+                          {cargandoDetalle && (!pedidoDetalle.detalle || pedidoDetalle.detalle.length === 0) ? (
+                            Array.from({ length: 2 }).map((_, i) => (
+                              <tr key={`sk-${i}`} className="animate-pulse">
+                                <td className="px-5 py-4"><div className="h-4 w-36 rounded-md bg-gray-100" /></td>
+                                <td className="px-5 py-4 text-center"><div className="mx-auto h-4 w-8 rounded-md bg-gray-100" /></td>
+                                <td className="px-5 py-4 text-right"><div className="ml-auto h-4 w-16 rounded-md bg-gray-100" /></td>
+                                <td className="px-5 py-4 text-right"><div className="ml-auto h-4 w-16 rounded-md bg-gray-100" /></td>
                               </tr>
+                            ))
+                          ) : (
+                            (pedidoDetalle.detalle || []).map(
+                              (
+                                item,
+                                index
+                              ) => (
+                                <tr
+                                  key={
+                                    index
+                                  }
+                                >
+                                  <td className="px-5 py-4 font-medium text-gray-800">
+                                    {
+                                      item.nombre
+                                    }
+                                  </td>
+
+                                  <td className="px-5 py-4 text-center text-gray-500">
+                                    {
+                                      item.cantidad
+                                    }
+                                  </td>
+
+                                  <td className="px-5 py-4 text-right text-gray-500">
+                                    {formatearMoneda(
+                                      item.precio_unitario
+                                    )}
+                                  </td>
+
+                                  <td className="px-5 py-4 text-right font-semibold text-gray-800">
+                                    {formatearMoneda(
+                                      Number(
+                                        item.precio_unitario
+                                      ) *
+                                        item.cantidad
+                                    )}
+                                  </td>
+                                </tr>
+                              )
                             )
                           )}
                         </tbody>
@@ -1667,34 +1730,41 @@ function MensajeAdmin({
     mensaje.tipo ===
     'success';
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      cerrar();
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [mensaje, cerrar]);
+
   return (
     <div
-      className={`flex items-start gap-3 rounded-2xl border p-4 ${
+      className={`fixed top-6 right-6 z-[100] flex max-w-md items-start gap-3.5 rounded-2xl p-4 shadow-2xl backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-4 duration-300 border ${
         success
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-          : 'border-red-200 bg-red-50 text-red-700'
+          ? 'border-emerald-200/80 bg-emerald-950/95 text-emerald-100 shadow-emerald-950/20'
+          : 'border-red-200/80 bg-red-950/95 text-red-100 shadow-red-950/20'
       }`}
     >
       {success ? (
         <CheckCircle2
           size={20}
-          className="mt-0.5 flex-shrink-0"
+          className="mt-0.5 flex-shrink-0 text-emerald-400"
         />
       ) : (
         <AlertCircle
           size={20}
-          className="mt-0.5 flex-shrink-0"
+          className="mt-0.5 flex-shrink-0 text-red-400"
         />
       )}
 
-      <div className="flex-1">
-        <p className="text-sm font-semibold">
+      <div className="flex-1 pr-2">
+        <p className="text-sm font-bold tracking-tight">
           {success
             ? 'Operación completada'
             : 'No fue posible completar la operación'}
         </p>
 
-        <p className="mt-1 text-sm opacity-90">
+        <p className="mt-0.5 text-xs text-stone-300">
           {mensaje.texto}
         </p>
       </div>
@@ -1702,10 +1772,10 @@ function MensajeAdmin({
       <button
         type="button"
         onClick={cerrar}
-        className="opacity-60 transition-opacity hover:opacity-100"
+        className="opacity-60 transition-opacity hover:opacity-100 text-stone-300 cursor-pointer"
         aria-label="Cerrar mensaje"
       >
-        <X size={18} />
+        <X size={16} />
       </button>
     </div>
   );
@@ -1716,37 +1786,52 @@ function ResumenPedido({
   value,
   icon,
   active,
-  activeClass,
   onClick,
 }: {
   label: string;
   value: number;
   icon: ReactNode;
   active: boolean;
-  activeClass: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-2xl border p-4 text-left transition-all ${
+      className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
         active
-          ? activeClass
-          : 'border-gray-200 bg-white hover:border-gray-300'
+          ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+          : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
       }`}
     >
       <div className="flex items-center justify-between">
-        {icon}
-
-        <span className="text-xs text-gray-400">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+            active
+              ? 'bg-white/10 text-white'
+              : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+          }`}
+        >
+          {icon}
+        </div>
+        <span
+          className={`text-xs font-semibold uppercase tracking-wider ${
+            active ? 'text-coffee-300' : 'text-gray-400'
+          }`}
+        >
           {label}
         </span>
       </div>
 
-      <p className="mt-4 font-display text-2xl font-bold text-gray-950">
-        {value}
-      </p>
+      <div className="mt-4 flex items-baseline justify-between">
+        <p
+          className={`font-display text-3xl font-bold tracking-tight ${
+            active ? 'text-white' : 'text-gray-900'
+          }`}
+        >
+          {value}
+        </p>
+      </div>
     </button>
   );
 }

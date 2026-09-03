@@ -144,8 +144,14 @@ export function AuthProvider({
   function logout() {
     localStorage.removeItem("token");
     localStorage.removeItem("usuario");
-    
-    window.location.href = '/';
+    localStorage.removeItem("manhattan_cart_items");
+    localStorage.removeItem("manhattan_carrito_items");
+    localStorage.removeItem("promocionAplicada");
+    localStorage.removeItem("manhattan_pending_reward");
+
+    setToken(null);
+    setUsuario(null);
+    window.dispatchEvent(new Event("manhattan_clear_cart"));
   }
 
   /* =======================================================
@@ -176,6 +182,19 @@ export function AuthProvider({
      PERMISOS
   ======================================================= */
 
+const PERMISOS_POR_ROL: Record<string, string[]> = {
+  cliente: [],
+  pedidos: ['ver_pedidos', 'cambiar_estado_pedido'],
+  repartidor: ['ver_pedidos', 'cambiar_estado_pedido'],
+  supervisor: ['ver_pedidos', 'cambiar_estado_pedido', 'ver_usuarios', 'ver_productos', 'ver_recompensas', 'ver_promociones'],
+  administrador: ['ver_pedidos', 'cambiar_estado_pedido', 'ver_usuarios', 'gestionar_usuarios',
+                   'ver_productos', 'gestionar_productos', 'ver_recompensas', 'gestionar_recompensas',
+                   'ver_promociones', 'gestionar_promociones', 'ver_bitacora', 'gestionar_admins'],
+  admin: ['ver_pedidos', 'cambiar_estado_pedido', 'ver_usuarios', 'gestionar_usuarios',
+          'ver_productos', 'gestionar_productos', 'ver_recompensas', 'gestionar_recompensas',
+          'ver_promociones', 'gestionar_promociones', 'ver_bitacora', 'gestionar_admins'],
+};
+
   function tienePermiso(
     permiso: string
   ): boolean {
@@ -183,11 +202,16 @@ export function AuthProvider({
       return false;
     }
 
-    return (
-      usuario.permisos?.includes(
-        permiso
-      ) ?? false
-    );
+    const rolLower = (usuario.rol || '').toLowerCase();
+    if (rolLower === 'administrador' || rolLower === 'admin') {
+      return true;
+    }
+
+    const listaPermisos = usuario.permisos && usuario.permisos.length > 0
+      ? usuario.permisos
+      : PERMISOS_POR_ROL[rolLower] || [];
+
+    return listaPermisos.includes(permiso);
   }
 
   /*
@@ -199,9 +223,7 @@ export function AuthProvider({
     usuario !== null &&
     (
       usuario.tipo === "admin" ||
-      usuario.rol === "pedidos" ||
-      usuario.rol === "supervisor" ||
-      usuario.rol === "administrador"
+      ['pedidos', 'repartidor', 'supervisor', 'administrador', 'admin'].includes((usuario.rol || '').toLowerCase())
     );
 
   /* =======================================================

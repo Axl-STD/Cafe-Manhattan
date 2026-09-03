@@ -1,12 +1,16 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag, X, AlertTriangle, Coffee } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, X, AlertTriangle, Coffee, Loader2, MapPin, Gift } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../api/axios';
 
 export default function Carrito() {
+  const navigate = useNavigate();
+  const { usuario } = useAuth();
   const { 
     items, 
+    agregarAlCarrito,
     actualizarCantidad, 
     removerDelCarrito, 
     subtotal, 
@@ -18,6 +22,56 @@ export default function Carrito() {
 
   const [productosStock, setProductosStock] = useState<Record<number, number>>({});
   const [modalStockInfo, setModalStockInfo] = useState<{ nombre: string; stock: number } | null>(null);
+  const [buscandoEnvio, setBuscandoEnvio] = useState(false);
+  const [validandoGps, setValidandoGps] = useState(false);
+  const [mostrarModalGps, setMostrarModalGps] = useState(false);
+
+  const [puntosDisponibles, setPuntosDisponibles] = useState<number>(0);
+  const [recompensas, setRecompensas] = useState<any[]>([]);
+  const [mostrarModalRecompensas, setMostrarModalRecompensas] = useState(false);
+  const [exitoToast, setExitoToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (usuario) {
+      api.get('/cliente/perfil')
+        .then(res => setPuntosDisponibles(res.data.puntos || 0))
+        .catch(err => console.error("Error obteniendo puntos en carrito:", err));
+
+      api.get('/recompensas')
+        .then(res => setRecompensas(res.data || []))
+        .catch(err => console.error("Error obteniendo recompensas en carrito:", err));
+    }
+  }, [usuario]);
+
+  const puntosUsadosEnCarrito = items
+    .filter(i => i.es_canje)
+    .reduce((sum, i) => sum + Number(i.puntos_requeridos || 0) * (i.cantidad || 1), 0);
+
+  const puntosDisponiblesReales = Math.max(puntosDisponibles - puntosUsadosEnCarrito, 0);
+  const totalCanjesEnCarrito = items.filter(i => i.es_canje).reduce((sum, i) => sum + i.cantidad, 0);
+
+  const handleCanjearEnCarrito = (rec: any) => {
+    const puntosReq = Number(rec.puntos_requeridos || 0);
+    if (totalCanjesEnCarrito >= 3 || puntosDisponiblesReales < puntosReq) return;
+
+    const nombreProd = rec.nombre_producto || rec.nombre || 'Producto Recompensa';
+    const recId = rec.recompensa_id || rec.id;
+    const prodId = rec.producto_id || rec.id;
+
+    agregarAlCarrito({
+      id: Number(prodId),
+      nombre: `${nombreProd} (Canje)`,
+      precio: 0.01,
+      imagen: rec.imagen_url || '',
+      cantidad: 1,
+      es_canje: true,
+      recompensa_id: Number(recId),
+      puntos_requeridos: puntosReq
+    });
+
+    setExitoToast(`¡${nombreProd} agregada a tu carrito!`);
+    setTimeout(() => setExitoToast(null), 3000);
+  };
 
   useEffect(() => {
     api.get('/productos')
@@ -30,6 +84,9 @@ export default function Carrito() {
       })
       .catch(err => console.error("Error verificando stock en carrito:", err));
   }, []);
+
+  // Costo de envío exacto calculado directamente del subtotal
+  const costoEnvio = items.length === 0 || subtotal <= 0 ? 0 : subtotal < 25 ? 15 : subtotal < 50 ? 10 : 0;
 
   const itemsConErrorStock = items.filter(item => {
     const stockActual = productosStock[item.id] ?? productosStock[Number(item.id)];
@@ -130,6 +187,7 @@ export default function Carrito() {
 
                           <button 
                             onClick={() => {
+                              if (item.es_canje) return;
                               if (esMaximo) {
                                 setModalStockInfo({ nombre: item.nombre, stock: stockMax });
                                 return;
@@ -137,12 +195,12 @@ export default function Carrito() {
                               actualizarCantidad(item.id, item.cantidad + 1, stockMax, item.es_canje);
                             }}
                             className={`p-1.5 rounded-full transition-colors ${
-                              esMaximo || sinStock 
+                              item.es_canje || esMaximo || sinStock 
                                 ? 'text-gray-300 cursor-not-allowed opacity-40' 
-                                : 'text-coffee-600 hover:bg-coffee-200'
+                                : 'text-[#8c6756] hover:bg-stone-200'
                             }`}
-                            disabled={sinStock}
-                            title={esMaximo ? `Límite de stock alcanzado (${stockMax} disponibles)` : 'Aumentar cantidad'}
+                            disabled={!!item.es_canje || sinStock}
+                            title={item.es_canje ? 'Recompensa individual (máximo 1 por canje)' : (esMaximo ? `Límite de stock alcanzado (${stockMax} disponibles)` : 'Aumentar cantidad')}
                           >
                             <Plus size={16} />
                           </button>
@@ -165,6 +223,28 @@ export default function Carrito() {
                 })}
               </ul>
             </div>
+
+            {/* Banner para Canjear Recompensas en el Carrito (Abajo de los productos agregados) */}
+            {usuario && totalCanjesEnCarrito < 3 && (
+              <div className="mt-6 p-5 rounded-[2rem] bg-white/80 backdrop-blur-2xl border border-white/60 shadow-md text-[#382320] flex items-center justify-between gap-4 animate-fade-in">
+                <div className="flex items-center gap-3.5">
+                  <div className="p-3 bg-[#382320] text-white rounded-2xl flex-shrink-0 shadow-xs">
+                    <Gift size={20} />
+                  </div>
+                  <div>
+                    <h4 className="font-extrabold text-base text-[#382320] font-display">¿Deseas canjear recompensas?</h4>
+                    <p className="text-stone-500 text-xs font-medium mt-0.5">Canjea tus puntos acumulados por productos gratis.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMostrarModalRecompensas(true)}
+                  className="px-5 py-2.5 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer whitespace-nowrap active:scale-95"
+                >
+                  Canjear
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Resumen de Compra */}
@@ -219,14 +299,20 @@ export default function Carrito() {
 
                 <div className="flex justify-between text-coffee-800 font-medium text-sm">
                   <span>Costo de envío</span>
-                  <span className="text-coffee-950 font-bold">Gratis</span>
+                  {buscandoEnvio ? (
+                    <Loader2 size={14} className="animate-spin text-coffee-500" />
+                  ) : costoEnvio === 0 ? (
+                    <span className="text-green-700 font-bold">Gratis</span>
+                  ) : (
+                    <span className="text-coffee-950 font-bold">Q{costoEnvio.toFixed(2)}</span>
+                  )}
                 </div>
               </div>
 
               <div className="border-t border-coffee-100/60 pt-6 mb-8">
                 <div className="flex justify-between items-end">
                   <span className="text-lg font-semibold text-coffee-950">Total a pagar</span>
-                  <span className="text-3xl font-display font-bold text-coffee-950">Q{total.toFixed(2)}</span>
+                  <span className="text-3xl font-display font-bold text-coffee-950">Q{(total + costoEnvio).toFixed(2)}</span>
                 </div>
                 <p className="text-xs text-coffee-600 text-right mt-1">Incluye impuestos aplicables</p>
               </div>
@@ -239,13 +325,12 @@ export default function Carrito() {
                   <span>Elimina ítems agotados</span>
                 </button>
               ) : (
-                <Link 
-                  to="/checkout" 
+                <button
+                  onClick={() => setMostrarModalGps(true)}
                   className="w-full bg-[#36221c] hover:bg-black text-white font-bold text-lg py-4 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 flex items-center justify-center gap-2 group active:scale-95 cursor-pointer"
                 >
-                  Proceder al Checkout
-                  <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
-                </Link>
+                  Proceder al Checkout <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                </button>
               )}
             </div>
           </div>
@@ -289,6 +374,176 @@ export default function Carrito() {
             >
               Entendido
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Permiso de Ubicación GPS elegante en Carrito */}
+      {mostrarModalGps && (
+        <div 
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xl animate-fade-in overflow-y-auto"
+          onClick={() => setMostrarModalGps(false)}
+        >
+          <div 
+            className="bg-white/90 backdrop-blur-3xl rounded-[2.5rem] p-8 sm:p-10 max-w-sm w-full shadow-[0_32px_64px_-12px_rgba(0,0,0,0.25)] relative text-center border border-white/80 animate-slide-up my-auto text-[#382320]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button 
+              onClick={() => setMostrarModalGps(false)} 
+              className="absolute top-5 right-5 text-stone-500 hover:text-[#382320] bg-stone-100 hover:bg-stone-200 rounded-full p-2 transition-all shadow-xs cursor-pointer"
+              aria-label="Cerrar"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="w-20 h-20 bg-[#382320] text-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-md border border-[#4e362e]">
+              <MapPin size={36} />
+            </div>
+
+            <h3 className="text-2xl font-extrabold text-[#382320] mb-3 font-display tracking-tight">
+              Permiso de Ubicación
+            </h3>
+
+            <p className="text-stone-600 text-xs font-medium leading-relaxed mb-6">
+              Permite el acceso a tu ubicación actual para poder realizar tu pedido y verificar la entrega.
+            </p>
+
+            <button 
+              disabled={validandoGps}
+              onClick={async () => {
+                setValidandoGps(true);
+                try {
+                  const pos = await new Promise<GeolocationPosition>((res, rej) =>
+                    navigator.geolocation.getCurrentPosition(res, rej, { timeout: 10000 })
+                  );
+                  sessionStorage.setItem('checkout_lat', String(pos.coords.latitude));
+                  sessionStorage.setItem('checkout_lng', String(pos.coords.longitude));
+                } catch {
+                  sessionStorage.removeItem('checkout_lat');
+                  sessionStorage.removeItem('checkout_lng');
+                } finally {
+                  setValidandoGps(false);
+                  setMostrarModalGps(false);
+                  navigate('/checkout');
+                }
+              }}
+              className="w-full py-4 bg-[#382320] hover:bg-black text-white font-extrabold text-sm rounded-2xl transition-all shadow-lg active:scale-95 cursor-pointer flex items-center justify-center gap-2 border border-[#4e362e]"
+            >
+              {validandoGps ? (
+                <><Loader2 size={18} className="animate-spin" /> Obteniendo ubicación...</>
+              ) : (
+                <>Aceptar y Continuar</>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Emergente de Canje de Recompensas */}
+      {mostrarModalRecompensas && (
+        <div 
+          className="fixed inset-0 bg-stone-900/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4 animate-fade-in cursor-pointer"
+          onClick={() => setMostrarModalRecompensas(false)}
+        >
+          <div 
+            className="bg-white rounded-[2.5rem] p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-stone-200 relative max-h-[85vh] flex flex-col text-[#382320] cursor-default transition-all duration-300"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setMostrarModalRecompensas(false)}
+              className="absolute top-5 right-5 p-2 text-stone-400 hover:text-[#382320] rounded-full hover:bg-stone-100 transition-colors"
+            >
+              <X size={20} />
+            </button>
+
+            {totalCanjesEnCarrito < 3 && (
+              <div className="flex items-center gap-3 mb-4 pr-8">
+                <div className="p-3 bg-[#382320] text-white rounded-2xl">
+                  <Gift size={24} />
+                </div>
+                <div>
+                  <h3 className="text-xl font-extrabold font-display text-[#382320]">Canjear Recompensas</h3>
+                  <p className="text-stone-500 text-xs font-medium">
+                    Puntos disponibles: <strong className="text-[#8c6756] font-mono text-sm">{puntosDisponiblesReales} PTS</strong>
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {exitoToast && (
+              <div className="mb-4 bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold px-4 py-2.5 rounded-xl animate-fade-in">
+                {exitoToast}
+              </div>
+            )}
+
+            <div className="overflow-y-auto space-y-3 pr-1 flex-grow">
+              {totalCanjesEnCarrito >= 3 ? (
+                <div className="text-center py-8 px-6 bg-stone-50 rounded-[2rem] border border-stone-200/80 animate-fade-in my-auto">
+                  <div className="w-12 h-12 bg-[#382320] text-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-md border border-[#4e362e]">
+                    <Gift size={22} />
+                  </div>
+                  <h4 className="text-lg font-extrabold text-[#382320] font-display mb-1.5">
+                    ¡Nos encanta consentirte!
+                  </h4>
+                  <p className="text-stone-600 text-xs font-medium leading-relaxed max-w-xs mx-auto">
+                    Has alcanzado el límite de 3 recompensas para este pedido. Puedes seguir canjeando tus puntos en tus próximos pedidos.
+                  </p>
+                </div>
+              ) : (
+                (() => {
+                  const disponibles = recompensas.filter((rec: any) => {
+                    const recId = rec.recompensa_id || rec.id;
+                    const yaEstaEnCarrito = items.some(i => i.es_canje && Number(i.recompensa_id || i.id) === Number(recId));
+                    const puntosReq = Number(rec.puntos_requeridos || 0);
+                    return !yaEstaEnCarrito && puntosDisponiblesReales >= puntosReq;
+                  });
+
+                  if (disponibles.length === 0) {
+                    return (
+                      <div className="text-center py-8 text-stone-400 font-medium text-xs">
+                        No hay más recompensas disponibles para tus puntos actuales.
+                      </div>
+                    );
+                  }
+
+                  return disponibles.map((rec: any) => {
+                    const recId = rec.recompensa_id || rec.id;
+                    const puntosReq = Number(rec.puntos_requeridos || 0);
+                    const nombreMostrar = rec.nombre_producto || rec.nombre || 'Recompensa';
+
+                    return (
+                      <div 
+                        key={recId} 
+                        className="bg-stone-50 border border-stone-200/80 rounded-2xl p-4 flex items-center justify-between gap-3 transition-all duration-300 animate-fade-in"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          {rec.imagen_url ? (
+                            <img src={rec.imagen_url} alt={nombreMostrar} className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
+                          ) : (
+                            <div className="w-12 h-12 bg-stone-200 rounded-xl flex items-center justify-center text-stone-400 flex-shrink-0">
+                              <Coffee size={20} />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <h4 className="font-extrabold text-[#382320] text-sm truncate">{nombreMostrar}</h4>
+                            <span className="text-[#8c6756] font-black text-xs font-mono">{puntosReq} PTS</span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCanjearEnCarrito(rec)}
+                          className="px-4 py-2 rounded-xl font-extrabold text-[11px] uppercase tracking-wider bg-[#382320] hover:bg-[#4e362e] text-white shadow-xs transition-all flex-shrink-0 whitespace-nowrap cursor-pointer active:scale-95"
+                        >
+                          Canjear
+                        </button>
+                      </div>
+                    );
+                  });
+                })()
+              )}
+            </div>
           </div>
         </div>
       )}

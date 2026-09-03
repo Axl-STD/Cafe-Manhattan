@@ -303,10 +303,15 @@ export default function PromocionesRecompensas() {
     });
   };
 
+  const [recargando, setRecargando] = useState(false);
+
   const cargarDatos =
     async () => {
       try {
-        setCargando(true);
+        if (promociones.length === 0 && recompensas.length === 0) {
+          setCargando(true);
+        }
+        setRecargando(true);
         setMensaje(null);
 
         if (
@@ -418,6 +423,7 @@ export default function PromocionesRecompensas() {
         );
       } finally {
         setCargando(false);
+        setRecargando(false);
       }
     };
 
@@ -1168,24 +1174,9 @@ export default function PromocionesRecompensas() {
 
   return (
     <div className="space-y-6">
-      {/* ENCABEZADO */}
+      {/* ENCABEZADO Y ACCIONES */}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Fidelización
-          </p>
-
-          <h1 className="admin-page-title">
-            Promociones y Recompensas
-          </h1>
-
-          <p className="admin-page-description">
-            {puedeGestionarActual
-              ? 'Administra descuentos y productos disponibles mediante puntos.'
-              : 'Consulta descuentos y productos disponibles mediante puntos.'}
-          </p>
-        </div>
+      <div className="flex items-center justify-end">
 
         {puedeGestionarActual && (
           <button
@@ -1196,7 +1187,7 @@ export default function PromocionesRecompensas() {
                 ? abrirNuevaPromocion
                 : abrirNuevaRecompensa
             }
-            className="btn-primary w-fit"
+            className="btn-primary w-fit cursor-pointer"
           >
             <Plus size={18} />
 
@@ -1211,7 +1202,7 @@ export default function PromocionesRecompensas() {
       {/* MODO CONSULTA */}
 
       {!puedeGestionarActual && (
-        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-coffee-200 bg-coffee-50 p-4 text-coffee-800">
           <Eye
             size={20}
             className="mt-0.5 flex-shrink-0"
@@ -1220,17 +1211,6 @@ export default function PromocionesRecompensas() {
           <div>
             <p className="text-sm font-semibold">
               Modo consulta
-            </p>
-
-            <p className="mt-1 text-sm text-blue-600">
-              Puedes consultar{' '}
-              {tabActual ===
-              'promociones'
-                ? 'las promociones'
-                : 'las recompensas'}
-              , pero tu rol no tiene
-              permiso para
-              modificarlas.
             </p>
           </div>
         </div>
@@ -1278,7 +1258,7 @@ export default function PromocionesRecompensas() {
             onClick={() =>
               setMensaje(null)
             }
-            className="opacity-60 hover:opacity-100"
+            className="opacity-60 hover:opacity-100 cursor-pointer"
             aria-label="Cerrar mensaje"
           >
             <X size={18} />
@@ -1286,58 +1266,41 @@ export default function PromocionesRecompensas() {
         </div>
       )}
 
-      {/* TABS */}
+      {/* TABS SEGMENTADOS */}
 
-      <section
-        className={`grid gap-3 ${
-          tabsDisponibles.length >
-          1
-            ? 'sm:grid-cols-2'
-            : 'sm:grid-cols-1'
-        }`}
-      >
-        {puedeVerPromociones && (
-          <TabButton
-            active={
-              tabActual ===
-              'promociones'
-            }
-            onClick={() =>
-              setTabActual(
-                'promociones'
-              )
-            }
-            icon={
-              <Gift
-                size={20}
-              />
-            }
-            title="Promociones"
-            description="Descuentos y vigencias"
-          />
-        )}
+      {tabsDisponibles.length > 1 && (
+        <div className="inline-flex w-fit rounded-2xl border border-gray-200/80 bg-gray-100/80 p-1.5 shadow-inner">
+          {puedeVerPromociones && (
+            <button
+              type="button"
+              onClick={() => setTabActual('promociones')}
+              className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
+                tabActual === 'promociones'
+                  ? 'bg-white text-coffee-950 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <Gift size={16} />
+              Promociones
+            </button>
+          )}
 
-        {puedeVerRecompensas && (
-          <TabButton
-            active={
-              tabActual ===
-              'recompensas'
-            }
-            onClick={() =>
-              setTabActual(
-                'recompensas'
-              )
-            }
-            icon={
-              <Award
-                size={20}
-              />
-            }
-            title="Recompensas"
-            description="Productos mediante puntos"
-          />
-        )}
-      </section>
+          {puedeVerRecompensas && (
+            <button
+              type="button"
+              onClick={() => setTabActual('recompensas')}
+              className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
+                tabActual === 'recompensas'
+                  ? 'bg-white text-coffee-950 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <Award size={16} />
+              Recompensas
+            </button>
+          )}
+        </div>
+      )}
 
       {/* RESUMEN */}
 
@@ -1432,7 +1395,7 @@ export default function PromocionesRecompensas() {
                     .value as FiltroEstado
                 )
               }
-              className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 outline-none"
+              className="admin-select"
             >
               <option value="Todos">
                 Todos
@@ -1455,7 +1418,7 @@ export default function PromocionesRecompensas() {
               disabled={
                 cargando
               }
-              className="rounded-xl border border-gray-200 p-2.5 text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
               title="Actualizar"
             >
               <RefreshCw
@@ -1471,8 +1434,27 @@ export default function PromocionesRecompensas() {
         </div>
 
         {cargando ? (
-          <div className="p-12 text-center text-gray-400">
-            Cargando información...
+          <div className="admin-scrollbar overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Nombre</th>
+                  <th className="px-6 py-4 font-semibold">Detalle</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  <th className="px-6 py-4 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-5"><div className="h-4 w-36 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-5"><div className="h-4 w-48 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-5"><div className="h-6 w-16 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-5 text-right"><div className="ml-auto h-8 w-16 rounded-xl bg-gray-200/70" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : tabActual ===
           'promociones' ? (
@@ -2064,7 +2046,7 @@ function PromocionesTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[750px]">
+      <table className="w-full min-w-[750px] animate-fade-in">
         <thead className="bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-400">
           <tr>
             <th className="px-6 py-4 font-semibold">
@@ -2208,7 +2190,7 @@ function RecompensasTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[900px]">
+      <table className="w-full min-w-[900px] animate-fade-in">
         <thead className="bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-400">
           <tr>
             <th className="px-6 py-4 font-semibold">
@@ -2483,30 +2465,46 @@ function Summary({
   value,
   active,
   onClick,
-  green = false,
-  red = false,
 }: SummaryProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-2xl border p-4 text-left transition-colors ${
+      className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
         active
-          ? green
-            ? 'border-emerald-300 bg-emerald-50'
-            : red
-              ? 'border-red-300 bg-red-50'
-              : 'border-coffee-300 bg-coffee-50'
-          : 'border-gray-200 bg-white hover:bg-gray-50'
+          ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+          : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
       }`}
     >
-      <p className="text-xs text-gray-400">
-        {label}
-      </p>
+      <div className="flex items-center justify-between">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+            active
+              ? 'bg-white/10 text-white'
+              : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+          }`}
+        >
+          <Gift size={18} />
+        </div>
 
-      <p className="mt-3 text-2xl font-bold text-gray-900">
-        {value}
-      </p>
+        <span
+          className={`text-xs font-semibold uppercase tracking-wider ${
+            active ? 'text-coffee-300' : 'text-gray-400'
+          }`}
+        >
+          {label}
+        </span>
+      </div>
+
+      <div className="mt-4 flex items-baseline justify-between">
+        <p
+          className={`font-display text-3xl font-bold tracking-tight ${
+            active ? 'text-white' : 'text-gray-900'
+          }`}
+        >
+          {value}
+        </p>
+      </div>
     </button>
   );
 }

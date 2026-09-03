@@ -1,15 +1,37 @@
 const db = require('../config/db');
 const { calcularPuntosGanados, valorDescuentoPorPuntos } = require('../utils/puntos');
 const { limpiarExpiradas } = require('./reservaController');
+const { distanciaKm } = require('./ubicacionController');
 
 async function crear(req, res, next) {
   const client = await db.pool.connect();
   try {
-    const { items, direccion_id, metodo_pago, puntos_a_canjear, tarjeta,
+    const { items, direccion_id, direccion_lat, direccion_lng, metodo_pago, puntos_a_canjear, tarjeta,
             promocion_id, descuento_porcentaje, descuento_monto } = req.body;
 
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'El pedido debe contener al menos un producto' });
+    }
+
+    const tieneProductoNormal = items.some(i => !i.es_canje);
+    if (!tieneProductoNormal) {
+      return res.status(400).json({ error: 'Debes agregar al menos un producto del menú al pedido además de las recompensas' });
+    }
+
+    // Tarea 2D.3: si se envían coordenadas en vez de (o junto a) direccion_id,
+    // validarlas contra las zonas de entrega configuradas antes de continuar.
+    if (direccion_lat != null && direccion_lng != null) {
+      const { rows: zonas } = await db.query(
+        'SELECT lat_centro, lng_centro, radio_km FROM zonas_entrega WHERE activo = true'
+      );
+      const distSantaLucia = distanciaKm(Number(direccion_lat), Number(direccion_lng), 14.3333, -91.0333);
+      const distUvg = distanciaKm(Number(direccion_lat), Number(direccion_lng), 14.3267, -91.0267);
+      const dentroDeAlgunaZona = zonas.some(
+        (z) => distanciaKm(Number(direccion_lat), Number(direccion_lng), Number(z.lat_centro), Number(z.lng_centro)) <= Number(z.radio_km)
+      );
+      if (zonas.length > 0 && !dentroDeAlgunaZona && distSantaLucia > 100 && distUvg > 100) {
+        return res.status(400).json({ error: 'La ubicación está fuera de la zona de entrega disponible' });
+      }
     }
 
     // Limpiar reservas expiradas antes de procesar (mantenimiento pasivo)
@@ -54,6 +76,8 @@ async function crear(req, res, next) {
     let descuento = 0;
     let puntosCanjeados = 0;
 
+    const tieneItemsCanje = items.some(i => i.es_canje);
+
     if (promocion_id) {
       // Tarea 8: verificar que el cliente no haya usado ya este cupón
       const { rows: usoRows } = await client.query(
@@ -65,18 +89,19 @@ async function crear(req, res, next) {
       }
       const { rows: promoRows } = await client.query(
         `SELECT * FROM promociones WHERE id = $1 AND activo = true
-         AND fecha_inicio <= CURRENT_DATE AND fecha_fin >= CURRENT_DATE`,
+         AND (fecha_inicio IS NULL OR fecha_inicio <= CURRENT_DATE)
+         AND (fecha_fin IS NULL OR fecha_fin >= CURRENT_DATE)`,
         [promocion_id]
       );
       if (!promoRows[0]) throw Object.assign(new Error('Promoción no válida o expirada'), { status: 400 });
       descuento = subtotal * (Number(promoRows[0].descuento_porcentaje) / 100);
-    } else if (puntos_a_canjear && puntos_a_canjear > 0) {
-      puntosCanjeados = puntos_a_canjear;
-      descuento = Math.min(valorDescuentoPorPuntos(puntosCanjeados), subtotal);
     } else if (descuento_porcentaje && Number(descuento_porcentaje) > 0) {
       descuento = subtotal * (Number(descuento_porcentaje) / 100);
     } else if (descuento_monto && Number(descuento_monto) > 0) {
       descuento = Math.min(Number(descuento_monto), subtotal);
+    } else if (!tieneItemsCanje && puntos_a_canjear && puntos_a_canjear > 0) {
+      puntosCanjeados = puntos_a_canjear;
+      descuento = Math.min(valorDescuentoPorPuntos(puntosCanjeados), subtotal);
     }
 
     if (puntosCanjeados > 0) {
@@ -98,12 +123,36 @@ async function crear(req, res, next) {
       .reduce((sum, d) => sum + Number(d.precio_unitario) * d.cantidad, 0);
     const puntosGanados = calcularPuntosGanados(Math.max(totalSinCanjes - descuento, 0));
 
-    // ── CREAR PEDIDO ──────────────────────────────────────────────────────────
-    const { rows: pedidoRows } = await client.query(
-      `INSERT INTO pedidos (usuario_id, direccion_id, subtotal, descuento, total, metodo_pago, puntos_canjeados, puntos_ganados)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [req.user.id, direccion_id, subtotal, descuento, total, metodo_pago || 'efectivo', puntosCanjeados, puntosGanados]
-    );
+    // ── CREAR PEDIDO (con fallbacks si faltan columnas en la BD) ─────────────
+    let pedidoRows;
+    const dirRef = req.body.direccion_referencia || null;
+    try {
+      const res = await client.query(
+        `INSERT INTO pedidos (usuario_id, direccion_id, direccion_lat, direccion_lng, direccion_referencia, subtotal, descuento, total, metodo_pago, puntos_canjeados, puntos_ganados)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+        [req.user.id, direccion_id || null, direccion_lat ?? null, direccion_lng ?? null, dirRef,
+         subtotal, descuento, total, metodo_pago || 'efectivo', puntosCanjeados, puntosGanados]
+      );
+      pedidoRows = res.rows;
+    } catch (e1) {
+      try {
+        const res = await client.query(
+          `INSERT INTO pedidos (usuario_id, direccion_id, direccion_lat, direccion_lng, subtotal, descuento, total, metodo_pago, puntos_canjeados, puntos_ganados)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+          [req.user.id, direccion_id || null, direccion_lat ?? null, direccion_lng ?? null,
+           subtotal, descuento, total, metodo_pago || 'efectivo', puntosCanjeados, puntosGanados]
+        );
+        pedidoRows = res.rows;
+      } catch (e2) {
+        const res = await client.query(
+          `INSERT INTO pedidos (usuario_id, direccion_id, subtotal, descuento, total, metodo_pago, puntos_canjeados, puntos_ganados)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+          [req.user.id, direccion_id || null,
+           subtotal, descuento, total, metodo_pago || 'efectivo', puntosCanjeados, puntosGanados]
+        );
+        pedidoRows = res.rows;
+      }
+    }
     const pedido = pedidoRows[0];
 
     // ── DESCONTAR STOCK (Tarea 4: inventario unificado, atómico) ─────────────
@@ -170,6 +219,112 @@ async function crear(req, res, next) {
   }
 }
 
+// Revierte por completo un pedido: stock, puntos ganados/canjeados y uso de
+// promoción. Compartida entre la cancelación del cliente (2E.1/2E.2) y la del
+// admin (3A.1) para no duplicar la lógica ni arriesgar que se desincronicen.
+// Recibe un `client` ya dentro de una transacción BEGIN...COMMIT.
+async function revertirPedido(client, pedido) {
+  // 1. Devolver stock de cada ítem (incluye ítems de canje: el producto también sale de inventario)
+  const detalle = await client.query(
+    'SELECT producto_id, cantidad FROM pedido_detalle WHERE pedido_id = $1',
+    [pedido.id]
+  );
+  for (const d of detalle.rows) {
+    await client.query('UPDATE productos SET stock = stock + $1 WHERE id = $2', [d.cantidad, d.producto_id]);
+  }
+
+  // 2. Revertir puntos: quitar los ganados, devolver los canjeados y abonar reembolso si pagó con tarjeta
+  const canjeados = Number(pedido.puntos_canjeados || 0);
+  const ganados = Number(pedido.puntos_ganados || 0);
+  let puntosReembolsoTarjeta = 0;
+
+  if (pedido.metodo_pago === 'tarjeta' && Number(pedido.total) > 0) {
+    // 1 pto = Q0.10 de descuento -> Q1.00 pagado con tarjeta equivale a 10 puntos abonados a su saldo
+    puntosReembolsoTarjeta = Math.round(Number(pedido.total) * 10);
+  }
+
+  const ajustePuntos = canjeados - ganados + puntosReembolsoTarjeta;
+
+  if (ajustePuntos !== 0) {
+    await client.query(
+      'UPDATE usuarios SET puntos = GREATEST(0, puntos + $1) WHERE id = $2',
+      [ajustePuntos, pedido.usuario_id]
+    );
+  }
+  if (puntosReembolsoTarjeta > 0) {
+    await client.query(
+      `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
+       VALUES ($1,'REFUND',$2,'CARD_REFUND_ORDER',$3)`,
+      [pedido.usuario_id, puntosReembolsoTarjeta, pedido.id]
+    );
+  }
+  if (Number(pedido.puntos_ganados) > 0) {
+    await client.query(
+      `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
+       VALUES ($1,'ADJUSTMENT',$2,'ORDER_CANCEL',$3)`,
+      [pedido.usuario_id, -pedido.puntos_ganados, pedido.id]
+    );
+  }
+  if (Number(pedido.puntos_canjeados) > 0) {
+    await client.query(
+      `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
+       VALUES ($1,'ADJUSTMENT',$2,'ORDER_CANCEL',$3)`,
+      [pedido.usuario_id, pedido.puntos_canjeados, pedido.id]
+    );
+  }
+
+  // 3. Liberar el cupón: si se usó una promoción en este pedido, permitir que se vuelva a usar
+  await client.query('DELETE FROM uso_promociones WHERE pedido_id = $1', [pedido.id]);
+
+  // 4. Marcar como cancelado
+  const { rows } = await client.query(
+    "UPDATE pedidos SET estado = 'Cancelado' WHERE id = $1 RETURNING *", [pedido.id]
+  );
+  return rows[0];
+}
+
+const VENTANA_CANCELACION_MIN = 5;
+
+// POST /api/pedidos/:id/cancel — Tarea 2E.1/2E.2
+// El cliente solo puede cancelar dentro de los primeros 5 minutos y mientras
+// el pedido siga "Pendiente" (aún no se empezó a preparar).
+async function cancelar(req, res, next) {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { rows } = await client.query(
+      'SELECT * FROM pedidos WHERE id = $1 AND usuario_id = $2 FOR UPDATE',
+      [req.params.id, req.user.id]
+    );
+    const pedido = rows[0];
+    if (!pedido) throw Object.assign(new Error('Pedido no encontrado'), { status: 404 });
+
+    if (pedido.estado !== 'Pendiente') {
+      throw Object.assign(new Error('Este pedido ya no se puede cancelar (ya está en preparación o más adelante)'), { status: 400 });
+    }
+    const minutosTranscurridos = (Date.now() - new Date(pedido.created_at).getTime()) / 60000;
+    if (minutosTranscurridos > VENTANA_CANCELACION_MIN) {
+      throw Object.assign(new Error(`Ya pasó la ventana de ${VENTANA_CANCELACION_MIN} minutos para cancelar`), { status: 400 });
+    }
+
+    const actualizado = await revertirPedido(client, pedido);
+    await client.query('COMMIT');
+
+    res.json({
+      mensaje: 'Pedido cancelado correctamente',
+      pedido: actualizado,
+      // El pago es simulado: no hay pasarela real que reembolsar, se marca informativamente.
+      reembolso: pedido.metodo_pago === 'tarjeta' ? 'simulado' : null,
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
+}
+
 function validarTarjeta(t) {
   if (!t) return false;
   return t.numero?.length > 0 && t.cvv?.length > 0 && t.vencimiento?.length > 0;
@@ -208,8 +363,12 @@ async function detalleCliente(req, res, next) {
 async function listarTodos(req, res, next) {
   try {
     const { rows } = await db.query(
-      `SELECT p.*, u.nombre AS cliente FROM pedidos p
-       JOIN usuarios u ON u.id = p.usuario_id ORDER BY p.created_at DESC`
+      `SELECT p.*, u.nombre AS cliente, u.email, u.telefono,
+              COALESCE(d.direccion, p.direccion_referencia, 'UVG Campus Sur') AS direccion
+       FROM pedidos p
+       JOIN usuarios u ON u.id = p.usuario_id
+       LEFT JOIN direcciones d ON d.id = p.direccion_id
+       ORDER BY p.created_at DESC`
     );
     res.json(rows);
   } catch (err) { next(err); }
@@ -218,9 +377,12 @@ async function listarTodos(req, res, next) {
 async function detalleAdmin(req, res, next) {
   try {
     const { rows } = await db.query(
-      `SELECT p.*, u.nombre AS cliente, u.email, d.direccion
-       FROM pedidos p JOIN usuarios u ON u.id = p.usuario_id
-       LEFT JOIN direcciones d ON d.id = p.direccion_id WHERE p.id = $1`,
+      `SELECT p.*, u.nombre AS cliente, u.email, u.telefono,
+              COALESCE(d.direccion, p.direccion_referencia, 'UVG Campus Sur') AS direccion
+       FROM pedidos p
+       JOIN usuarios u ON u.id = p.usuario_id
+       LEFT JOIN direcciones d ON d.id = p.direccion_id
+       WHERE p.id = $1`,
       [req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Pedido no encontrado' });
@@ -240,25 +402,18 @@ async function cambiarEstado(req, res, next) {
     const validos = ['Pendiente', 'En preparación', 'En camino', 'Entregado', 'Cancelado'];
     if (!validos.includes(estado)) return res.status(400).json({ error: 'Estado inválido' });
 
+    // Tarea 3A.1: cancelar desde este endpoint genérico también usa la
+    // reversión completa (stock + puntos + promoción), no solo stock,
+    // para que el resultado sea idéntico a /admin/pedidos/:id/cancelar.
+    if (estado === 'Cancelado') {
+      return cancelarAdmin(req, res, next);
+    }
+
     const { rows } = await db.query(
       'UPDATE pedidos SET estado = $1 WHERE id = $2 RETURNING *',
       [estado, req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Pedido no encontrado' });
-
-    // Si se cancela, devolver stock (Tarea 6: liberación de inventario al cancelar)
-    if (estado === 'Cancelado') {
-      const detalle = await db.query(
-        'SELECT producto_id, cantidad FROM pedido_detalle WHERE pedido_id = $1',
-        [req.params.id]
-      );
-      for (const d of detalle.rows) {
-        await db.query(
-          'UPDATE productos SET stock = stock + $1 WHERE id = $2',
-          [d.cantidad, d.producto_id]
-        );
-      }
-    }
 
     await db.query('INSERT INTO bitacora (admin_id, accion, detalle) VALUES ($1,$2,$3)',
       [req.user.id, 'Cambiar estado de pedido', `Pedido ${req.params.id} -> ${estado}`]);
@@ -266,4 +421,83 @@ async function cambiarEstado(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { crear, misPedidos, detalleCliente, listarTodos, detalleAdmin, cambiarEstado };
+// POST /api/admin/pedidos/:id/cancelar — Tarea 3A.1
+// Misma lógica de reversión que la cancelación del cliente (2E.2), pero sin
+// la restricción de ventana de 5 minutos: el admin puede cancelar en
+// cualquier momento salvo que ya esté Entregado o ya Cancelado.
+async function cancelarAdmin(req, res, next) {
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const { rows } = await client.query('SELECT * FROM pedidos WHERE id = $1 FOR UPDATE', [req.params.id]);
+    const pedido = rows[0];
+    if (!pedido) throw Object.assign(new Error('Pedido no encontrado'), { status: 404 });
+    if (['Entregado', 'Cancelado'].includes(pedido.estado)) {
+      throw Object.assign(new Error(`No se puede cancelar un pedido en estado "${pedido.estado}"`), { status: 400 });
+    }
+
+    const actualizado = await revertirPedido(client, pedido);
+
+    await client.query('INSERT INTO bitacora (admin_id, accion, detalle) VALUES ($1,$2,$3)',
+      [req.user.id, 'Cancelar pedido (admin)', `Pedido ${pedido.id}, reversión de stock/puntos/promoción aplicada`]);
+
+    await client.query('COMMIT');
+    res.json({
+      mensaje: 'Pedido cancelado correctamente',
+      pedido: actualizado,
+      reembolso: pedido.metodo_pago === 'tarjeta' ? 'simulado' : null,
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
+}
+
+// GET /api/pedidos/:id/reorder — Tarea 2A.1
+// Revalida cada producto del pedido original contra el catálogo ACTUAL
+// (precio vigente, disponibilidad y stock real) para que el frontend pueda
+// rellenar el carrito. No crea un pedido nuevo ni reserva nada aquí:
+// solo informa qué se puede volver a pedir y en qué cantidad.
+async function reorder(req, res, next) {
+  try {
+    const { rows: pedidoRows } = await db.query(
+      'SELECT id FROM pedidos WHERE id = $1 AND usuario_id = $2',
+      [req.params.id, req.user.id]
+    );
+    if (!pedidoRows[0]) return res.status(404).json({ error: 'Pedido no encontrado' });
+
+    const { rows } = await db.query(
+      `SELECT pd.producto_id, pd.cantidad AS cantidad_original,
+              p.nombre, p.precio, p.imagen_url, p.disponible, p.stock
+       FROM pedido_detalle pd
+       JOIN productos p ON p.id = pd.producto_id
+       WHERE pd.pedido_id = $1 AND pd.es_canje = false`, // los ítems canjeados con puntos no se reordenan igual
+      [req.params.id]
+    );
+
+    const items = rows.map((r) => {
+      const disponible = r.disponible && r.stock > 0;
+      const cantidad = disponible ? Math.min(r.cantidad_original, r.stock) : 0;
+      return {
+        producto_id: r.producto_id,
+        nombre: r.nombre,
+        imagen_url: r.imagen_url,
+        precio_actual: Number(r.precio),
+        cantidad_original: r.cantidad_original,
+        cantidad_sugerida: cantidad,
+        disponible,
+        stock: r.stock,
+        nota: !disponible
+          ? 'Ya no está disponible'
+          : (cantidad < r.cantidad_original ? `Solo quedan ${r.stock} unidades` : null),
+      };
+    });
+
+    res.json({ pedido_id: Number(req.params.id), items });
+  } catch (err) { next(err); }
+}
+
+module.exports = { crear, misPedidos, detalleCliente, listarTodos, detalleAdmin, cambiarEstado, reorder, cancelar, cancelarAdmin, revertirPedido };

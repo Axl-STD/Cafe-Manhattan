@@ -15,6 +15,7 @@ import {
   Award,
   Bell,
   ClipboardList,
+  Coffee,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -66,14 +67,51 @@ export default function AdminLayout() {
     tienePermiso,
   } = useAuth();
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notificacionesOpen, setNotificacionesOpen] = useState(false);
+  const [indiceTitulo, setIndiceTitulo] = useState(0);
+  const [animandoTitulo, setAnimandoTitulo] = useState(false);
 
   const [pedidosRecientes, setPedidosRecientes] =
     useState<PedidoReciente[]>([]);
 
   const notificacionesRef = useRef<HTMLDivElement>(null);
+
+  const esDashboard = location.pathname.includes('/dashboard');
+
+  /* =======================================================
+     BUCLE DE TÍTULO CADA 5 SEGUNDOS SOLO EN DASHBOARD
+  ======================================================= */
+
+  useEffect(() => {
+    if (!esDashboard) {
+      setIndiceTitulo(1);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setAnimandoTitulo(true);
+      setTimeout(() => {
+        setIndiceTitulo((prev) => (prev === 0 ? 1 : 0));
+        setAnimandoTitulo(false);
+      }, 300);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [esDashboard]);
+
+  const obtenerTituloModulo = (path: string) => {
+    if (path.includes('/dashboard')) return 'Resumen de Operaciones';
+    if (path.includes('/pedidos')) return 'Gestión de Pedidos';
+    if (path.includes('/productos')) return 'Catálogo de Productos';
+    if (path.includes('/categorias')) return 'Categorías de Productos';
+    if (path.includes('/promociones')) return 'Promociones y Recompensas';
+    if (path.includes('/usuarios')) return 'Gestión de Clientes';
+    if (path.includes('/administradores')) return 'Gestión de Administradores';
+    if (path.includes('/bitacora')) return 'Bitácora de Actividades';
+    return 'Panel Administrativo';
+  };
 
   /* =======================================================
      PEDIDOS RECIENTES
@@ -141,7 +179,7 @@ export default function AdminLayout() {
   }, []);
 
   /* =======================================================
-     CERRAR SIDEBAR MÓVIL AL NAVEGAR
+     CERRAR SIDEBAR MÓVIL Y CAMBIAR TÍTULO AL NAVEGAR
   ======================================================= */
 
   useEffect(() => {
@@ -263,133 +301,158 @@ export default function AdminLayout() {
 
   const cerrarSesion = () => {
     logout();
-
-    navigate('/admin/login', {
-      replace: true,
-    });
+    navigate('/login', { replace: true });
   };
 
   /* =======================================================
      SIDEBAR
   ======================================================= */
 
-  const SidebarContent = () => (
-    <>
-      {/* LOGO */}
+  const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => {
+    const mostrarExpandido = isMobile || sidebarOpen;
 
-      <div
-        className={`flex h-20 items-center border-b border-white/10 ${
-          sidebarOpen
-            ? 'px-5'
-            : 'justify-center px-3'
-        }`}
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/5">
-            <img
-              src={logoSmall}
-              alt="Logo Café Manhattan"
-              className="h-8 w-8 object-contain"
-            />
-          </div>
+    return (
+      <>
+        {/* ENCABEZADO SIDEBAR CON LOGO */}
 
-          {sidebarOpen && (
-            <div className="min-w-0">
-              <p className="truncate font-display text-base font-semibold text-white">
-                Café Manhattan
-              </p>
-
-              <p className="truncate text-xs text-white/45">
-                {obtenerNombreRol()}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* NAVEGACIÓN */}
-
-      <nav className="admin-scrollbar flex-1 overflow-y-auto px-3 py-6">
-        <div className="space-y-1.5">
-          {navItemsVisibles.map((item) => {
-            const Icon = item.icon;
-
-            const isActive =
-              location.pathname === item.path ||
-              location.pathname.startsWith(
-                `${item.path}/`
-              );
-
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                title={
-                  !sidebarOpen
-                    ? item.name
-                    : undefined
-                }
-                className={`group flex min-h-12 items-center rounded-xl transition-all duration-200 ${
-                  sidebarOpen
-                    ? 'px-3.5'
-                    : 'justify-center px-3'
-                } ${
-                  isActive
-                    ? 'bg-white text-gray-950 shadow-sm'
-                    : 'text-white/55 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Icon
-                  size={19}
-                  strokeWidth={1.8}
-                  className={`flex-shrink-0 ${
-                    isActive
-                      ? 'text-coffee-600'
-                      : 'text-white/45 group-hover:text-white/80'
-                  }`}
-                />
-
-                {sidebarOpen && (
-                  <span className="ml-3 truncate text-sm font-medium">
-                    {item.name}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-
-      <div className="border-t border-white/10 p-3">
-        <button
-          type="button"
-          onClick={() => { logout(); window.location.href = '/'; }}
-          title={
-            !sidebarOpen
-              ? 'Cerrar sesión'
-              : undefined
-          }
-          className={`flex min-h-12 w-full items-center rounded-xl text-white/50 transition-all duration-200 hover:bg-red-500/10 hover:text-red-300 ${
-            sidebarOpen
-              ? 'px-3.5'
+        <div
+          className={`flex h-16 items-center border-b border-white/10 ${
+            mostrarExpandido
+              ? 'px-5'
               : 'justify-center px-3'
           }`}
         >
-          <LogOut
-            size={19}
-            strokeWidth={1.8}
-            className="flex-shrink-0"
-          />
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-transparent">
+              <img
+                src={logoSmall}
+                alt="Logo Café Manhattan"
+                className="h-full w-full object-contain"
+                loading="eager"
+                decoding="sync"
+              />
+            </div>
 
-          {sidebarOpen && (
-            <span className="ml-3 text-sm font-medium">
-              Cerrar sesión
-            </span>
-          )}
-        </button>
-      </div>
-    </>
-  );
+            {mostrarExpandido && (
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold leading-tight text-white">
+                  Sistema de Gestión Cafetería Manhattan
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* NAVEGACIÓN */}
+
+        <nav className="admin-scrollbar flex-1 overflow-y-auto px-3 py-4">
+          <div className="space-y-1.5">
+            {navItemsVisibles.map((item) => {
+              const Icon = item.icon;
+
+              const isActive =
+                location.pathname === item.path ||
+                location.pathname.startsWith(
+                  `${item.path}/`
+                );
+
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  title={
+                    !mostrarExpandido
+                      ? item.name
+                      : undefined
+                  }
+                  className={`group flex min-h-12 items-center rounded-xl transition-all duration-200 ${
+                    mostrarExpandido
+                      ? 'px-3.5'
+                      : 'justify-center px-3'
+                  } ${
+                    isActive
+                      ? 'bg-white text-gray-950 shadow-sm'
+                      : 'text-white/55 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Icon
+                    size={19}
+                    strokeWidth={1.8}
+                    className={`flex-shrink-0 ${
+                      isActive
+                        ? 'text-coffee-600'
+                        : 'text-white/45 group-hover:text-white/80'
+                    }`}
+                  />
+
+                  {mostrarExpandido && (
+                    <span className="ml-3 truncate text-sm font-medium">
+                      {item.name}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* USUARIO */}
+
+        {mostrarExpandido && usuario && (
+          <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-white/5 p-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white/10 font-display text-sm font-bold uppercase text-white">
+                {usuario.nombre
+                  ?.charAt(0)
+                  .toUpperCase() || 'A'}
+              </div>
+
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-white/90">
+                  {usuario.nombre}
+                </p>
+
+                <p className="mt-0.5 truncate text-[11px] text-white/40">
+                  {obtenerNombreRol()}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* CERRAR SESIÓN */}
+
+        <div className="border-t border-white/10 p-3">
+          <button
+            type="button"
+            onClick={cerrarSesion}
+            title={
+              !mostrarExpandido
+                ? 'Cerrar sesión'
+                : undefined
+            }
+            className={`group flex w-full min-h-12 items-center rounded-xl text-white/55 transition-all hover:bg-white/10 hover:text-white ${
+              mostrarExpandido
+                ? 'px-3.5'
+                : 'justify-center px-3'
+            }`}
+          >
+            <LogOut
+              size={19}
+              strokeWidth={1.8}
+              className="flex-shrink-0 text-white/45 group-hover:text-white/80"
+            />
+
+            {mostrarExpandido && (
+              <span className="ml-3 truncate text-sm font-medium">
+                Cerrar sesión
+              </span>
+            )}
+          </button>
+        </div>
+      </>
+    );
+  };
 
   /* =======================================================
      RENDER
@@ -399,14 +462,8 @@ export default function AdminLayout() {
     <div className="flex h-screen overflow-hidden bg-[#F5F4F1] font-sans text-gray-900">
       {/* SIDEBAR ESCRITORIO */}
 
-      <aside
-        className={`relative hidden flex-col bg-[#171717] transition-[width] duration-300 lg:flex ${
-          sidebarOpen
-            ? 'w-64'
-            : 'w-[76px]'
-        }`}
-      >
-        <SidebarContent />
+      <aside className="relative hidden w-[76px] flex-col bg-[#171717] lg:flex">
+        <SidebarContent isMobile={false} />
       </aside>
 
       {/* OVERLAY MÓVIL */}
@@ -444,7 +501,7 @@ export default function AdminLayout() {
           </button>
         </div>
 
-        <SidebarContent />
+        <SidebarContent isMobile={true} />
       </aside>
 
       {/* ÁREA PRINCIPAL */}
@@ -452,8 +509,8 @@ export default function AdminLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* TOPBAR */}
 
-        <header className="relative z-30 flex h-20 flex-shrink-0 items-center border-b border-gray-200 bg-white px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+        <header className="relative z-30 flex h-16 flex-shrink-0 items-center justify-between border-b border-gray-200/80 bg-white px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
             {/* MENÚ MÓVIL */}
 
             <button
@@ -461,45 +518,25 @@ export default function AdminLayout() {
               onClick={() =>
                 setMobileSidebarOpen(true)
               }
-              className="rounded-xl p-2.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:hidden"
+              className="rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:hidden"
               aria-label="Abrir menú"
             >
-              <Menu size={21} />
+              <Menu size={20} />
             </button>
 
-            {/* CONTRAER SIDEBAR */}
+            {/* TÍTULO DINÁMICO CON TRANSICIÓN SUAVE */}
 
-            <button
-              type="button"
-              onClick={() =>
-                setSidebarOpen(
-                  (prev) => !prev
-                )
-              }
-              className="hidden rounded-xl p-2.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:inline-flex"
-              aria-label={
-                sidebarOpen
-                  ? 'Contraer menú'
-                  : 'Expandir menú'
-              }
+            <span
+              className={`font-display text-lg font-bold text-gray-950 sm:text-2xl tracking-tight transition-opacity duration-300 ease-in-out ${
+                animandoTitulo ? 'opacity-0' : 'opacity-100'
+              }`}
             >
-              <Menu size={21} />
-            </button>
-
-            {/* BUSCADOR */}
-
-            <div className="relative hidden w-full max-w-sm md:block">
-              <Search
-                size={17}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-              />
-
-              <input
-                type="search"
-                placeholder="Buscar en el panel..."
-                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-coffee-300 focus:bg-white focus:ring-2 focus:ring-coffee-500/10"
-              />
-            </div>
+              {esDashboard
+                ? (indiceTitulo === 0
+                    ? 'Sistema de Gestión Cafetería Manhattan'
+                    : 'Resumen de Operaciones')
+                : obtenerTituloModulo(location.pathname)}
+            </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
@@ -637,26 +674,6 @@ export default function AdminLayout() {
                 )}
               </div>
             )}
-
-            {/* USUARIO AUTENTICADO */}
-
-            <div className="hidden items-center gap-3 border-l border-gray-200 pl-4 sm:flex">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-coffee-100 font-display text-sm font-bold uppercase text-coffee-700">
-                {usuario?.nombre
-                  ?.charAt(0)
-                  .toUpperCase() || 'A'}
-              </div>
-
-              <div className="hidden min-w-0 xl:block">
-                <p className="max-w-40 truncate text-sm font-semibold text-gray-800">
-                  {usuario?.nombre || 'Usuario'}
-                </p>
-
-                <p className="text-xs text-gray-400">
-                  {obtenerNombreRol()}
-                </p>
-              </div>
-            </div>
           </div>
         </header>
 

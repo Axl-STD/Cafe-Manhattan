@@ -207,6 +207,7 @@ export default function Administradores() {
   /* =======================================================
      CARGA
   ======================================================= */
+  const [recargando, setRecargando] = useState(false);
 
   const cargarAdministradores =
     async () => {
@@ -216,7 +217,10 @@ export default function Administradores() {
       }
 
       try {
-        setCargando(true);
+        if (administradores.length === 0) {
+          setCargando(true);
+        }
+        setRecargando(true);
 
         const { data } =
           await api.get(
@@ -229,14 +233,20 @@ export default function Administradores() {
             : []
         );
       } catch (err: any) {
+        console.error(
+          'Error cargando administradores:',
+          err
+        );
+
         mostrarMensaje(
           'error',
           err.response?.data
             ?.error ||
-            'No fue posible cargar los usuarios administrativos.'
+            'Error al cargar la lista de administradores.'
         );
       } finally {
         setCargando(false);
+        setRecargando(false);
       }
     };
 
@@ -713,24 +723,9 @@ export default function Administradores() {
 
   return (
     <div className="space-y-6">
-      {/* ENCABEZADO */}
+      {/* ENCABEZADO Y ACCIONES */}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-coffee-600">
-            Administración
-          </p>
-
-          <h1 className="font-display text-3xl font-bold tracking-tight text-gray-950">
-            Usuarios administrativos
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Registra usuarios,
-            asigna roles y controla
-            el acceso al panel.
-          </p>
-        </div>
+      <div className="flex items-center justify-end">
 
         <button
           type="button"
@@ -788,6 +783,7 @@ export default function Administradores() {
           titulo="Total"
           valor={resumen.total}
           icono={Users}
+          destacado={true}
         />
 
         <ResumenCard
@@ -832,7 +828,7 @@ export default function Administradores() {
                 )
               }
               placeholder="Buscar por nombre, correo o teléfono..."
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-coffee-300 focus:bg-white focus:ring-2 focus:ring-coffee-500/10"
+              className="admin-search pl-10"
             />
           </div>
 
@@ -846,7 +842,7 @@ export default function Administradores() {
                   | RolAdministrativo
               )
             }
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-700 outline-none focus:border-coffee-300"
+            className="admin-select"
           >
             <option value="todos">
               Todos los roles
@@ -886,9 +882,37 @@ export default function Administradores() {
         </div>
 
         {cargando ? (
-          <div className="flex min-h-72 items-center justify-center text-sm text-gray-400">
-            Cargando usuarios
-            administrativos...
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[900px] text-left">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50/70 text-xs uppercase tracking-wide text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Usuario</th>
+                  <th className="px-6 py-4 font-semibold">Rol</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  <th className="px-6 py-4 font-semibold">Registro</th>
+                  <th className="px-6 py-4 text-right font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-11 w-11 rounded-xl bg-gray-200/70" />
+                        <div className="space-y-2">
+                          <div className="h-4 w-32 rounded bg-gray-200/70" />
+                          <div className="h-3 w-40 rounded bg-gray-100" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4"><div className="h-6 w-20 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-6 w-16 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-4 w-24 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4 text-right"><div className="ml-auto h-8 w-20 rounded-xl bg-gray-200/70" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : administradoresFiltrados.length ===
           0 ? (
@@ -971,7 +995,7 @@ export default function Administradores() {
                                 </p>
 
                                 {esMismoUsuario && (
-                                  <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-600">
+                                  <span className="rounded-full bg-coffee-100/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-coffee-800">
                                     Tú
                                   </span>
                                 )}
@@ -1003,25 +1027,15 @@ export default function Administradores() {
                         </td>
 
                         <td className="px-6 py-4">
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                              admin.activo
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                : 'border-red-200 bg-red-50 text-red-600'
-                            }`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                admin.activo
-                                  ? 'bg-emerald-500'
-                                  : 'bg-red-500'
-                              }`}
-                            />
-
-                            {admin.activo
-                              ? 'Activo'
-                              : 'Inactivo'}
-                          </span>
+                          {admin.activo ? (
+                            <span className="inline-flex items-center rounded-full border border-coffee-200 bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-800">
+                              Activo
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">
+                              Inactivo
+                            </span>
+                          )}
                         </td>
 
                         <td className="px-6 py-4 text-sm text-gray-500">
@@ -1499,26 +1513,50 @@ function ResumenCard({
   titulo,
   valor,
   icono: Icon,
+  destacado = false,
 }: {
   titulo: string;
   valor: number;
   icono: LucideIcon;
+  destacado?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-      <div className="mb-5 flex items-center justify-between">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-500">
+    <div
+      className={`group relative overflow-hidden rounded-3xl p-5 transition-all shadow-sm ${
+        destacado
+          ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+          : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+            destacado
+              ? 'bg-white/10 text-white'
+              : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+          }`}
+        >
           <Icon size={18} />
         </div>
 
-        <span className="text-xs text-gray-400">
+        <span
+          className={`text-xs font-semibold uppercase tracking-wider ${
+            destacado ? 'text-coffee-300' : 'text-gray-400'
+          }`}
+        >
           {titulo}
         </span>
       </div>
 
-      <p className="font-display text-3xl font-bold text-gray-950">
-        {valor}
-      </p>
+      <div className="mt-4 flex items-baseline justify-between">
+        <p
+          className={`font-display text-3xl font-bold tracking-tight ${
+            destacado ? 'text-white' : 'text-gray-900'
+          }`}
+        >
+          {valor}
+        </p>
+      </div>
     </div>
   );
 }
@@ -1533,13 +1571,13 @@ function RolBadge({
     string
   > = {
     pedidos:
-      'border-blue-200 bg-blue-50 text-blue-700',
+      'border-coffee-200 bg-coffee-50/70 text-coffee-800',
 
     supervisor:
-      'border-amber-200 bg-amber-50 text-amber-700',
+      'border-stone-200 bg-stone-100/90 text-stone-700',
 
     administrador:
-      'border-coffee-200 bg-coffee-50 text-coffee-700',
+      'border-coffee-300 bg-coffee-100/80 text-coffee-950',
   };
 
   const nombres: Record<
@@ -1565,7 +1603,6 @@ function AccionButton({
   titulo,
   onClick,
   icono: Icon,
-  peligro = false,
   disabled = false,
 }: {
   titulo: string;
@@ -1580,11 +1617,7 @@ function AccionButton({
       title={titulo}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all disabled:cursor-not-allowed disabled:opacity-35 ${
-        peligro
-          ? 'border-red-200 text-red-500 hover:bg-red-50'
-          : 'border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-gray-900'
-      }`}
+      className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-900 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
     >
       <Icon size={16} />
     </button>

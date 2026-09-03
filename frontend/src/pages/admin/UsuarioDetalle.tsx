@@ -201,7 +201,7 @@ export default function AdminUsuarioDetalle() {
 
       case 'En camino':
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-coffee-200 bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-700">
             <Truck size={13} />
             Entregando
           </span>

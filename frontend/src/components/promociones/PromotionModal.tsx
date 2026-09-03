@@ -46,6 +46,11 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
 
   const handleBotonAccion = () => {
     if (!usuario) {
+      sessionStorage.setItem('promo_pendiente', JSON.stringify({
+        id: promoActual.id,
+        nombre: promoActual.nombre,
+        descuento_porcentaje: Number(promoActual.descuento_porcentaje || 0)
+      }));
       onClose();
       navigate('/login');
       return;

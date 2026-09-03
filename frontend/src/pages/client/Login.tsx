@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import logo from '../../assets/images/logo2.png';
 
 export default function Login() {
@@ -12,6 +13,7 @@ export default function Login() {
   const [cargando, setCargando] = useState(false);
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { aplicarPromocion } = useCart();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,15 +25,36 @@ export default function Login() {
       
       if (respuesta.data.token && respuesta.data.usuario) {
         login(respuesta.data.token, respuesta.data.usuario);
-        const rolNormalizado = respuesta.data.usuario.rol.toLowerCase();
-        if (['administrador', 'admin', 'supervisor', 'pedidos'].includes(rolNormalizado)) {
-          navigate('/admin/dashboard');
+
+        const promoPendiente = sessionStorage.getItem('promo_pendiente');
+        if (promoPendiente) {
+          try {
+            const promoObj = JSON.parse(promoPendiente);
+            aplicarPromocion(promoObj);
+            sessionStorage.removeItem('promo_pendiente');
+          } catch (pErr) {
+            console.error("Error al aplicar promoción pendiente:", pErr);
+          }
+        }
+
+        const rolNormalizado = (respuesta.data.usuario.rol || '').toLowerCase();
+        const tipoNormalizado = (respuesta.data.usuario.tipo || '').toLowerCase();
+        const esAdmin = tipoNormalizado === 'admin' ||
+                        ['administrador', 'admin', 'supervisor', 'pedidos'].some(r => rolNormalizado.includes(r));
+
+        if (esAdmin) {
+          navigate('/admin/dashboard', { replace: true });
         } else {
-          navigate('/perfil');
+          navigate('/menu', { replace: true });
         }
       }
     } catch (err: any) {
-      setError(err.response?.data?.error || err.response?.data?.message || 'Ocurrió un error al iniciar sesión. Verifica tus credenciales.');
+      const msg = err.response?.data?.error || err.response?.data?.message;
+      if (err.response?.status === 401 || msg === 'Credenciales inválidas') {
+        setError('Usuario o contraseña incorrectos');
+      } else {
+        setError(msg || 'Usuario o contraseña incorrectos');
+      }
     } finally {
       setCargando(false);
     }
@@ -64,8 +87,8 @@ export default function Login() {
         </div>
 
         {error && (
-          <div className="bg-red-50/90 backdrop-blur-md text-red-600 p-4 rounded-2xl flex items-start gap-3 mb-6 border border-red-200 text-xs font-medium animate-slide-up shadow-2xs">
-            <AlertCircle size={18} className="mt-0.5 flex-shrink-0" />
+          <div className="bg-[#382320]/5 backdrop-blur-md text-[#382320] p-4 rounded-2xl flex items-center gap-3 mb-6 border border-[#382320]/15 text-xs font-semibold animate-slide-up shadow-2xs">
+            <AlertCircle size={18} className="text-[#8c6756] flex-shrink-0" />
             <p>{error}</p>
           </div>
         )}
@@ -115,12 +138,6 @@ export default function Login() {
             </label>
           </div>
           
-          <div className="flex justify-end pt-1">
-            <a href="#" className="text-xs text-[#8c6756] font-extrabold hover:underline transition-colors">
-              ¿Olvidaste tu contraseña?
-            </a>
-          </div>
-
           <button 
             type="submit" 
             disabled={cargando}

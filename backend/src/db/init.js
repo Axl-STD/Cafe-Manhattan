@@ -23,7 +23,7 @@ async function run() {
 
     const { rows } = await client.query('SELECT id FROM usuarios WHERE email = $1', [env.adminEmail]);
     if (rows.length === 0) {
-      const hash = await bcrypt.hash(env.adminPassword, 12);
+      const hash = await bcrypt.hash(env.adminPassword, 10);
       await client.query(
         `INSERT INTO usuarios (nombre, email, password_hash, rol, activo)
          VALUES ($1,$2,$3,'admin',true)`,

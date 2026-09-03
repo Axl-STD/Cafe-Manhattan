@@ -1,8 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Truck, Clock, ChevronRight, ShoppingBag, CheckCircle, X, MapPin, CreditCard, Calendar, Coffee } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Truck, Clock, ChevronRight, ShoppingBag, CheckCircle, X, MapPin, CreditCard, Calendar, Coffee, RotateCcw, AlertTriangle, Loader2 } from 'lucide-react';
 import api from '../../api/axios';
+import { useCart } from '../../context/CartContext';
+import { formatFechaGT } from '../../utils/date';
 
 export default function MisPedidos() {
+    const navigate = useNavigate();
+    const { limpiarCarrito, agregarAlCarrito } = useCart();
     const [pedidos, setPedidos] = useState<any[]>(() => {
         try {
             const cached = localStorage.getItem('manhattan_mis_pedidos');
@@ -22,6 +27,12 @@ export default function MisPedidos() {
     const [modalAbierto, setModalAbierto] = useState(false);
     const [pedidoDetalle, setPedidoDetalle] = useState<any | null>(null);
     const [cargandoDetalle, setCargandoDetalle] = useState(false);
+    // Tarea 2A: estados de reorder
+    const [reordenando, setReordenando] = useState(false);
+    // Tarea 2E.3: estados de cancelación
+    const [cancelando, setCancelando] = useState(false);
+    const [modalCancelar, setModalCancelar] = useState<number | null>(null); // id del pedido a cancelar
+    const [mensajeExito, setMensajeExito] = useState('');
 
     const cargarPedidos = async (mostrarSpinner = false) => {
         try {
@@ -64,25 +75,76 @@ export default function MisPedidos() {
         }
     };
 
+    // Tarea 2A: Volver a Pedir — llama al endpoint reorder y llena el carrito
+    const volverAPedir = async (pedidoId: number) => {
+        try {
+            setReordenando(true);
+            const res = await api.get(`/pedidos/${pedidoId}/reorder`);
+            const rawItems = res.data.items || res.data.items_disponibles || [];
+            const itemsValidos = rawItems.filter((item: any) => item.disponible !== false && (item.cantidad_sugerida > 0 || item.cantidad > 0));
+
+            if (!itemsValidos || itemsValidos.length === 0) {
+                setMensajeExito('Ninguno de los productos comprados de este pedido tiene stock disponible actualmente.');
+                setTimeout(() => setMensajeExito(''), 4000);
+                return;
+            }
+            limpiarCarrito();
+            itemsValidos.forEach((item: any) => {
+                agregarAlCarrito({
+                    id: item.producto_id,
+                    nombre: item.nombre,
+                    precio: Number(item.precio_actual ?? item.precio ?? 0),
+                    imagen: item.imagen_url || '',
+                    cantidad: item.cantidad_sugerida || item.cantidad || 1,
+                    stock: item.stock ?? 999
+                });
+            });
+            setModalAbierto(false);
+            setMensajeExito(`${itemsValidos.length} productos agregados al carrito`);
+            setTimeout(() => {
+                setMensajeExito('');
+                navigate('/carrito');
+            }, 1000);
+        } catch (err: any) {
+            console.error("Error al repetir pedido:", err);
+            setMensajeExito('Ocurrió un inconveniente al reordenar el pedido.');
+            setTimeout(() => setMensajeExito(''), 4000);
+        } finally {
+            setReordenando(false);
+        }
+    };
+
+    // Tarea 2E.3: verificar si el pedido puede cancelarse (menos de 5 min)
+    const puedeCancel = (fechaCreacion: string): boolean => {
+        if (!fechaCreacion) return false;
+        const diff = Date.now() - new Date(fechaCreacion).getTime();
+        return diff < 5 * 60 * 1000; // 5 minutos en ms
+    };
+
+    // Tarea 2E.3: Cancelar pedido del cliente
+    const cancelarPedido = async (pedidoId: number) => {
+        try {
+            setCancelando(true);
+            await api.post(`/pedidos/${pedidoId}/cancel`);
+            setModalCancelar(null);
+            setModalAbierto(false);
+            setMensajeExito('El pedido ha sido cancelado exitosamente. En caso de haber realizado el pago mediante tarjeta, los puntos correspondientes han sido abonados a su cuenta.');
+            cargarPedidos(false);
+            setTimeout(() => setMensajeExito(''), 5000);
+        } catch (err: any) {
+            const msg = err.response?.data?.error || 'No se pudo cancelar el pedido.';
+            setMensajeExito(msg);
+            setTimeout(() => setMensajeExito(''), 4000);
+        } finally {
+            setCancelando(false);
+        }
+    };
+
     const pedidosEnProceso = pedidos.filter(p => p.estado !== 'Entregado' && p.estado !== 'Cancelado');
     const pedidosCompletados = pedidos.filter(p => p.estado === 'Entregado' || p.estado === 'Cancelado');
 
     const formatearFecha = (fechaStr: string) => {
-        try {
-            if (!fechaStr) return '';
-            const f = new Date(fechaStr);
-            return new Intl.DateTimeFormat('es-GT', { 
-                timeZone: 'America/Guatemala',
-                day: '2-digit', 
-                month: 'short', 
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            }).format(f);
-        } catch {
-            return fechaStr;
-        }
+        return formatFechaGT(fechaStr);
     };
 
     return (
@@ -190,10 +252,12 @@ export default function MisPedidos() {
                                     {pedidosCompletados.map((pedido) => (
                                         <div
                                             key={pedido.id}
-                                            onClick={() => abrirDetalle(pedido.id)}
-                                            className="bg-white/80 rounded-[2.5rem] border border-slate-100 p-6 sm:p-8 shadow-sm hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-4 group"
+                                            className="bg-white/80 rounded-[2.5rem] border border-slate-100 p-6 sm:p-8 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group"
                                         >
-                                            <div className="flex items-center gap-5">
+                                            <div 
+                                                onClick={() => abrirDetalle(pedido.id)}
+                                                className="flex items-center gap-5 flex-grow cursor-pointer"
+                                            >
                                                 <div className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 flex-shrink-0">
                                                     <CheckCircle size={24} />
                                                 </div>
@@ -210,16 +274,36 @@ export default function MisPedidos() {
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center gap-4 text-right">
-                                                <div>
+                                            <div className="flex items-center gap-4 text-right w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-3 sm:pt-0 border-stone-100">
+                                                <div className="text-left sm:text-right">
                                                     <span className="text-[11px] font-extrabold text-stone-400 uppercase tracking-widest block">
                                                         TOTAL
                                                     </span>
-                                                    <span className="text-2xl font-black text-[#382320] font-mono">
+                                                    <span className="text-xl font-black text-[#382320] font-mono">
                                                         Q{Number(pedido.total || 0).toFixed(2)}
                                                     </span>
                                                 </div>
-                                                <ChevronRight size={22} className="text-stone-400 group-hover:text-[#382320] group-hover:translate-x-1 transition-all" />
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            volverAPedir(pedido.id);
+                                                        }}
+                                                        disabled={reordenando}
+                                                        className="px-4 py-2 bg-[#8c6756] hover:bg-[#6b4f41] text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-60"
+                                                    >
+                                                        <RotateCcw size={14} /> Volver a Pedir
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => abrirDetalle(pedido.id)}
+                                                        className="p-2 text-stone-400 hover:text-[#382320] transition-colors cursor-pointer"
+                                                        title="Ver Detalle"
+                                                    >
+                                                        <ChevronRight size={22} />
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     ))}
@@ -341,15 +425,90 @@ export default function MisPedidos() {
                                     </div>
                                 </div>
 
-                                <button 
-                                    onClick={() => setModalAbierto(false)}
-                                    className="w-full mt-6 py-3.5 bg-[#382320] hover:bg-[#4e362e] text-white font-bold text-base rounded-2xl transition-all shadow-md active:scale-95 cursor-pointer uppercase tracking-wider text-xs"
-                                >
-                                    Cerrar Detalle
-                                </button>
+                                {/* Tarea 2E.3: botón Cancelar Pedido (estilo integrado Manhattan) */}
+                                {puedeCancel(pedidoDetalle.created_at) && pedidoDetalle.estado !== 'Entregado' && pedidoDetalle.estado !== 'Cancelado' && (
+                                    <div className="mt-4 p-4 bg-stone-50 border border-stone-200 rounded-2xl">
+                                        <p className="text-xs text-stone-600 font-medium mb-3 flex items-center gap-1.5">
+                                            <AlertTriangle size={14} className="text-[#8c6756]" /> Si tu pago fue realizado con tarjeta, el reembolso se procesará automáticamente en puntos.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setModalCancelar(pedidoDetalle.id)}
+                                            className="w-full py-2.5 bg-white hover:bg-red-50 text-stone-700 hover:text-red-700 font-extrabold text-xs rounded-xl border border-stone-200 hover:border-red-200 transition-all shadow-2xs cursor-pointer flex items-center justify-center gap-2"
+                                        >
+                                            <X size={14} className="text-red-500" /> Cancelar este Pedido
+                                        </button>
+                                    </div>
+                                )}
+
+                                {/* Botones de acción del modal */}
+                                <div className="mt-4 flex gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => volverAPedir(pedidoDetalle.id)}
+                                        disabled={reordenando}
+                                        className="flex-1 py-3.5 bg-[#8c6756] hover:bg-[#6b4f41] text-white font-bold text-sm rounded-2xl transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-2 disabled:opacity-70"
+                                    >
+                                        {reordenando ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />}
+                                        Volver a Pedir
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setModalAbierto(false)}
+                                        className="flex-1 py-3.5 bg-[#382320] hover:bg-[#4e362e] text-white font-bold text-sm rounded-2xl transition-all shadow-md active:scale-95 cursor-pointer uppercase tracking-wider text-xs"
+                                    >
+                                        Cerrar
+                                    </button>
+                                </div>
                             </div>
                         ) : null}
                     </div>
+                </div>
+            )}
+
+            {/* Modal de confirmación de cancelación */}
+            {modalCancelar && (
+                <div
+                    className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-lg animate-fade-in"
+                    onClick={() => setModalCancelar(null)}
+                >
+                    <div
+                        className="bg-white/95 backdrop-blur-2xl rounded-[2.5rem] p-8 max-w-sm w-full shadow-2xl text-center animate-slide-up text-[#382320] border border-white/90"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="w-16 h-16 bg-[#8c6756]/10 border border-[#8c6756]/20 rounded-full flex items-center justify-center mx-auto mb-4 text-[#8c6756]">
+                            <AlertTriangle size={28} />
+                        </div>
+                        <h3 className="text-xl font-extrabold text-[#382320] mb-2 font-display">Confirmar Cancelación</h3>
+                        <p className="text-stone-500 text-xs mb-3 font-medium">
+                            Esta acción no se puede deshacer.
+                        </p>
+                        <p className="text-[#382320] text-xs font-semibold bg-[#382320]/5 border border-[#382320]/15 rounded-2xl p-4 mb-6 text-left leading-relaxed">
+                            Si su pago fue realizado con tarjeta de crédito o débito, el monto correspondiente se acreditará automáticamente en forma de puntos a su cuenta.
+                        </p>
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => setModalCancelar(null)}
+                                className="flex-1 py-3.5 border border-stone-200 text-stone-600 font-bold text-xs rounded-2xl hover:bg-stone-100 transition-all cursor-pointer"
+                            >
+                                Mantener Pedido
+                            </button>
+                            <button
+                                onClick={() => cancelarPedido(modalCancelar)}
+                                disabled={cancelando}
+                                className="flex-1 py-3.5 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-70 shadow-md border border-[#4e362e]"
+                            >
+                                {cancelando ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Confirmar'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Toast de estado / éxito */}
+            {mensajeExito && (
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] bg-[#382320] border border-[#4e362e] text-white px-6 py-3.5 rounded-2xl shadow-xl font-semibold text-xs animate-slide-up max-w-md text-center">
+                    {mensajeExito}
                 </div>
             )}
         </div>

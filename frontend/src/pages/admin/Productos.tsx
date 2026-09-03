@@ -165,10 +165,14 @@ export default function Productos() {
       texto,
     });
   };
+  const [recargando, setRecargando] = useState(false);
 
   const cargarDatos = async () => {
     try {
-      setCargando(true);
+      if (productos.length === 0) {
+        setCargando(true);
+      }
+      setRecargando(true);
       setMensaje(null);
 
       const [
@@ -204,12 +208,13 @@ export default function Productos() {
         'error',
         err.response?.data
           ?.error ||
-          'No fue posible cargar los productos.'
+          'Error al cargar los productos.'
       );
     } finally {
       setCargando(false);
+      setRecargando(false);
     }
-  };
+  };;
 
   /* =======================================================
      PRODUCTO
@@ -772,44 +777,10 @@ export default function Productos() {
 
   return (
     <div className="space-y-6">
-      {/* ENCABEZADO */}
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Menú
-          </p>
-
-          <h1 className="admin-page-title">
-            Gestión de Productos
-          </h1>
-
-          <p className="admin-page-description">
-            {puedeGestionar
-              ? 'Administra productos, precios, disponibilidad e inventario del menú.'
-              : 'Consulta los productos, precios, disponibilidad e inventario del menú.'}
-          </p>
-        </div>
-
-        {puedeGestionar && (
-          <button
-            type="button"
-            onClick={() =>
-              abrirModal()
-            }
-            className="btn-primary w-fit"
-          >
-            <Plus size={18} />
-
-            Nuevo producto
-          </button>
-        )}
-      </div>
-
       {/* MODO CONSULTA */}
 
       {!puedeGestionar && (
-        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-coffee-200 bg-coffee-50 p-4 text-coffee-800">
           <Eye
             size={20}
             className="mt-0.5 flex-shrink-0"
@@ -818,13 +789,6 @@ export default function Productos() {
           <div>
             <p className="text-sm font-semibold">
               Modo consulta
-            </p>
-
-            <p className="mt-1 text-sm text-blue-600">
-              Puedes consultar
-              productos e inventario,
-              pero tu rol no tiene
-              permisos para modificarlos.
             </p>
           </div>
         </div>
@@ -891,7 +855,7 @@ export default function Productos() {
           }
           label="Productos"
           value={resumen.total}
-          description="Registrados"
+          destacado={true}
         />
 
         <ResumenCard
@@ -904,8 +868,6 @@ export default function Productos() {
           value={
             resumen.activos
           }
-          description="Habilitados"
-          variant="green"
         />
 
         <ResumenCard
@@ -918,8 +880,6 @@ export default function Productos() {
           value={
             resumen.sinStock
           }
-          description="Requieren inventario"
-          variant="red"
         />
 
         <ResumenCard
@@ -928,12 +888,10 @@ export default function Productos() {
               size={18}
             />
           }
-          label="Inventario"
+          label="Unidades Total"
           value={
             resumen.unidades
           }
-          description="Unidades totales"
-          variant="coffee"
         />
       </section>
 
@@ -970,7 +928,7 @@ export default function Productos() {
                   e.target.value
                 )
               }
-              className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 outline-none"
+              className="admin-select"
             >
               <option value="Todas">
                 Todas las categorías
@@ -1004,7 +962,7 @@ export default function Productos() {
                     .value as FiltroDisponibilidad
                 )
               }
-              className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 outline-none"
+              className="admin-select"
             >
               <option value="Todos">
                 Todos los estados
@@ -1027,7 +985,7 @@ export default function Productos() {
               disabled={
                 cargando
               }
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-500 hover:bg-gray-50 cursor-pointer"
             >
               <RefreshCw
                 size={16}
@@ -1037,27 +995,61 @@ export default function Productos() {
                     : ''
                 }
               />
-
               Actualizar
             </button>
+
+            {puedeGestionar && (
+              <button
+                type="button"
+                onClick={() =>
+                  abrirModal()
+                }
+                className="btn-primary w-fit cursor-pointer flex-shrink-0"
+              >
+                <Plus size={18} />
+                Nuevo producto
+              </button>
+            )}
           </div>
         </div>
 
         <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3, 4].map(
-                (item) => (
-                  <div
-                    key={item}
-                    className="h-16 animate-pulse rounded-xl bg-gray-100"
-                  />
-                )
-              )}
-            </div>
+            <table className="w-full min-w-[950px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Producto</th>
+                  <th className="px-6 py-4 font-semibold">Categoría</th>
+                  <th className="px-6 py-4 font-semibold">Precio</th>
+                  <th className="px-6 py-4 font-semibold">Stock</th>
+                  <th className="px-6 py-4 font-semibold">Estado</th>
+                  {puedeGestionar && <th className="px-6 py-4 text-right font-semibold">Acciones</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 rounded-xl bg-gray-200/70" />
+                        <div className="space-y-2">
+                          <div className="h-4 w-36 rounded bg-gray-200/70" />
+                          <div className="h-3 w-48 rounded bg-gray-100" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4"><div className="h-4 w-20 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-4 w-16 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-6 w-20 rounded-xl bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-6 w-16 rounded-full bg-gray-200/70" /></td>
+                    {puedeGestionar && <td className="px-6 py-4 text-right"><div className="ml-auto h-8 w-16 rounded-xl bg-gray-200/70" /></td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : productosFiltrados.length >
             0 ? (
-            <table className="w-full min-w-[950px] text-left">
+            <table className="w-full min-w-[950px] text-left animate-fade-in">
               <thead className="bg-gray-50/80">
                 <tr className="text-xs uppercase tracking-wider text-gray-400">
                   <th className="px-6 py-4 font-semibold">
@@ -1119,16 +1111,17 @@ export default function Productos() {
                             </div>
                           )}
 
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-gray-900">
+                          <div>
+                            <p className="font-semibold text-gray-900">
                               {
                                 producto.nombre
                               }
                             </p>
 
-                            <p className="mt-1 max-w-xs truncate text-xs text-gray-400">
-                              {producto.descripcion ||
-                                'Sin descripción'}
+                            <p className="mt-0.5 line-clamp-1 text-xs text-gray-400">
+                              {
+                                producto.descripcion
+                              }
                             </p>
                           </div>
                         </div>
@@ -1160,25 +1153,8 @@ export default function Productos() {
                               )
                             }
                             title="Ajustar inventario"
-                            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
-                              Number(
-                                producto.stock
-                              ) <= 0
-                                ? 'border-red-200 bg-red-50 text-red-600'
-                                : Number(
-                                      producto.stock
-                                    ) <=
-                                    5
-                                  ? 'border-amber-200 bg-amber-50 text-amber-700'
-                                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-                            }`}
+                            className="inline-flex items-center rounded-xl border border-coffee-200/80 bg-coffee-50/60 px-3 py-1.5 text-xs font-semibold text-coffee-800 transition-colors hover:bg-coffee-100/80 cursor-pointer"
                           >
-                            <Warehouse
-                              size={
-                                15
-                              }
-                            />
-
                             {
                               producto.stock
                             }{' '}
@@ -1195,13 +1171,11 @@ export default function Productos() {
 
                       <td className="px-6 py-4">
                         {producto.disponible ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          <span className="inline-flex items-center rounded-full border border-coffee-200 bg-coffee-50 px-2.5 py-1 text-xs font-semibold text-coffee-800">
                             Activo
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
-                            <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+                          <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">
                             Inactivo
                           </span>
                         )}
@@ -1213,28 +1187,11 @@ export default function Productos() {
                             <button
                               type="button"
                               onClick={() =>
-                                abrirStock(
-                                  producto
-                                )
-                              }
-                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-gray-50"
-                              title="Ajustar inventario"
-                            >
-                              <Warehouse
-                                size={
-                                  16
-                                }
-                              />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
                                 abrirModal(
                                   producto
                                 )
                               }
-                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-700"
+                              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:bg-coffee-50 hover:text-coffee-900 cursor-pointer"
                               title="Editar producto"
                             >
                               <Edit3
@@ -1252,7 +1209,7 @@ export default function Productos() {
                                     producto
                                   )
                                 }
-                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-100 text-red-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-400 transition-colors hover:bg-stone-100 hover:text-gray-700 cursor-pointer"
                                 title="Desactivar producto"
                               >
                                 <XCircle
@@ -1952,52 +1909,50 @@ function ResumenCard({
   icon,
   label,
   value,
-  description,
-  variant = 'default',
+  destacado = false,
 }: {
   icon: ReactNode;
   label: string;
   value: number;
-  description: string;
-  variant?:
-    | 'default'
-    | 'green'
-    | 'red'
-    | 'coffee';
+  destacado?: boolean;
 }) {
-  const variants = {
-    default:
-      'bg-gray-100 text-gray-600',
-
-    green:
-      'bg-emerald-50 text-emerald-600',
-
-    red:
-      'bg-red-50 text-red-500',
-
-    coffee:
-      'bg-coffee-50 text-coffee-700',
-  };
-
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-      <div
-        className={`flex h-9 w-9 items-center justify-center rounded-xl ${variants[variant]}`}
-      >
-        {icon}
+    <div
+      className={`group relative overflow-hidden rounded-3xl p-5 transition-all shadow-sm ${
+        destacado
+          ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+          : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+            destacado
+              ? 'bg-white/10 text-white'
+              : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+          }`}
+        >
+          {icon}
+        </div>
+
+        <span
+          className={`text-xs font-semibold uppercase tracking-wider ${
+            destacado ? 'text-coffee-300' : 'text-gray-400'
+          }`}
+        >
+          {label}
+        </span>
       </div>
 
-      <p className="mt-4 text-xs text-gray-400">
-        {label}
-      </p>
-
-      <p className="mt-1 text-2xl font-bold">
-        {value}
-      </p>
-
-      <p className="mt-1 text-xs text-gray-500">
-        {description}
-      </p>
+      <div className="mt-4 flex items-baseline justify-between">
+        <p
+          className={`font-display text-3xl font-bold tracking-tight ${
+            destacado ? 'text-white' : 'text-gray-900'
+          }`}
+        >
+          {value}
+        </p>
+      </div>
     </div>
   );
 }

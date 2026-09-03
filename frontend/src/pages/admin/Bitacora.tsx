@@ -30,9 +30,14 @@ export default function AdminBitacora() {
     cargarBitacora();
   }, []);
 
+  const [recargando, setRecargando] = useState(false);
+
   const cargarBitacora = async () => {
     try {
-      setCargando(true);
+      if (bitacora.length === 0) {
+        setCargando(true);
+      }
+      setRecargando(true);
       setError('');
 
       const { data } = await api.get('/admin/bitacora');
@@ -47,6 +52,7 @@ export default function AdminBitacora() {
       );
     } finally {
       setCargando(false);
+      setRecargando(false);
     }
   };
 
@@ -188,32 +194,18 @@ export default function AdminBitacora() {
 
   return (
     <div className="space-y-6">
-      {/* Encabezado */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Seguridad y control
-          </p>
-
-          <h1 className="admin-page-title">
-            Bitácora del Sistema
-          </h1>
-
-          <p className="admin-page-description">
-            Consulta las acciones realizadas por los
-            administradores dentro del sistema.
-          </p>
-        </div>
+      {/* Encabezado y acciones */}
+      <div className="flex items-center justify-end">
 
         <button
           type="button"
           onClick={cargarBitacora}
-          disabled={cargando}
+          disabled={recargando || cargando}
           className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             size={16}
-            className={cargando ? 'animate-spin' : ''}
+            className={recargando || cargando ? 'animate-spin' : ''}
           />
           Actualizar
         </button>
@@ -249,61 +241,51 @@ export default function AdminBitacora() {
 
       {/* Resumen */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="group relative overflow-hidden rounded-3xl bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800 p-5">
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-700">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-white transition-transform group-hover:scale-105">
               <ClipboardList size={18} />
             </div>
 
-            <span className="text-xs font-medium text-gray-400">
+            <span className="text-xs font-semibold uppercase tracking-wider text-coffee-300">
               Historial
             </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-white">
             {bitacora.length}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Registros disponibles
           </p>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="group relative overflow-hidden rounded-3xl border border-gray-200/80 bg-white p-5 shadow-sm hover:border-coffee-200 hover:shadow-md">
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-coffee-50 text-coffee-800 border border-coffee-100/60 transition-transform group-hover:scale-105">
               <Activity size={18} />
             </div>
 
-            <span className="h-2 w-2 rounded-full bg-blue-500" />
-          </div>
-
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
-            {registrosHoy}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Acciones realizadas hoy
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShieldCheck size={18} />
-            </div>
-
-            <span className="text-xs font-medium text-gray-400">
-              Administradores
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Acciones Hoy
             </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
-            {administradores}
+          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-gray-900">
+            {registrosHoy}
           </p>
+        </div>
 
-          <p className="mt-1 text-xs text-gray-500">
-            Con actividad registrada
+        <div className="group relative overflow-hidden rounded-3xl border border-gray-200/80 bg-white p-5 shadow-sm hover:border-coffee-200 hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-coffee-50 text-coffee-800 border border-coffee-100/60 transition-transform group-hover:scale-105">
+              <ShieldCheck size={18} />
+            </div>
+
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Admins Activos
+            </span>
+          </div>
+
+          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-gray-900">
+            {administradores}
           </p>
         </div>
       </section>
@@ -342,14 +324,26 @@ export default function AdminBitacora() {
 
         <div className="admin-scrollbar overflow-x-auto">
           {cargando ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3, 4, 5].map((item) => (
-                <div
-                  key={item}
-                  className="h-16 animate-pulse rounded-xl bg-gray-100"
-                />
-              ))}
-            </div>
+            <table className="w-full min-w-[950px] text-left">
+              <thead className="bg-gray-50/80">
+                <tr className="text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-4 font-semibold">Fecha</th>
+                  <th className="px-6 py-4 font-semibold">Administrador</th>
+                  <th className="px-6 py-4 font-semibold">Acción</th>
+                  <th className="px-6 py-4 font-semibold">Detalle</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {[1, 2, 3, 4, 5].map((idx) => (
+                  <tr key={idx} className="animate-pulse">
+                    <td className="px-6 py-4"><div className="h-4 w-32 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-4 w-36 rounded bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-6 w-24 rounded-full bg-gray-200/70" /></td>
+                    <td className="px-6 py-4"><div className="h-4 w-48 rounded bg-gray-200/70" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : registrosFiltrados.length > 0 ? (
             <table className="w-full min-w-[950px] text-left">
               <thead className="bg-gray-50/80">

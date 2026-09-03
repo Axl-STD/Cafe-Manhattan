@@ -20,6 +20,7 @@ interface Promocion {
   descuento_porcentaje: number;
   imagen_url?: string;
   precio?: number;
+  is_applied?: boolean;  // Tarea 2B.2: indica si esta promo ya fue aplicada al carrito activo
 }
 
 /* Skeleton de carga para producto */
@@ -64,7 +65,7 @@ export default function Menu() {
     }
   });
   const [modalStockInfo, setModalStockInfo] = useState<{ nombre: string; stock: number } | null>(null);
-  const { agregarAlCarrito, actualizarCantidad, removerDelCarrito, items } = useCart();
+  const { agregarAlCarrito, actualizarCantidad, removerDelCarrito, items, promocionAplicada, aplicarPromocion, removerPromocion } = useCart();
 
   const categorias = [
     'Todos',
@@ -192,47 +193,76 @@ export default function Menu() {
                   <p className="text-stone-500 font-medium text-xs">Vuelve pronto, siempre hay algo nuevo.</p>
                 </div>
               ) : (
-                promociones.map(promo => (
-                  <div
-                    key={promo.id}
-                    className="bg-white/70 backdrop-blur-3xl rounded-[2rem] border border-white/80 p-5 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] hover:shadow-lg transition-all duration-500 hover:-translate-y-1 flex flex-col justify-between text-[#382320]"
-                  >
-                    <div>
-                      <div className="relative h-40 rounded-xl overflow-hidden mb-4 bg-white/60 border border-white/80 shadow-2xs group">
-                        {promo.imagen_url ? (
-                          <img
-                            src={promo.imagen_url}
-                            alt={promo.nombre}
-                            loading="lazy"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-stone-100 flex items-center justify-center text-stone-400">
-                            <Coffee size={28} />
+                promociones.map(promo => {
+                  const estaAplicada = promocionAplicada?.id === promo.id || promocionAplicada?.nombre === promo.nombre;
+                  const carritoVacio = items.length === 0;
+
+                  return (
+                    <div
+                      key={promo.id}
+                      className="bg-white/70 backdrop-blur-3xl rounded-[2rem] border border-white/80 p-5 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] hover:shadow-lg transition-all duration-500 hover:-translate-y-1 flex flex-col justify-between text-[#382320]"
+                    >
+                      <div>
+                        <div className="relative h-40 rounded-xl overflow-hidden mb-4 bg-white/60 border border-white/80 shadow-2xs group">
+                          {promo.imagen_url ? (
+                            <img
+                              src={promo.imagen_url}
+                              alt={promo.nombre}
+                              loading="lazy"
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-stone-100 flex items-center justify-center text-stone-400">
+                              <Coffee size={28} />
+                            </div>
+                          )}
+                          <div className="absolute top-2.5 right-2.5 bg-[#382320] text-white font-black text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider shadow-xs border border-[#4e362e]">
+                            {promo.descuento_porcentaje}% OFF
                           </div>
-                        )}
-                        <div className="absolute top-2.5 right-2.5 bg-[#382320] text-white font-black text-[10px] px-2.5 py-1 rounded-full uppercase tracking-wider shadow-xs border border-[#4e362e]">
-                          {promo.descuento_porcentaje}% OFF
                         </div>
+
+                        <h3 className="text-base font-extrabold text-[#382320] font-display tracking-tight mb-1 truncate">
+                          {promo.nombre}
+                        </h3>
+
+                        <p className="text-stone-500 text-xs font-medium leading-relaxed mb-4 line-clamp-2">
+                          {promo.descripcion}
+                        </p>
                       </div>
 
-                      <h3 className="text-base font-extrabold text-[#382320] font-display tracking-tight mb-1 truncate">
-                        {promo.nombre}
-                      </h3>
-
-                      <p className="text-stone-500 text-xs font-medium leading-relaxed mb-4 line-clamp-2">
-                        {promo.descripcion}
-                      </p>
+                      {/* Botones profesionales de tienda */}
+                      {estaAplicada ? (
+                        <button
+                          type="button"
+                          onClick={() => removerPromocion()}
+                          className="w-full py-2.5 rounded-xl font-extrabold text-[11px] uppercase tracking-wider transition-all shadow-xs active:scale-95 cursor-pointer bg-[#382320] hover:bg-[#4e362e] text-white border border-[#4e362e]"
+                        >
+                          No aplicar
+                        </button>
+                      ) : carritoVacio ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="w-full py-2.5 rounded-xl font-extrabold text-[10px] uppercase tracking-wider bg-stone-200/80 text-stone-500 border border-stone-300/60 cursor-not-allowed text-center"
+                        >
+                          Agrega productos para aplicarlo
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => aplicarPromocion({
+                            id: promo.id,
+                            nombre: promo.nombre,
+                            descuento_porcentaje: Number(promo.descuento_porcentaje)
+                          })}
+                          className="w-full py-2.5 rounded-xl font-extrabold text-[11px] uppercase tracking-wider transition-all shadow-xs active:scale-95 cursor-pointer bg-[#382320] hover:bg-[#4e362e] text-white border border-[#4e362e]"
+                        >
+                          Aplicar
+                        </button>
+                      )}
                     </div>
-
-                    <button
-                      onClick={() => setCategoriaActiva('Todos')}
-                      className="w-full py-2.5 rounded-xl bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-[11px] uppercase tracking-wider transition-all shadow-xs active:scale-95 cursor-pointer border border-[#4e362e]"
-                    >
-                      Ver Productos
-                    </button>
-                  </div>
-                ))
+                  );
+                })
               )
             ) : (
               productosFiltrados.map(producto => {
