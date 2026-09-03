@@ -313,9 +313,39 @@ export default function AdminLayout() {
 
     return (
       <>
+        {/* ENCABEZADO SIDEBAR CON LOGO */}
+
+        <div
+          className={`flex h-16 items-center border-b border-white/10 ${
+            mostrarExpandido
+              ? 'px-5'
+              : 'justify-center px-3'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-transparent">
+              <img
+                src={logoSmall}
+                alt="Logo Café Manhattan"
+                className="h-full w-full object-contain"
+                loading="eager"
+                decoding="sync"
+              />
+            </div>
+
+            {mostrarExpandido && (
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold leading-tight text-white">
+                  Sistema de Gestión Cafetería Manhattan
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* NAVEGACIÓN */}
 
-        <nav className="admin-scrollbar flex-1 overflow-y-auto px-3 py-3">
+        <nav className="admin-scrollbar flex-1 overflow-y-auto px-3 py-4">
           <div className="space-y-1.5">
             {navItemsVisibles.map((item) => {
               const Icon = item.icon;
