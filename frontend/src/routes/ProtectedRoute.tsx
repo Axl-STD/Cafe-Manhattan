@@ -50,7 +50,7 @@ export function AdminRoute() {
   const { usuario, token } = useAuth();
   const rolLower = (usuario?.rol || '').toLowerCase();
   const tipoLower = (usuario?.tipo || '').toLowerCase();
-  const esAdmin = tipoLower === 'admin' || ['administrador', 'admin', 'supervisor', 'pedidos'].some(r => rolLower.includes(r));
+  const esAdmin = tipoLower === 'admin' || ['administrador', 'admin', 'supervisor', 'pedidos', 'repartidor'].some(r => rolLower.includes(r));
 
   if (!usuario || !token || !esAdmin) {
     return <Navigate to="/login" replace />;
