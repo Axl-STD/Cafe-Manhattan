@@ -9,9 +9,8 @@ router.get('/perfil', ctrl.perfil);
 router.patch('/perfil', [
   body('email').optional().isEmail().normalizeEmail(),
   body('telefono').optional().isString().isLength({ max: 30 }),
-], checkValidation, ctrl.actualizarPerfil);
+], checkValidation, ctrl.actualizarPerfil); // Tarea 2C.1
 router.put('/perfil', ctrl.actualizarPerfil); // Alias para PUT /perfil
-
 router.get('/puntos', ctrl.puntos);
 
 // Direcciones con aliases (/direcciones y /addresses)
@@ -21,6 +20,10 @@ router.post('/direcciones', [
 router.post('/addresses', [
   body('direccion').trim().isLength({ min: 3, max: 255 }),
 ], checkValidation, ctrl.agregarDireccion);
+router.put('/direcciones/:id', [
+  body('direccion').optional().trim().isLength({ min: 5, max: 255 }),
+], checkValidation, ctrl.actualizarDireccion); // Tarea 2C.2
+router.delete('/direcciones/:id', ctrl.eliminarDireccion); // Tarea 2C.2
 
 router.put('/direcciones/:id', ctrl.actualizarDireccion);
 router.put('/addresses/:id', ctrl.actualizarDireccion);

@@ -10,14 +10,23 @@ async function calcular(req, res, next) {
     }
 
     let costo_envio = 0;
-    if (subtotal < 25) {
-      costo_envio = 15;
-    } else if (subtotal < 50) {
-      costo_envio = 10;
-    } else {
-      costo_envio = 0;
+    try {
+      const { rows } = await db.query(
+        `SELECT costo FROM envio_tarifas
+         WHERE activo = true
+           AND subtotal_desde <= $1
+           AND (subtotal_hasta IS NULL OR $1 <= subtotal_hasta)
+         ORDER BY subtotal_desde DESC LIMIT 1`,
+        [subtotal]
+      );
+      if (rows && rows.length > 0) {
+        costo_envio = Number(rows[0].costo);
+      } else {
+        costo_envio = subtotal < 25 ? 15 : subtotal < 50 ? 10 : 0;
+      }
+    } catch {
+      costo_envio = subtotal < 25 ? 15 : subtotal < 50 ? 10 : 0;
     }
-
     res.json({ subtotal, costo_envio, total_con_envio: Number((subtotal + costo_envio).toFixed(2)) });
   } catch (err) { next(err); }
 }

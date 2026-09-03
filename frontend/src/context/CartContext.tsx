@@ -1,3 +1,4 @@
+import { useAuth } from './AuthContext';
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 export interface ProductoCarrito {
@@ -35,15 +36,48 @@ interface CartState {
 const CartContext = createContext<CartState | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { usuario } = useAuth();
   const [items, setItems] = useState<ProductoCarrito[]>(() => {
     try {
-      const saved = localStorage.getItem('manhattan_cart_items');
+      const saved = localStorage.getItem('manhattan_cart_items') || localStorage.getItem('manhattan_carrito_items');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
   });
 
+  useEffect(() => {
+    if (usuario) {
+      const pendingRewardStr = localStorage.getItem('manhattan_pending_reward');
+      if (pendingRewardStr) {
+        try {
+          const recompensa = JSON.parse(pendingRewardStr);
+          const nombreProd = recompensa.nombre_producto || recompensa.nombre || 'Producto Recompensa';
+          const recId = recompensa.recompensa_id || recompensa.id;
+          const prodId = recompensa.producto_id || recompensa.id;
+
+          setItems(prev => {
+            const existente = prev.find(p => p.id === Number(prodId) && p.es_canje);
+            if (existente) return prev;
+            return [...prev, {
+              id: Number(prodId),
+              nombre: `${nombreProd} (Canje)`,
+              precio: 0.01,
+              imagen: recompensa.imagen_url || '',
+              cantidad: 1,
+              es_canje: true,
+              recompensa_id: Number(recId),
+              puntos_requeridos: Number(recompensa.puntos_requeridos)
+            }];
+          });
+          localStorage.removeItem('manhattan_pending_reward');
+        } catch (e) {
+          console.error('Error processing pending reward', e);
+          localStorage.removeItem('manhattan_pending_reward');
+        }
+      }
+    }
+  }, [usuario]);
   const [promocionAplicada, setPromocionAplicada] = useState<PromocionAplicada | null>(() => {
     try {
       const saved = localStorage.getItem('promocionAplicada');

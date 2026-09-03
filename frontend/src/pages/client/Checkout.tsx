@@ -48,7 +48,7 @@ export default function Checkout() {
   // Costo de envío exacto calculado directamente del subtotal
   const costoEnvio = items.length === 0 || subtotal <= 0 ? 0 : subtotal < 25 ? 15 : subtotal < 50 ? 10 : 0;
 
-  if (items.length === 0 && !exitoInfo) {
+  if (items.length === 0 && !exitoInfo && !procesando) {
     return (
       <div className="min-h-screen bg-cream flex flex-col items-center justify-center p-6 text-center animate-fade-in">
         <div className="bg-white/80 backdrop-blur-2xl p-10 rounded-[2.5rem] border border-white/60 shadow-2xl max-w-md w-full animate-slide-up">
@@ -297,6 +297,7 @@ export default function Checkout() {
         payload.recompensa_id = Number(recompensaId);
         payload.puntos_a_canjear = Number(puntosACanjear);
       } else if (promocionAplicada && Number(promocionAplicada.descuento_porcentaje) > 0) {
+        payload.promocion_id = Number(promocionAplicada.id);
         payload.descuento_porcentaje = Number(promocionAplicada.descuento_porcentaje);
       }
 
@@ -442,6 +443,12 @@ export default function Checkout() {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-8 max-h-[50vh] overflow-y-auto p-2">
               {recompensas.map(prod => {
                 const nombreProducto = prod.nombre_producto || prod.nombre || prod.titulo || 'Café Especial';
+                const cantidadEnCarrito = items
+                    .filter(item => item.id === (prod.producto_id || prod.id))
+                    .reduce((acc, item) => acc + item.cantidad, 0);
+                const stockDisponibleReal = Math.max(Number(prod.stock || 0) - cantidadEnCarrito, 0);
+                const estaAgotada = prod.agotada || stockDisponibleReal <= 0;
+
                 return (
                   <div key={prod.id} className="border border-stone-200/80 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col bg-white">
                     <div className="h-32 bg-stone-100 relative">
@@ -457,14 +464,16 @@ export default function Checkout() {
                       <button 
                         type="button"
                         onClick={() => aceptarCanje(prod)}
-                        disabled={puntosDisponibles < prod.puntos_requeridos}
+                        disabled={puntosDisponibles < prod.puntos_requeridos || estaAgotada}
                         className={`w-full mt-auto py-2.5 rounded-xl text-xs font-bold transition-all ${
-                          puntosDisponibles >= prod.puntos_requeridos 
-                            ? 'bg-[#382320] hover:bg-[#4e362e] text-white shadow-sm cursor-pointer active:scale-95' 
-                            : 'bg-stone-100 text-stone-400 cursor-not-allowed border border-stone-200'
+                          estaAgotada
+                            ? 'bg-stone-100 text-stone-500 cursor-not-allowed border border-stone-200'
+                            : puntosDisponibles >= prod.puntos_requeridos 
+                              ? 'bg-[#382320] hover:bg-[#4e362e] text-white shadow-sm cursor-pointer active:scale-95' 
+                              : 'bg-stone-100 text-stone-400 cursor-not-allowed border border-stone-200'
                         }`}
                       >
-                        {puntosDisponibles >= prod.puntos_requeridos ? 'Canjear Recompensa' : 'Bloqueado'}
+                        {estaAgotada ? 'No disponible' : puntosDisponibles >= prod.puntos_requeridos ? 'Canjear Recompensa' : 'Bloqueado'}
                       </button>
                     </div>
                   </div>

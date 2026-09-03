@@ -113,13 +113,11 @@ export default function Menu() {
 
     const handleStockUpdate = () => obtenerDatos();
     window.addEventListener('stockUpdated', handleStockUpdate);
-    window.addEventListener('storage', handleStockUpdate);
 
     return () => {
       montado = false;
       clearInterval(intervalo);
       window.removeEventListener('stockUpdated', handleStockUpdate);
-      window.removeEventListener('storage', handleStockUpdate);
     };
   }, []);
 

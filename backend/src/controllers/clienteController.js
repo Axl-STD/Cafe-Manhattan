@@ -49,7 +49,7 @@ async function agregarDireccion(req, res, next) {
   } catch (err) { next(err); }
 }
 
-// PUT /api/cliente/direcciones/:id o /addresses/:id
+// PUT /api/cliente/direcciones/:id o /addresses/:id — Tarea 2C.2
 async function actualizarDireccion(req, res, next) {
   try {
     const { direccion, es_principal } = req.body;

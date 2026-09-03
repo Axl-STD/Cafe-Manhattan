@@ -83,7 +83,9 @@ async function crear(req, res, next) {
         throw Object.assign(new Error('Ya utilizaste este cupón'), { status: 400 });
       }
       const { rows: promoRows } = await client.query(
-        `SELECT * FROM promociones WHERE id = $1 AND activo = true`,
+        `SELECT * FROM promociones WHERE id = $1 AND activo = true
+         AND (fecha_inicio IS NULL OR fecha_inicio <= CURRENT_DATE)
+         AND (fecha_fin IS NULL OR fecha_fin >= CURRENT_DATE)`,
         [promocion_id]
       );
       if (!promoRows[0]) throw Object.assign(new Error('Promoción no válida o expirada'), { status: 400 });
@@ -130,9 +132,9 @@ async function crear(req, res, next) {
     } catch (e1) {
       try {
         const res = await client.query(
-          `INSERT INTO pedidos (usuario_id, direccion_id, direccion_lat, subtotal, descuento, total, metodo_pago, puntos_canjeados, puntos_ganados)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-          [req.user.id, direccion_id || null, direccion_lat ?? null,
+          `INSERT INTO pedidos (usuario_id, direccion_id, direccion_lat, direccion_lng, subtotal, descuento, total, metodo_pago, puntos_canjeados, puntos_ganados)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+          [req.user.id, direccion_id || null, direccion_lat ?? null, direccion_lng ?? null,
            subtotal, descuento, total, metodo_pago || 'efectivo', puntosCanjeados, puntosGanados]
         );
         pedidoRows = res.rows;

@@ -3,8 +3,13 @@ const db = require('../config/db');
 async function listarVigentes(req, res, next) {
   try {
     let { rows } = await db.query(
-      `SELECT * FROM promociones WHERE activo = true ORDER BY id DESC`
-    );
+      `SELECT * FROM promociones WHERE activo = true
+       AND (fecha_inicio IS NULL OR fecha_inicio <= CURRENT_DATE)
+       AND (fecha_fin IS NULL OR fecha_fin >= CURRENT_DATE)
+       ORDER BY id DESC`
+    ).catch(async () => {
+      return await db.query(`SELECT * FROM promociones WHERE activo = true ORDER BY id DESC`);
+    });
 
     if (rows.length === 0) {
       rows = [

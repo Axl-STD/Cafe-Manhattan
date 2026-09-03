@@ -14,10 +14,15 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
+      // Ignorar si es el propio login fallando por contraseña incorrecta
+      if (error.config && error.config.url && error.config.url.includes('/auth/login')) {
+        return Promise.reject(error);
+      }
+      
       // Token inválido o expirado -> forzar cierre de sesión
       localStorage.removeItem('token');
       localStorage.removeItem('usuario');
-      window.location.href = '/admin/login';
+      window.location.href = '/login';
     }
     return Promise.reject(error);
   }

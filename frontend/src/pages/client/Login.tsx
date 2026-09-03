@@ -23,18 +23,16 @@ export default function Login() {
       
       if (respuesta.data.token && respuesta.data.usuario) {
         login(respuesta.data.token, respuesta.data.usuario);
-
         const rolNormalizado = (respuesta.data.usuario.rol || '').toLowerCase();
         const tipoNormalizado = (respuesta.data.usuario.tipo || '').toLowerCase();
         const esAdmin = tipoNormalizado === 'admin' ||
-                        rolNormalizado.includes('admin') || 
-                        rolNormalizado.includes('supervisor') || 
-                        rolNormalizado.includes('pedido');
+                        ['administrador', 'admin', 'supervisor', 'pedidos'].some(r => rolNormalizado.includes(r));
 
         if (esAdmin) {
           navigate('/admin/dashboard', { replace: true });
         } else {
           navigate('/', { replace: true });
+        }
         }
       }
     } catch (err: any) {

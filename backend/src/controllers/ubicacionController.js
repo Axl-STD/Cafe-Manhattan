@@ -14,6 +14,8 @@ function distanciaKm(lat1, lng1, lat2, lng2) {
 }
 
 // POST /api/validate-location — Tarea 2D.2
+// Body: { lat, lng }. Público (no requiere auth: se valida antes de tener
+// que iniciar sesión en el flujo de checkout, según Tarea 2D.4).
 async function validarUbicacion(req, res, next) {
   try {
     const lat = Number(req.body.lat);

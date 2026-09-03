@@ -131,16 +131,6 @@ export default function App() {
         element={<Navigate to="/login" replace />}
       />
 
-      {/*
-        AdminRoute permite los roles administrativos:
-        - pedidos
-        - supervisor
-        - administrador
-
-        La visibilidad de cada módulo se controla además
-        mediante los permisos del usuario.
-      */}
-
       <Route element={<AdminRoute />}>
         <Route
           path="/admin"
@@ -197,8 +187,6 @@ export default function App() {
             path="usuarios/:id"
             element={<AdminUsuarioDetalle />}
           />
-
-          {/* Gestión de usuarios administrativos */}
 
           <Route
             path="administradores"
