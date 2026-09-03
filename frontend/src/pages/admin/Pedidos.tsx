@@ -619,8 +619,26 @@ export default function Pedidos() {
     };
 
   /* =======================================================
-     FILTROS
+     FILTROS Y ORDENAMIENTO
   ======================================================= */
+
+  const obtenerPrioridadEstado = (estado: string) => {
+    switch (estado) {
+      case 'Pendiente':
+        return 1;
+      case 'En preparación':
+        return 2;
+      case 'En camino':
+      case 'Listo':
+        return 3;
+      case 'Entregado':
+        return 4;
+      case 'Cancelado':
+        return 5;
+      default:
+        return 6;
+    }
+  };
 
   const pedidosFiltrados =
     useMemo(() => {
@@ -629,7 +647,7 @@ export default function Pedidos() {
           .trim()
           .toLowerCase();
 
-      return pedidos.filter(
+      const filtrados = pedidos.filter(
         (pedido) => {
           const coincideEstado =
             filtroEstado ===
@@ -652,6 +670,18 @@ export default function Pedidos() {
           );
         }
       );
+
+      // Priorizar primero los pedidos NO terminados (Pendiente, En preparación, En camino)
+      return filtrados.sort((a, b) => {
+        const prioA = obtenerPrioridadEstado(a.estado);
+        const prioB = obtenerPrioridadEstado(b.estado);
+
+        if (prioA !== prioB) {
+          return prioA - prioB;
+        }
+
+        return b.id - a.id;
+      });
     }, [
       pedidos,
       busqueda,
@@ -755,10 +785,6 @@ export default function Pedidos() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Operaciones
-          </p>
-
           <h1 className="admin-page-title">
             Gestión de Pedidos
           </h1>
