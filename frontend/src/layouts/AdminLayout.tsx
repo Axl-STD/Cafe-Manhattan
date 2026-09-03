@@ -279,7 +279,7 @@ export default function AdminLayout() {
         {/* ENCABEZADO SIDEBAR */}
 
         <div
-          className={`flex h-20 items-center border-b border-white/10 ${
+          className={`flex h-16 items-center border-b border-white/10 ${
             mostrarExpandido
               ? 'px-5'
               : 'justify-center px-3'
