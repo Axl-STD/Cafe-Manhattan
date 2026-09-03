@@ -77,7 +77,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
       }
     }
-  }, [usuario]);
+  useEffect(() => {
+    const handleClearCart = () => {
+      setItems([]);
+      setPromocionAplicada(null);
+      localStorage.removeItem('manhattan_cart_items');
+      localStorage.removeItem('manhattan_carrito_items');
+      localStorage.removeItem('promocionAplicada');
+      localStorage.removeItem('manhattan_pending_reward');
+    };
+
+    window.addEventListener('manhattan_clear_cart', handleClearCart);
+    return () => window.removeEventListener('manhattan_clear_cart', handleClearCart);
+  }, []);
   const [promocionAplicada, setPromocionAplicada] = useState<PromocionAplicada | null>(() => {
     try {
       const saved = localStorage.getItem('promocionAplicada');

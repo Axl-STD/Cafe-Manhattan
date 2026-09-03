@@ -327,16 +327,24 @@ export default function AdminPedidoDetalle() {
                 icon={MapPin}
                 label="Dirección de entrega"
                 value={
-                  pedido.direccion ||
-                  'No registrada'
+                  pedido.direccion || pedido.direccion_referencia ||
+                  'UVG Campus Sur'
                 }
               />
+
+              {pedido.direccion_referencia && (
+                <InfoItem
+                  icon={MapPin}
+                  label="Referencia de entrega"
+                  value={pedido.direccion_referencia}
+                />
+              )}
 
               {pedido.direccion_lat != null &&
                 pedido.direccion_lng != null && (
                   <InfoItem
                     icon={MapPin}
-                    label="Ubicación registrada"
+                    label="Coordenadas GPS"
                     value={`${pedido.direccion_lat}, ${pedido.direccion_lng}`}
                   />
                 )}

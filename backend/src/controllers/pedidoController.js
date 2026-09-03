@@ -338,8 +338,12 @@ async function detalleCliente(req, res, next) {
 async function listarTodos(req, res, next) {
   try {
     const { rows } = await db.query(
-      `SELECT p.*, u.nombre AS cliente FROM pedidos p
-       JOIN usuarios u ON u.id = p.usuario_id ORDER BY p.created_at DESC`
+      `SELECT p.*, u.nombre AS cliente, u.email, u.telefono,
+              COALESCE(d.direccion, p.direccion_referencia, 'UVG Campus Sur') AS direccion
+       FROM pedidos p
+       JOIN usuarios u ON u.id = p.usuario_id
+       LEFT JOIN direcciones d ON d.id = p.direccion_id
+       ORDER BY p.created_at DESC`
     );
     res.json(rows);
   } catch (err) { next(err); }
@@ -348,9 +352,12 @@ async function listarTodos(req, res, next) {
 async function detalleAdmin(req, res, next) {
   try {
     const { rows } = await db.query(
-      `SELECT p.*, u.nombre AS cliente, u.email, d.direccion
-       FROM pedidos p JOIN usuarios u ON u.id = p.usuario_id
-       LEFT JOIN direcciones d ON d.id = p.direccion_id WHERE p.id = $1`,
+      `SELECT p.*, u.nombre AS cliente, u.email, u.telefono,
+              COALESCE(d.direccion, p.direccion_referencia, 'UVG Campus Sur') AS direccion
+       FROM pedidos p
+       JOIN usuarios u ON u.id = p.usuario_id
+       LEFT JOIN direcciones d ON d.id = p.direccion_id
+       WHERE p.id = $1`,
       [req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Pedido no encontrado' });

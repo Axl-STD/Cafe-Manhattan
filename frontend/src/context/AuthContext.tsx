@@ -145,10 +145,13 @@ export function AuthProvider({
     localStorage.removeItem("token");
     localStorage.removeItem("usuario");
     localStorage.removeItem("manhattan_cart_items");
+    localStorage.removeItem("manhattan_carrito_items");
     localStorage.removeItem("promocionAplicada");
+    localStorage.removeItem("manhattan_pending_reward");
 
     setToken(null);
     setUsuario(null);
+    window.dispatchEvent(new Event("manhattan_clear_cart"));
   }
 
   /* =======================================================

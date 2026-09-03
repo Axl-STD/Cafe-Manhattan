@@ -1331,13 +1331,18 @@ export default function Pedidos() {
                     <DetalleDato
                       label="Entrega"
                     >
-                      <p className="text-sm font-medium text-gray-700">
-                        {pedidoDetalle.direccion ||
-                          'Recoger en tienda'}
+                      <p className="text-sm font-semibold text-gray-900">
+                        {pedidoDetalle.direccion || pedidoDetalle.direccion_referencia || 'UVG Campus Sur'}
                       </p>
 
+                      {pedidoDetalle.direccion_referencia && (
+                        <p className="mt-1 text-xs font-bold text-coffee-700 bg-coffee-50 border border-coffee-200/60 rounded-lg p-2">
+                          Referencia: {pedidoDetalle.direccion_referencia}
+                        </p>
+                      )}
+
                       {(pedidoDetalle.municipio || pedidoDetalle.zona) && (
-                        <p className="mt-1 text-sm text-gray-500">
+                        <p className="mt-1 text-xs text-gray-500">
                           {[pedidoDetalle.municipio, pedidoDetalle.zona]
                             .filter(Boolean)
                             .join(' · ')}

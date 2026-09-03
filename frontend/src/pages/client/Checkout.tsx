@@ -161,6 +161,12 @@ export default function Checkout() {
 
   const handleProcesar = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // La dirección de referencia es estrictamente obligatoria
+    if (!direccionReferencia.trim()) {
+      setModalMensaje("Por favor ingresa una dirección de referencia obligatoria para que el personal de entrega pueda ubicarte.");
+      return;
+    }
     
     // Tarea 2D.5: no permitir pago si zona no está validada
     if (validandoZona || zonaValida === false) return;
@@ -538,7 +544,7 @@ export default function Checkout() {
               {/* DIRECCIÓN DE REFERENCIA (Con mayor énfasis) */}
               <div className="pt-2">
                 <label className="block text-sm font-extrabold text-[#382320] uppercase tracking-wider mb-3">
-                  Dirección de Referencia
+                  Dirección de Referencia <span className="text-amber-700 font-extrabold text-xs">* (Obligatoria)</span>
                 </label>
 
                 {/* Referencias Guardadas (Santa Lucía, UVG Campus Sur, etc.) */}
@@ -568,7 +574,8 @@ export default function Checkout() {
                 {/* Input de texto para la Referencia */}
                 <input
                   type="text"
-                  placeholder="Escribe tu dirección de referencia..."
+                  required
+                  placeholder="Ej. UVG Edificio N, aula 204 o frente a biblioteca..."
                   value={direccionReferencia}
                   onChange={(e) => setDireccionReferencia(e.target.value)}
                   className="w-full bg-stone-50 border-2 border-stone-200 text-[#382320] rounded-2xl px-4 py-3.5 text-sm font-semibold focus:outline-none focus:border-[#8c6756] focus:bg-white focus:ring-4 focus:ring-[#8c6756]/15 transition-all placeholder-stone-400 shadow-2xs"
