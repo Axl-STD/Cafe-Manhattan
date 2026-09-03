@@ -17,6 +17,10 @@ const pool = new Pool({
   ssl: env.dbSsl ? { rejectUnauthorized: false } : false,
 });
 
+pool.on('error', (err) => {
+  console.error('Unexpected error on idle PostgreSQL client:', err.message);
+});
+
 module.exports = {
   query: (text, params) => pool.query(text, params),
   pool,
