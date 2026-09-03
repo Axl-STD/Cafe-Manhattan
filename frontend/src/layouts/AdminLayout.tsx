@@ -285,11 +285,11 @@ export default function AdminLayout() {
           }`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/5">
+            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/10 p-1.5 shadow-sm ring-1 ring-white/15 transition-transform hover:scale-105">
               <img
                 src={logoSmall}
                 alt="Logo Café Manhattan"
-                className="h-8 w-8 object-contain"
+                className="h-full w-full object-contain"
               />
             </div>
 
@@ -627,21 +627,23 @@ export default function AdminLayout() {
 
             {/* USUARIO AUTENTICADO */}
 
-            <div className="hidden items-center gap-3 border-l border-gray-200 pl-4 sm:flex">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-coffee-100 font-display text-sm font-bold uppercase text-coffee-700">
+            <div className="flex items-center gap-3 border-l border-gray-200/80 pl-4">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-coffee-800 to-coffee-950 font-display text-sm font-bold uppercase text-white shadow-sm ring-2 ring-coffee-100/80">
                 {usuario?.nombre
                   ?.charAt(0)
                   .toUpperCase() || 'A'}
               </div>
 
-              <div className="hidden min-w-0 xl:block">
-                <p className="max-w-40 truncate text-sm font-semibold text-gray-800">
+              <div className="hidden min-w-0 sm:block">
+                <p className="max-w-44 truncate text-sm font-bold leading-tight text-gray-900">
                   {usuario?.nombre || 'Usuario'}
                 </p>
 
-                <p className="text-xs text-gray-400">
-                  {obtenerNombreRol()}
-                </p>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <span className="inline-flex items-center rounded-full border border-coffee-200/60 bg-coffee-50 px-2 py-0.5 text-[10px] font-semibold text-coffee-800">
+                    {obtenerNombreRol()}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
