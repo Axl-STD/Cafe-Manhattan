@@ -398,24 +398,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* ENCABEZADO Y ACCIONES */}
-
-      <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={() =>
-            void cargarDashboard()
-          }
-          className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 cursor-pointer"
-        >
-          <RefreshCw
-            size={16}
-          />
-
-          Actualizar
-        </button>
-      </div>
-
       {/* MÉTRICAS */}
 
       {statCards.length > 0 && (

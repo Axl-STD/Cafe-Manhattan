@@ -70,7 +70,7 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notificacionesOpen, setNotificacionesOpen] = useState(false);
-  const [indiceTitulo, setIndiceTitulo] = useState(0);
+  const [mostrarBienvenida, setMostrarBienvenida] = useState(true);
   const [animandoTitulo, setAnimandoTitulo] = useState(false);
 
   const [pedidosRecientes, setPedidosRecientes] =
@@ -79,19 +79,19 @@ export default function AdminLayout() {
   const notificacionesRef = useRef<HTMLDivElement>(null);
 
   /* =======================================================
-     ROTACIÓN CONTINUA DE TÍTULO CADA 5 SEGUNDOS
+     TRANSICIÓN INICIAL DE BIENVENIDA A TÍTULO DE MÓDULO
   ======================================================= */
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    const timer = setTimeout(() => {
       setAnimandoTitulo(true);
       setTimeout(() => {
-        setIndiceTitulo((prev) => (prev === 0 ? 1 : 0));
+        setMostrarBienvenida(false);
         setAnimandoTitulo(false);
       }, 300);
-    }, 5000);
+    }, 2500);
 
-    return () => clearInterval(interval);
+    return () => clearTimeout(timer);
   }, []);
 
   const obtenerTituloModulo = (path: string) => {
@@ -525,13 +525,11 @@ export default function AdminLayout() {
             {/* TÍTULO DINÁMICO CON TRANSICIÓN SUAVE */}
 
             <span
-              className={`font-display text-lg font-bold text-gray-950 sm:text-2xl tracking-tight transition-all duration-300 ${
-                animandoTitulo
-                  ? 'opacity-0 -translate-y-1'
-                  : 'opacity-100 translate-y-0'
+              className={`font-display text-lg font-bold text-gray-950 sm:text-2xl tracking-tight transition-opacity duration-300 ease-in-out ${
+                animandoTitulo ? 'opacity-0' : 'opacity-100'
               }`}
             >
-              {indiceTitulo === 0
+              {mostrarBienvenida
                 ? 'Sistema de Gestión Cafetería Manhattan'
                 : obtenerTituloModulo(location.pathname)}
             </span>

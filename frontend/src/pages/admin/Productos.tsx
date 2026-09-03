@@ -777,25 +777,6 @@ export default function Productos() {
 
   return (
     <div className="space-y-6">
-      {/* ENCABEZADO Y ACCIONES */}
-
-      <div className="flex items-center justify-end">
-
-        {puedeGestionar && (
-          <button
-            type="button"
-            onClick={() =>
-              abrirModal()
-            }
-            className="btn-primary w-fit"
-          >
-            <Plus size={18} />
-
-            Nuevo producto
-          </button>
-        )}
-      </div>
-
       {/* MODO CONSULTA */}
 
       {!puedeGestionar && (
@@ -1014,9 +995,21 @@ export default function Productos() {
                     : ''
                 }
               />
-
               Actualizar
             </button>
+
+            {puedeGestionar && (
+              <button
+                type="button"
+                onClick={() =>
+                  abrirModal()
+                }
+                className="btn-primary w-fit cursor-pointer flex-shrink-0"
+              >
+                <Plus size={18} />
+                Nuevo producto
+              </button>
+            )}
           </div>
         </div>
 

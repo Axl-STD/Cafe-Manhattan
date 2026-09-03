@@ -346,7 +346,6 @@ export default function Categorias() {
   return (
     <div className="space-y-6">
       {/* ENCABEZADO Y ACCIONES */}
-
       <div className="flex items-center justify-end">
 
         {puedeGestionar && (

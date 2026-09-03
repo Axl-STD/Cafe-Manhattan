@@ -781,31 +781,6 @@ export default function Pedidos() {
 
   return (
     <div className="space-y-6">
-      {/* ENCABEZADO Y ACCIONES */}
-
-      <div className="flex items-center justify-end">
-
-        <button
-          type="button"
-          onClick={() =>
-            void cargarPedidos()
-          }
-          disabled={recargando || cargando}
-          className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={
-              recargando || cargando
-                ? 'animate-spin'
-                : ''
-            }
-          />
-
-          Actualizar
-        </button>
-      </div>
-
       {/* MODO CONSULTA */}
 
       {!puedeCambiarEstado && (
