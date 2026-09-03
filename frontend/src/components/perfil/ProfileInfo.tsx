@@ -121,7 +121,7 @@ export default function ProfileInfo({ abrirModalDirecto }: ProfileInfoProps = {}
         }
     };
 
-    const handleCambiarPassword = (e: React.FormEvent) => {
+    const handleCambiarPassword = async (e: React.FormEvent) => {
         e.preventDefault();
         setError("");
 
@@ -130,26 +130,31 @@ export default function ProfileInfo({ abrirModalDirecto }: ProfileInfoProps = {}
             return;
         }
 
-        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
-        if (!passwordRegex.test(nuevaPassword)) {
-            setError("La nueva contraseña debe contener al menos una mayúscula, una minúscula, un número, un carácter especial y mínimo 8 caracteres.");
+        if (nuevaPassword.length < 6) {
+            setError("La nueva contraseña debe tener al menos 6 caracteres.");
             return;
         }
 
         setCargando(true);
-
-        // Simulación de cambio de contraseña
-        setTimeout(() => {
-            setCargando(false);
+        try {
+            await api.patch('/cliente/perfil/password', {
+                passwordActual,
+                nuevaPassword
+            });
             setExito(true);
+            mostrarToast("¡Contraseña actualizada con éxito!", "exito");
             setTimeout(() => {
                 setMostrarModal(false);
                 setExito(false);
                 setPasswordActual("");
                 setNuevaPassword("");
                 setConfirmarPassword("");
-            }, 2000);
-        }, 1500);
+            }, 1500);
+        } catch (err: any) {
+            setError(err.response?.data?.error || "Error al cambiar la contraseña");
+        } finally {
+            setCargando(false);
+        }
     };
 
     return (
@@ -165,6 +170,20 @@ export default function ProfileInfo({ abrirModalDirecto }: ProfileInfoProps = {}
                     >
                         <Edit2 size={16} />
                         Editar Perfil
+                    </button>
+                    <button 
+                        onClick={() => {
+                            setError("");
+                            setExito(false);
+                            setPasswordActual("");
+                            setNuevaPassword("");
+                            setConfirmarPassword("");
+                            setMostrarModal(true);
+                        }}
+                        className="flex items-center gap-2 bg-stone-100 hover:bg-stone-200 text-[#382320] border border-stone-200/80 px-6 py-3 rounded-2xl transition-all text-sm font-bold cursor-pointer shadow-2xs whitespace-nowrap active:scale-95"
+                    >
+                        <Key size={16} />
+                        Contraseña
                     </button>
                 </div>
             </div>

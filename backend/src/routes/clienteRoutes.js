@@ -11,6 +11,9 @@ router.patch('/perfil', [
   body('telefono').optional().isString().isLength({ max: 30 }),
 ], checkValidation, ctrl.actualizarPerfil); // Tarea 2C.1
 router.put('/perfil', ctrl.actualizarPerfil); // Alias para PUT /perfil
+router.patch('/perfil/password', ctrl.cambiarPassword);
+router.put('/perfil/password', ctrl.cambiarPassword);
+router.post('/cambiar-password', ctrl.cambiarPassword);
 router.get('/puntos', ctrl.puntos);
 
 // Direcciones con aliases (/direcciones y /addresses)

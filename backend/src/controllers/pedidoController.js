@@ -233,13 +233,14 @@ async function revertirPedido(client, pedido) {
     await client.query('UPDATE productos SET stock = stock + $1 WHERE id = $2', [d.cantidad, d.producto_id]);
   }
 
-  // 2. Revertir puntos: quitar los ganados, devolver los canjeados y abonar reembolso si pagó con tarjeta
+  // 2. Revertir puntos: quitar los ganados por la compra, devolver los canjeados y abonar reembolso si pagó con tarjeta
   const canjeados = Number(pedido.puntos_canjeados || 0);
   const ganados = Number(pedido.puntos_ganados || 0);
   let puntosReembolsoTarjeta = 0;
 
-  if (pedido.metodo_pago === 'tarjeta' && Number(pedido.total) > 0) {
-    // 1 pto = Q0.10 de descuento -> Q1.00 pagado con tarjeta equivale a 10 puntos abonados a su saldo
+  const esTarjeta = String(pedido.metodo_pago || '').toLowerCase().includes('tarjeta');
+  if (esTarjeta && Number(pedido.total) > 0) {
+    // Si pagó con tarjeta, el dinero cobrado se le devuelve en puntos (1 pto = Q0.10 -> Q1.00 = 10 puntos)
     puntosReembolsoTarjeta = Math.round(Number(pedido.total) * 10);
   }
 
@@ -254,7 +255,7 @@ async function revertirPedido(client, pedido) {
   if (puntosReembolsoTarjeta > 0) {
     await client.query(
       `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
-       VALUES ($1,'REFUND',$2,'CARD_REFUND_ORDER',$3)`,
+       VALUES ($1,'ADJUSTMENT',$2,'CARD_REFUND_ORDER',$3)`,
       [pedido.usuario_id, puntosReembolsoTarjeta, pedido.id]
     );
   }
