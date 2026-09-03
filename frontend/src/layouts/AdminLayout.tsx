@@ -527,7 +527,7 @@ export default function AdminLayout() {
             {/* TÍTULO DINÁMICO CON TRANSICIÓN SUAVE */}
 
             <span
-              className={`font-display text-sm font-bold text-gray-900 sm:text-base transition-all duration-300 ${
+              className={`font-display text-lg font-bold text-gray-950 sm:text-2xl tracking-tight transition-all duration-300 ${
                 animandoTitulo
                   ? 'opacity-0 -translate-y-1'
                   : 'opacity-100 translate-y-0'
