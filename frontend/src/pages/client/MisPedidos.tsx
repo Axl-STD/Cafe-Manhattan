@@ -128,12 +128,12 @@ export default function MisPedidos() {
             await api.post(`/pedidos/${pedidoId}/cancel`);
             setModalCancelar(null);
             setModalAbierto(false);
-            setMensajeExito('Pedido cancelado. Si pagaste con tarjeta, el monto fue reembolsado en puntos.');
+            setMensajeExito('El pedido ha sido cancelado exitosamente. En caso de haber realizado el pago mediante tarjeta, los puntos correspondientes han sido abonados a su cuenta.');
             cargarPedidos(false);
             setTimeout(() => setMensajeExito(''), 5000);
         } catch (err: any) {
             const msg = err.response?.data?.error || 'No se pudo cancelar el pedido.';
-            setMensajeExito(`⚠️ ${msg}`);
+            setMensajeExito(msg);
             setTimeout(() => setMensajeExito(''), 4000);
         } finally {
             setCancelando(false);
@@ -469,46 +469,46 @@ export default function MisPedidos() {
             {/* Modal de confirmación de cancelación */}
             {modalCancelar && (
                 <div
-                    className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/70 backdrop-blur-lg animate-fade-in"
+                    className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-lg animate-fade-in"
                     onClick={() => setModalCancelar(null)}
                 >
                     <div
-                        className="bg-white rounded-[2.5rem] p-8 max-w-sm w-full shadow-2xl text-center animate-slide-up text-[#382320]"
+                        className="bg-white/95 backdrop-blur-2xl rounded-[2.5rem] p-8 max-w-sm w-full shadow-2xl text-center animate-slide-up text-[#382320] border border-white/90"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <AlertTriangle size={32} className="text-red-600" />
+                        <div className="w-16 h-16 bg-[#8c6756]/10 border border-[#8c6756]/20 rounded-full flex items-center justify-center mx-auto mb-4 text-[#8c6756]">
+                            <AlertTriangle size={28} />
                         </div>
-                        <h3 className="text-xl font-extrabold text-[#382320] mb-3 font-display">¿Cancelar pedido?</h3>
-                        <p className="text-stone-600 text-sm mb-2 font-medium">
+                        <h3 className="text-xl font-extrabold text-[#382320] mb-2 font-display">Confirmar Cancelación</h3>
+                        <p className="text-stone-500 text-xs mb-3 font-medium">
                             Esta acción no se puede deshacer.
                         </p>
-                        <p className="text-amber-700 text-xs font-bold bg-amber-50 border border-amber-200 rounded-xl p-3 mb-6">
-                            Si tu pago fue realizado con tarjeta, el monto se te reembolsará en forma de puntos Manhattan.
+                        <p className="text-[#382320] text-xs font-semibold bg-[#382320]/5 border border-[#382320]/15 rounded-2xl p-4 mb-6 text-left leading-relaxed">
+                            Si su pago fue realizado con tarjeta de crédito o débito, el monto correspondiente se acreditará automáticamente en forma de puntos a su cuenta.
                         </p>
                         <div className="flex gap-3">
                             <button
                                 onClick={() => setModalCancelar(null)}
-                                className="flex-1 py-3 border border-stone-200 text-stone-600 font-bold text-sm rounded-2xl hover:bg-stone-50 transition-all cursor-pointer"
+                                className="flex-1 py-3.5 border border-stone-200 text-stone-600 font-bold text-xs rounded-2xl hover:bg-stone-100 transition-all cursor-pointer"
                             >
-                                No, mantener
+                                Mantener Pedido
                             </button>
                             <button
                                 onClick={() => cancelarPedido(modalCancelar)}
                                 disabled={cancelando}
-                                className="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white font-bold text-sm rounded-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-70"
+                                className="flex-1 py-3.5 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl transition-all active:scale-95 cursor-pointer disabled:opacity-70 shadow-md border border-[#4e362e]"
                             >
-                                {cancelando ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Sí, cancelar'}
+                                {cancelando ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Confirmar'}
                             </button>
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* Toast de éxito */}
+            {/* Toast de estado / éxito */}
             {mensajeExito && (
-                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] bg-[#382320] border border-[#4e362e] text-white px-6 py-3 rounded-2xl shadow-xl font-bold text-xs animate-slide-up max-w-sm text-center">
-                    ✅ {mensajeExito}
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] bg-[#382320] border border-[#4e362e] text-white px-6 py-3.5 rounded-2xl shadow-xl font-semibold text-xs animate-slide-up max-w-md text-center">
+                    {mensajeExito}
                 </div>
             )}
         </div>
