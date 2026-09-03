@@ -1741,34 +1741,41 @@ function MensajeAdmin({
     mensaje.tipo ===
     'success';
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      cerrar();
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [mensaje, cerrar]);
+
   return (
     <div
-      className={`flex items-start gap-3 rounded-2xl border p-4 ${
+      className={`fixed top-6 right-6 z-[100] flex max-w-md items-start gap-3.5 rounded-2xl p-4 shadow-2xl backdrop-blur-md transition-all animate-in fade-in slide-in-from-top-4 duration-300 border ${
         success
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-          : 'border-red-200 bg-red-50 text-red-700'
+          ? 'border-emerald-200/80 bg-emerald-950/95 text-emerald-100 shadow-emerald-950/20'
+          : 'border-red-200/80 bg-red-950/95 text-red-100 shadow-red-950/20'
       }`}
     >
       {success ? (
         <CheckCircle2
           size={20}
-          className="mt-0.5 flex-shrink-0"
+          className="mt-0.5 flex-shrink-0 text-emerald-400"
         />
       ) : (
         <AlertCircle
           size={20}
-          className="mt-0.5 flex-shrink-0"
+          className="mt-0.5 flex-shrink-0 text-red-400"
         />
       )}
 
-      <div className="flex-1">
-        <p className="text-sm font-semibold">
+      <div className="flex-1 pr-2">
+        <p className="text-sm font-bold tracking-tight">
           {success
             ? 'Operación completada'
             : 'No fue posible completar la operación'}
         </p>
 
-        <p className="mt-1 text-sm opacity-90">
+        <p className="mt-0.5 text-xs text-stone-300">
           {mensaje.texto}
         </p>
       </div>
@@ -1776,10 +1783,10 @@ function MensajeAdmin({
       <button
         type="button"
         onClick={cerrar}
-        className="opacity-60 transition-opacity hover:opacity-100"
+        className="opacity-60 transition-opacity hover:opacity-100 text-stone-300 cursor-pointer"
         aria-label="Cerrar mensaje"
       >
-        <X size={18} />
+        <X size={16} />
       </button>
     </div>
   );
