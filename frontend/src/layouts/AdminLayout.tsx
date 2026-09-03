@@ -177,11 +177,6 @@ export default function AdminLayout() {
 
   useEffect(() => {
     setMobileSidebarOpen(false);
-    setAnimandoTitulo(true);
-    const timer = setTimeout(() => {
-      setAnimandoTitulo(false);
-    }, 250);
-    return () => clearTimeout(timer);
   }, [location.pathname]);
 
   /* =======================================================
