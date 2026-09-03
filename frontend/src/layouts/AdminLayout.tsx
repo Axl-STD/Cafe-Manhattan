@@ -70,11 +70,41 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notificacionesOpen, setNotificacionesOpen] = useState(false);
+  const [mostrarBienvenida, setMostrarBienvenida] = useState(true);
+  const [animandoTitulo, setAnimandoTitulo] = useState(false);
 
   const [pedidosRecientes, setPedidosRecientes] =
     useState<PedidoReciente[]>([]);
 
   const notificacionesRef = useRef<HTMLDivElement>(null);
+
+  /* =======================================================
+     TRANSICIÓN DE TÍTULO AL INGRESAR Y NAVEGAR
+  ======================================================= */
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setAnimandoTitulo(true);
+      setTimeout(() => {
+        setMostrarBienvenida(false);
+        setAnimandoTitulo(false);
+      }, 300);
+    }, 2200);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  const obtenerTituloModulo = (path: string) => {
+    if (path.includes('/dashboard')) return 'Resumen de Operaciones';
+    if (path.includes('/pedidos')) return 'Gestión de Pedidos';
+    if (path.includes('/productos')) return 'Catálogo de Productos';
+    if (path.includes('/categorias')) return 'Categorías de Productos';
+    if (path.includes('/promociones')) return 'Promociones y Recompensas';
+    if (path.includes('/usuarios')) return 'Gestión de Clientes';
+    if (path.includes('/administradores')) return 'Gestión de Administradores';
+    if (path.includes('/bitacora')) return 'Bitácora de Actividades';
+    return 'Panel Administrativo';
+  };
 
   /* =======================================================
      PEDIDOS RECIENTES
@@ -142,11 +172,18 @@ export default function AdminLayout() {
   }, []);
 
   /* =======================================================
-     CERRAR SIDEBAR MÓVIL AL NAVEGAR
+     CERRAR SIDEBAR MÓVIL Y CAMBIAR TÍTULO AL NAVEGAR
   ======================================================= */
 
   useEffect(() => {
     setMobileSidebarOpen(false);
+    if (!mostrarBienvenida) {
+      setAnimandoTitulo(true);
+      const timer = setTimeout(() => {
+        setAnimandoTitulo(false);
+      }, 250);
+      return () => clearTimeout(timer);
+    }
   }, [location.pathname]);
 
   /* =======================================================
@@ -486,6 +523,20 @@ export default function AdminLayout() {
             >
               <Menu size={20} />
             </button>
+
+            {/* TÍTULO DINÁMICO CON TRANSICIÓN SUAVE */}
+
+            <span
+              className={`font-display text-sm font-bold text-gray-900 sm:text-base transition-all duration-300 ${
+                animandoTitulo
+                  ? 'opacity-0 -translate-y-1'
+                  : 'opacity-100 translate-y-0'
+              }`}
+            >
+              {mostrarBienvenida
+                ? 'Sistema de Gestión Cafetería Manhattan'
+                : obtenerTituloModulo(location.pathname)}
+            </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
