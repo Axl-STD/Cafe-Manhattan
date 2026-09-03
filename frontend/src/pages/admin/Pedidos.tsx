@@ -204,35 +204,34 @@ export default function Pedidos() {
 
   const verDetalle =
     async (id: number) => {
+      const pedidoExistente = pedidos.find((p) => p.id === id);
+
+      if (pedidoExistente) {
+        setPedidoDetalle({
+          ...pedidoExistente,
+          email: (pedidoExistente as any).email || '',
+          telefono: (pedidoExistente as any).telefono || '',
+          direccion: (pedidoExistente as any).direccion || '',
+          detalle: [],
+        } as any);
+      } else {
+        setPedidoDetalle(null);
+      }
+
+      setCargandoDetalle(true);
+      setModalAbierto(true);
+
       try {
-        setCargandoDetalle(
-          true
-        );
-
-        setPedidoDetalle(
-          null
-        );
-
-        setModalAbierto(
-          true
-        );
-
         const { data } =
           await api.get(
             `/admin/pedidos/${id}`
           );
 
-        setPedidoDetalle(
-          data
-        );
+        setPedidoDetalle(data);
       } catch (err: any) {
         console.error(
           'Error cargando detalle:',
           err
-        );
-
-        setModalAbierto(
-          false
         );
 
         mostrarMensaje(
@@ -242,9 +241,7 @@ export default function Pedidos() {
             'No fue posible cargar el detalle del pedido.'
         );
       } finally {
-        setCargandoDetalle(
-          false
-        );
+        setCargandoDetalle(false);
       }
     };
 
@@ -1304,13 +1301,7 @@ export default function Pedidos() {
             {/* CONTENIDO */}
 
             <div className="admin-scrollbar overflow-y-auto p-6">
-              {cargandoDetalle ? (
-                <div className="space-y-4 py-4">
-                  <div className="h-24 animate-pulse rounded-2xl bg-gray-100" />
-
-                  <div className="h-52 animate-pulse rounded-2xl bg-gray-100" />
-                </div>
-              ) : pedidoDetalle ? (
+              {pedidoDetalle ? (
                 <div className="space-y-6">
                   {/* DATOS PRINCIPALES */}
 
@@ -1431,43 +1422,54 @@ export default function Pedidos() {
                         </thead>
 
                         <tbody className="divide-y divide-gray-100">
-                          {(pedidoDetalle.detalle || []).map(
-                            (
-                              item,
-                              index
-                            ) => (
-                              <tr
-                                key={
-                                  index
-                                }
-                              >
-                                <td className="px-5 py-4 font-medium text-gray-800">
-                                  {
-                                    item.nombre
-                                  }
-                                </td>
-
-                                <td className="px-5 py-4 text-center text-gray-500">
-                                  {
-                                    item.cantidad
-                                  }
-                                </td>
-
-                                <td className="px-5 py-4 text-right text-gray-500">
-                                  {formatearMoneda(
-                                    item.precio_unitario
-                                  )}
-                                </td>
-
-                                <td className="px-5 py-4 text-right font-semibold text-gray-800">
-                                  {formatearMoneda(
-                                    Number(
-                                      item.precio_unitario
-                                    ) *
-                                      item.cantidad
-                                  )}
-                                </td>
+                          {cargandoDetalle && (!pedidoDetalle.detalle || pedidoDetalle.detalle.length === 0) ? (
+                            Array.from({ length: 2 }).map((_, i) => (
+                              <tr key={`sk-${i}`} className="animate-pulse">
+                                <td className="px-5 py-4"><div className="h-4 w-36 rounded-md bg-gray-100" /></td>
+                                <td className="px-5 py-4 text-center"><div className="mx-auto h-4 w-8 rounded-md bg-gray-100" /></td>
+                                <td className="px-5 py-4 text-right"><div className="ml-auto h-4 w-16 rounded-md bg-gray-100" /></td>
+                                <td className="px-5 py-4 text-right"><div className="ml-auto h-4 w-16 rounded-md bg-gray-100" /></td>
                               </tr>
+                            ))
+                          ) : (
+                            (pedidoDetalle.detalle || []).map(
+                              (
+                                item,
+                                index
+                              ) => (
+                                <tr
+                                  key={
+                                    index
+                                  }
+                                >
+                                  <td className="px-5 py-4 font-medium text-gray-800">
+                                    {
+                                      item.nombre
+                                    }
+                                  </td>
+
+                                  <td className="px-5 py-4 text-center text-gray-500">
+                                    {
+                                      item.cantidad
+                                    }
+                                  </td>
+
+                                  <td className="px-5 py-4 text-right text-gray-500">
+                                    {formatearMoneda(
+                                      item.precio_unitario
+                                    )}
+                                  </td>
+
+                                  <td className="px-5 py-4 text-right font-semibold text-gray-800">
+                                    {formatearMoneda(
+                                      Number(
+                                        item.precio_unitario
+                                      ) *
+                                        item.cantidad
+                                    )}
+                                  </td>
+                                </tr>
+                              )
                             )
                           )}
                         </tbody>
