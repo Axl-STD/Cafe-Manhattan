@@ -286,8 +286,14 @@ export default function AdminLayout() {
           }`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 text-white shadow-sm ring-1 ring-white/15">
-              <Coffee size={20} />
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-white/20">
+              <img
+                src={logoSmall}
+                alt="Logo Café Manhattan"
+                className="h-full w-full object-contain"
+                loading="eager"
+                decoding="sync"
+              />
             </div>
 
             {mostrarExpandido && (
