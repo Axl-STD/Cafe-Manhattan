@@ -1178,10 +1178,6 @@ export default function PromocionesRecompensas() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Fidelización
-          </p>
-
           <h1 className="admin-page-title">
             Promociones y Recompensas
           </h1>
@@ -1196,7 +1192,7 @@ export default function PromocionesRecompensas() {
                 ? abrirNuevaPromocion
                 : abrirNuevaRecompensa
             }
-            className="btn-primary w-fit"
+            className="btn-primary w-fit cursor-pointer"
           >
             <Plus size={18} />
 
@@ -1267,7 +1263,7 @@ export default function PromocionesRecompensas() {
             onClick={() =>
               setMensaje(null)
             }
-            className="opacity-60 hover:opacity-100"
+            className="opacity-60 hover:opacity-100 cursor-pointer"
             aria-label="Cerrar mensaje"
           >
             <X size={18} />
@@ -1275,58 +1271,41 @@ export default function PromocionesRecompensas() {
         </div>
       )}
 
-      {/* TABS */}
+      {/* TABS SEGMENTADOS */}
 
-      <section
-        className={`grid gap-3 ${
-          tabsDisponibles.length >
-          1
-            ? 'sm:grid-cols-2'
-            : 'sm:grid-cols-1'
-        }`}
-      >
-        {puedeVerPromociones && (
-          <TabButton
-            active={
-              tabActual ===
-              'promociones'
-            }
-            onClick={() =>
-              setTabActual(
-                'promociones'
-              )
-            }
-            icon={
-              <Gift
-                size={20}
-              />
-            }
-            title="Promociones"
-            description="Descuentos y vigencias"
-          />
-        )}
+      {tabsDisponibles.length > 1 && (
+        <div className="inline-flex w-fit rounded-2xl border border-gray-200/80 bg-gray-100/80 p-1.5 shadow-inner">
+          {puedeVerPromociones && (
+            <button
+              type="button"
+              onClick={() => setTabActual('promociones')}
+              className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
+                tabActual === 'promociones'
+                  ? 'bg-white text-coffee-950 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <Gift size={16} />
+              Promociones
+            </button>
+          )}
 
-        {puedeVerRecompensas && (
-          <TabButton
-            active={
-              tabActual ===
-              'recompensas'
-            }
-            onClick={() =>
-              setTabActual(
-                'recompensas'
-              )
-            }
-            icon={
-              <Award
-                size={20}
-              />
-            }
-            title="Recompensas"
-            description="Productos mediante puntos"
-          />
-        )}
-      </section>
+          {puedeVerRecompensas && (
+            <button
+              type="button"
+              onClick={() => setTabActual('recompensas')}
+              className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
+                tabActual === 'recompensas'
+                  ? 'bg-white text-coffee-950 shadow-md'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <Award size={16} />
+              Recompensas
+            </button>
+          )}
+        </div>
+      )}
 
       {/* RESUMEN */}
 
