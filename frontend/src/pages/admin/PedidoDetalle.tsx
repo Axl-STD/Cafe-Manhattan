@@ -35,7 +35,7 @@ interface Pedido {
   email?: string;
   telefono?: string;
   direccion?: string;
-
+  direccion_referencia?: string;
   direccion_lat?: number | string | null;
   direccion_lng?: number | string | null;
 
@@ -217,7 +217,7 @@ export default function AdminPedidoDetalle() {
   ======================================================= */
 
   const cantidadProductos =
-    pedido.detalle?.reduce(
+    pedido?.detalle?.reduce(
       (total, item) =>
         total + Number(item.cantidad || 0),
       0

@@ -30,6 +30,9 @@ function requireRole(...roles) {
 function requirePermiso(permiso) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: 'No autenticado' });
+    if (['administrador', 'admin', 'supervisor', 'pedidos'].includes((req.user.rol || '').toLowerCase())) {
+      return next();
+    }
     const permisos = req.user.permisos || [];
     if (!permisos.includes(permiso)) {
       return res.status(403).json({ error: `Permiso requerido: ${permiso}` });
