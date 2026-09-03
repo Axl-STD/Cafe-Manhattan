@@ -119,11 +119,15 @@ export default function Usuarios() {
           '/admin/usuarios'
         );
 
-      setUsuarios(
-        Array.isArray(data)
-          ? data
-          : []
+      const lista = Array.isArray(data) ? data : [];
+      // Filtrar únicamente cuentas de clientes
+      const soloClientes = lista.filter(
+        (u: any) =>
+          !u.rol ||
+          u.rol === 'cliente'
       );
+
+      setUsuarios(soloClientes);
     } catch (err: any) {
       console.error(
         'Error cargando usuarios:',
@@ -380,12 +384,8 @@ export default function Usuarios() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Clientes
-          </p>
-
           <h1 className="admin-page-title">
-            Usuarios Registrados
+            Clientes Registrados
           </h1>
         </div>
 
@@ -856,7 +856,7 @@ export default function Usuarios() {
                           <div className="flex items-center justify-end gap-2">
                             <Link
                               to={`/admin/usuarios/${usuario.id}`}
-                              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-600 transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-900"
+                              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 shadow-sm transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-900 cursor-pointer"
                               title="Ver detalle del cliente"
                             >
                               Ver detalle
@@ -873,33 +873,8 @@ export default function Usuarios() {
                                     usuario
                                   )
                                 }
-                                className={`inline-flex min-w-[118px] items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                                  usuario.activo
-                                    ? 'border-red-100 bg-white text-red-500 hover:bg-red-50 hover:text-red-600'
-                                    : 'border-emerald-200 bg-white text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700'
-                                }`}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-600 shadow-sm transition-colors hover:border-coffee-200 hover:bg-coffee-50 hover:text-coffee-900 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                               >
-                                {estaActualizando ? (
-                                  <RefreshCw
-                                    size={
-                                      14
-                                    }
-                                    className="animate-spin"
-                                  />
-                                ) : usuario.activo ? (
-                                  <ShieldBan
-                                    size={
-                                      15
-                                    }
-                                  />
-                                ) : (
-                                  <CheckCircle2
-                                    size={
-                                      15
-                                    }
-                                  />
-                                )}
-
                                 {estaActualizando
                                   ? 'Procesando'
                                   : usuario.activo
