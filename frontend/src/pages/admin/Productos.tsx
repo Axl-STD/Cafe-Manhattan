@@ -788,12 +788,6 @@ export default function Productos() {
           <h1 className="admin-page-title">
             Gestión de Productos
           </h1>
-
-          <p className="admin-page-description">
-            {puedeGestionar
-              ? 'Administra productos, precios, disponibilidad e inventario del menú.'
-              : 'Consulta los productos, precios, disponibilidad e inventario del menú.'}
-          </p>
         </div>
 
         {puedeGestionar && (
@@ -814,7 +808,7 @@ export default function Productos() {
       {/* MODO CONSULTA */}
 
       {!puedeGestionar && (
-        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-coffee-200 bg-coffee-50 p-4 text-coffee-800">
           <Eye
             size={20}
             className="mt-0.5 flex-shrink-0"
@@ -823,13 +817,6 @@ export default function Productos() {
           <div>
             <p className="text-sm font-semibold">
               Modo consulta
-            </p>
-
-            <p className="mt-1 text-sm text-blue-600">
-              Puedes consultar
-              productos e inventario,
-              pero tu rol no tiene
-              permisos para modificarlos.
             </p>
           </div>
         </div>
@@ -896,7 +883,7 @@ export default function Productos() {
           }
           label="Productos"
           value={resumen.total}
-          description="Registrados"
+          destacado={true}
         />
 
         <ResumenCard
@@ -909,8 +896,6 @@ export default function Productos() {
           value={
             resumen.activos
           }
-          description="Habilitados"
-          variant="green"
         />
 
         <ResumenCard
@@ -923,8 +908,6 @@ export default function Productos() {
           value={
             resumen.sinStock
           }
-          description="Requieren inventario"
-          variant="red"
         />
 
         <ResumenCard
@@ -933,12 +916,10 @@ export default function Productos() {
               size={18}
             />
           }
-          label="Inventario"
+          label="Unidades Total"
           value={
             resumen.unidades
           }
-          description="Unidades totales"
-          variant="coffee"
         />
       </section>
 
@@ -1957,52 +1938,50 @@ function ResumenCard({
   icon,
   label,
   value,
-  description,
-  variant = 'default',
+  destacado = false,
 }: {
   icon: ReactNode;
   label: string;
   value: number;
-  description: string;
-  variant?:
-    | 'default'
-    | 'green'
-    | 'red'
-    | 'coffee';
+  destacado?: boolean;
 }) {
-  const variants = {
-    default:
-      'bg-gray-100 text-gray-600',
-
-    green:
-      'bg-emerald-50 text-emerald-600',
-
-    red:
-      'bg-red-50 text-red-500',
-
-    coffee:
-      'bg-coffee-50 text-coffee-700',
-  };
-
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-      <div
-        className={`flex h-9 w-9 items-center justify-center rounded-xl ${variants[variant]}`}
-      >
-        {icon}
+    <div
+      className={`group relative overflow-hidden rounded-3xl p-5 transition-all shadow-sm ${
+        destacado
+          ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+          : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+            destacado
+              ? 'bg-white/10 text-white'
+              : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+          }`}
+        >
+          {icon}
+        </div>
+
+        <span
+          className={`text-xs font-semibold uppercase tracking-wider ${
+            destacado ? 'text-coffee-300' : 'text-gray-400'
+          }`}
+        >
+          {label}
+        </span>
       </div>
 
-      <p className="mt-4 text-xs text-gray-400">
-        {label}
-      </p>
-
-      <p className="mt-1 text-2xl font-bold">
-        {value}
-      </p>
-
-      <p className="mt-1 text-xs text-gray-500">
-        {description}
-      </p>
+      <div className="mt-4 flex items-baseline justify-between">
+        <p
+          className={`font-display text-3xl font-bold tracking-tight ${
+            destacado ? 'text-white' : 'text-gray-900'
+          }`}
+        >
+          {value}
+        </p>
+      </div>
     </div>
   );
 }

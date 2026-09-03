@@ -734,12 +734,6 @@ export default function Administradores() {
           <h1 className="font-display text-3xl font-bold tracking-tight text-gray-950">
             Usuarios administrativos
           </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Registra usuarios,
-            asigna roles y controla
-            el acceso al panel.
-          </p>
         </div>
 
         <button

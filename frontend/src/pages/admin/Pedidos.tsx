@@ -762,13 +762,6 @@ export default function Pedidos() {
           <h1 className="admin-page-title">
             Gestión de Pedidos
           </h1>
-
-          <p className="admin-page-description">
-            Supervisa las órdenes y
-            actualiza su estado
-            durante la preparación
-            y entrega.
-          </p>
         </div>
 
         <button

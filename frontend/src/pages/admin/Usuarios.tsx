@@ -387,12 +387,6 @@ export default function Usuarios() {
           <h1 className="admin-page-title">
             Usuarios Registrados
           </h1>
-
-          <p className="admin-page-description">
-            {puedeGestionar
-              ? 'Consulta los clientes de la plataforma, sus puntos y administra el estado de sus cuentas.'
-              : 'Consulta los clientes registrados, sus datos principales y puntos acumulados.'}
-          </p>
         </div>
 
         <button
@@ -400,13 +394,13 @@ export default function Usuarios() {
           onClick={() =>
             void cargarUsuarios()
           }
-          disabled={cargando}
+          disabled={recargando || cargando}
           className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             size={16}
             className={
-              cargando
+              recargando || cargando
                 ? 'animate-spin'
                 : ''
             }
@@ -421,7 +415,7 @@ export default function Usuarios() {
       ================================================= */}
 
       {!puedeGestionar && (
-        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-coffee-200 bg-coffee-50 p-4 text-coffee-800">
           <Eye
             size={20}
             className="mt-0.5 flex-shrink-0"
@@ -430,14 +424,6 @@ export default function Usuarios() {
           <div>
             <p className="text-sm font-semibold">
               Modo consulta
-            </p>
-
-            <p className="mt-1 text-sm text-blue-600">
-              Puedes consultar los
-              clientes y sus detalles,
-              pero tu rol no tiene
-              permiso para suspender
-              o reactivar cuentas.
             </p>
           </div>
         </div>
@@ -509,31 +495,34 @@ export default function Usuarios() {
               'Todos'
             )
           }
-          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado ===
-            'Todos'
-              ? 'border-coffee-300 bg-coffee-50'
-              : 'border-gray-200 bg-white hover:border-coffee-200'
+          className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
+            filtroEstado === 'Todos'
+              ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+              : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-700">
-              <UsersIcon
-                size={18}
-              />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                filtroEstado === 'Todos'
+                  ? 'bg-white/10 text-white'
+                  : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+              }`}
+            >
+              <UsersIcon size={18} />
             </div>
 
-            <span className="text-xs font-medium text-gray-400">
+            <span
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                filtroEstado === 'Todos' ? 'text-coffee-300' : 'text-gray-400'
+              }`}
+            >
               Total
             </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className={`mt-4 font-display text-3xl font-bold tracking-tight ${filtroEstado === 'Todos' ? 'text-white' : 'text-gray-900'}`}>
             {resumen.total}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Clientes registrados
           </p>
         </button>
 
@@ -546,29 +535,34 @@ export default function Usuarios() {
               'Activos'
             )
           }
-          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado ===
-            'Activos'
-              ? 'border-emerald-300 bg-emerald-50'
-              : 'border-gray-200 bg-white hover:border-emerald-200'
+          className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
+            filtroEstado === 'Activos'
+              ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+              : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2
-                size={18}
-              />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                filtroEstado === 'Activos'
+                  ? 'bg-white/10 text-white'
+                  : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+              }`}
+            >
+              <CheckCircle2 size={18} />
             </div>
 
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                filtroEstado === 'Activos' ? 'text-coffee-300' : 'text-gray-400'
+              }`}
+            >
+              Activos
+            </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className={`mt-4 font-display text-3xl font-bold tracking-tight ${filtroEstado === 'Activos' ? 'text-white' : 'text-gray-900'}`}>
             {resumen.activos}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Cuentas activas
           </p>
         </button>
 
@@ -581,53 +575,52 @@ export default function Usuarios() {
               'Suspendidos'
             )
           }
-          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado ===
-            'Suspendidos'
-              ? 'border-red-300 bg-red-50'
-              : 'border-gray-200 bg-white hover:border-red-200'
+          className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
+            filtroEstado === 'Suspendidos'
+              ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+              : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-500">
-              <ShieldBan
-                size={18}
-              />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                filtroEstado === 'Suspendidos'
+                  ? 'bg-white/10 text-white'
+                  : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+              }`}
+            >
+              <ShieldBan size={18} />
             </div>
 
-            <span className="h-2 w-2 rounded-full bg-red-400" />
+            <span
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                filtroEstado === 'Suspendidos' ? 'text-coffee-300' : 'text-gray-400'
+              }`}
+            >
+              Suspendidos
+            </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className={`mt-4 font-display text-3xl font-bold tracking-tight ${filtroEstado === 'Suspendidos' ? 'text-white' : 'text-gray-900'}`}>
             {resumen.suspendidos}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Cuentas suspendidas
           </p>
         </button>
 
         {/* PUNTOS */}
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="group relative overflow-hidden rounded-3xl border border-gray-200/80 bg-white p-5 shadow-sm hover:border-coffee-200 hover:shadow-md">
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Award
-                size={18}
-              />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-coffee-50 text-coffee-800 border border-coffee-100/60 transition-transform group-hover:scale-105">
+              <Award size={18} />
             </div>
 
-            <span className="text-xs font-medium text-gray-400">
-              Fidelidad
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Puntos Total
             </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-gray-900">
             {resumen.puntosTotales.toLocaleString()}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Puntos acumulados
           </p>
         </div>
       </section>

@@ -1185,12 +1185,6 @@ export default function PromocionesRecompensas() {
           <h1 className="admin-page-title">
             Promociones y Recompensas
           </h1>
-
-          <p className="admin-page-description">
-            {puedeGestionarActual
-              ? 'Administra descuentos y productos disponibles mediante puntos.'
-              : 'Consulta descuentos y productos disponibles mediante puntos.'}
-          </p>
         </div>
 
         {puedeGestionarActual && (
@@ -1217,7 +1211,7 @@ export default function PromocionesRecompensas() {
       {/* MODO CONSULTA */}
 
       {!puedeGestionarActual && (
-        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-coffee-200 bg-coffee-50 p-4 text-coffee-800">
           <Eye
             size={20}
             className="mt-0.5 flex-shrink-0"
@@ -1226,17 +1220,6 @@ export default function PromocionesRecompensas() {
           <div>
             <p className="text-sm font-semibold">
               Modo consulta
-            </p>
-
-            <p className="mt-1 text-sm text-blue-600">
-              Puedes consultar{' '}
-              {tabActual ===
-              'promociones'
-                ? 'las promociones'
-                : 'las recompensas'}
-              , pero tu rol no tiene
-              permiso para
-              modificarlas.
             </p>
           </div>
         </div>
@@ -2489,30 +2472,46 @@ function Summary({
   value,
   active,
   onClick,
-  green = false,
-  red = false,
 }: SummaryProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-2xl border p-4 text-left transition-colors ${
+      className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
         active
-          ? green
-            ? 'border-emerald-300 bg-emerald-50'
-            : red
-              ? 'border-red-300 bg-red-50'
-              : 'border-coffee-300 bg-coffee-50'
-          : 'border-gray-200 bg-white hover:bg-gray-50'
+          ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+          : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
       }`}
     >
-      <p className="text-xs text-gray-400">
-        {label}
-      </p>
+      <div className="flex items-center justify-between">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+            active
+              ? 'bg-white/10 text-white'
+              : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+          }`}
+        >
+          <Gift size={18} />
+        </div>
 
-      <p className="mt-3 text-2xl font-bold text-gray-900">
-        {value}
-      </p>
+        <span
+          className={`text-xs font-semibold uppercase tracking-wider ${
+            active ? 'text-coffee-300' : 'text-gray-400'
+          }`}
+        >
+          {label}
+        </span>
+      </div>
+
+      <div className="mt-4 flex items-baseline justify-between">
+        <p
+          className={`font-display text-3xl font-bold tracking-tight ${
+            active ? 'text-white' : 'text-gray-900'
+          }`}
+        >
+          {value}
+        </p>
+      </div>
     </button>
   );
 }

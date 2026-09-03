@@ -358,12 +358,6 @@ export default function Categorias() {
           <h1 className="admin-page-title">
             Gestión de Categorías
           </h1>
-
-          <p className="admin-page-description">
-            {puedeGestionar
-              ? 'Organiza los productos del menú en categorías simples y fáciles de administrar.'
-              : 'Consulta las categorías utilizadas para organizar los productos del menú.'}
-          </p>
         </div>
 
         {puedeGestionar && (
@@ -386,7 +380,7 @@ export default function Categorias() {
       ================================================= */}
 
       {!puedeGestionar && (
-        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-700">
+        <div className="flex items-start gap-3 rounded-2xl border border-coffee-200 bg-coffee-50 p-4 text-coffee-800">
           <Eye
             size={20}
             className="mt-0.5 flex-shrink-0"
@@ -395,14 +389,6 @@ export default function Categorias() {
           <div>
             <p className="text-sm font-semibold">
               Modo consulta
-            </p>
-
-            <p className="mt-1 text-sm text-blue-600">
-              Puedes consultar las
-              categorías y su estado,
-              pero tu rol no tiene
-              permisos para crearlas
-              o modificarlas.
             </p>
           </div>
         </div>
@@ -474,31 +460,34 @@ export default function Categorias() {
               'Todas'
             )
           }
-          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado ===
-            'Todas'
-              ? 'border-coffee-300 bg-coffee-50'
-              : 'border-gray-200 bg-white hover:border-coffee-200'
+          className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
+            filtroEstado === 'Todas'
+              ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+              : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-700">
-              <Layers3
-                size={18}
-              />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                filtroEstado === 'Todas'
+                  ? 'bg-white/10 text-white'
+                  : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+              }`}
+            >
+              <Layers3 size={18} />
             </div>
 
-            <span className="text-xs font-medium text-gray-400">
+            <span
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                filtroEstado === 'Todas' ? 'text-coffee-300' : 'text-gray-400'
+              }`}
+            >
               Total
             </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className={`mt-4 font-display text-3xl font-bold tracking-tight ${filtroEstado === 'Todas' ? 'text-white' : 'text-gray-900'}`}>
             {resumen.total}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Categorías registradas
           </p>
         </button>
 
@@ -511,29 +500,34 @@ export default function Categorias() {
               'Activas'
             )
           }
-          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado ===
-            'Activas'
-              ? 'border-emerald-300 bg-emerald-50'
-              : 'border-gray-200 bg-white hover:border-emerald-200'
+          className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
+            filtroEstado === 'Activas'
+              ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+              : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2
-                size={18}
-              />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                filtroEstado === 'Activas'
+                  ? 'bg-white/10 text-white'
+                  : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+              }`}
+            >
+              <CheckCircle2 size={18} />
             </div>
 
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                filtroEstado === 'Activas' ? 'text-coffee-300' : 'text-gray-400'
+              }`}
+            >
+              Activas
+            </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className={`mt-4 font-display text-3xl font-bold tracking-tight ${filtroEstado === 'Activas' ? 'text-white' : 'text-gray-900'}`}>
             {resumen.activas}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Categorías activas
           </p>
         </button>
 
@@ -546,29 +540,34 @@ export default function Categorias() {
               'Inactivas'
             )
           }
-          className={`rounded-2xl border p-4 text-left shadow-sm transition-all ${
-            filtroEstado ===
-            'Inactivas'
-              ? 'border-red-300 bg-red-50'
-              : 'border-gray-200 bg-white hover:border-red-200'
+          className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
+            filtroEstado === 'Inactivas'
+              ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+              : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
           }`}
         >
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-500">
-              <XCircle
-                size={18}
-              />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                filtroEstado === 'Inactivas'
+                  ? 'bg-white/10 text-white'
+                  : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+              }`}
+            >
+              <XCircle size={18} />
             </div>
 
-            <span className="h-2 w-2 rounded-full bg-red-400" />
+            <span
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                filtroEstado === 'Inactivas' ? 'text-coffee-300' : 'text-gray-400'
+              }`}
+            >
+              Inactivas
+            </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className={`mt-4 font-display text-3xl font-bold tracking-tight ${filtroEstado === 'Inactivas' ? 'text-white' : 'text-gray-900'}`}>
             {resumen.inactivas}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Categorías inactivas
           </p>
         </button>
       </section>

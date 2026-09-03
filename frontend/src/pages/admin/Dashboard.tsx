@@ -350,12 +350,6 @@ export default function AdminDashboard() {
           <h1 className="admin-page-title">
             Resumen de Operaciones
           </h1>
-
-          <p className="admin-page-description">
-            Información esencial
-            para administrar la
-            operación del día.
-          </p>
         </div>
 
         <button
@@ -363,7 +357,7 @@ export default function AdminDashboard() {
           onClick={() =>
             void cargarDashboard()
           }
-          className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900"
+          className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 cursor-pointer"
         >
           <RefreshCw
             size={16}
@@ -388,26 +382,49 @@ export default function AdminDashboard() {
           }`}
         >
           {statCards.map(
-            (stat) => (
-              <div
-                key={stat.title}
-                className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
-              >
+            (stat, idx) => {
+              const esPrimero = idx === 0;
+              return (
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.iconClass}`}
+                  key={stat.title}
+                  className={`group relative overflow-hidden rounded-3xl p-5 transition-all shadow-sm ${
+                    esPrimero
+                      ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+                      : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
+                  }`}
                 >
-                  {stat.icon}
+                  <div className="flex items-center justify-between">
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+                        esPrimero
+                          ? 'bg-white/10 text-white'
+                          : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+                      }`}
+                    >
+                      {stat.icon}
+                    </div>
+
+                    <span
+                      className={`text-xs font-semibold uppercase tracking-wider ${
+                        esPrimero ? 'text-coffee-300' : 'text-gray-400'
+                      }`}
+                    >
+                      {stat.title}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex items-baseline justify-between">
+                    <p
+                      className={`font-display text-3xl font-bold tracking-tight ${
+                        esPrimero ? 'text-white' : 'text-gray-900'
+                      }`}
+                    >
+                      {stat.value}
+                    </p>
+                  </div>
                 </div>
-
-                <p className="mt-5 text-sm font-medium text-gray-500">
-                  {stat.title}
-                </p>
-
-                <p className="mt-1 font-display text-3xl font-bold tracking-tight text-gray-950">
-                  {stat.value}
-                </p>
-              </div>
-            )
+              );
+            }
           )}
         </section>
       )}

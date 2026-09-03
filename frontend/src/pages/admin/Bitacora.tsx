@@ -204,11 +204,6 @@ export default function AdminBitacora() {
           <h1 className="admin-page-title">
             Bitácora del Sistema
           </h1>
-
-          <p className="admin-page-description">
-            Consulta las acciones realizadas por los
-            administradores dentro del sistema.
-          </p>
         </div>
 
         <button
@@ -255,61 +250,51 @@ export default function AdminBitacora() {
 
       {/* Resumen */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="group relative overflow-hidden rounded-3xl bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800 p-5">
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-700">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-white transition-transform group-hover:scale-105">
               <ClipboardList size={18} />
             </div>
 
-            <span className="text-xs font-medium text-gray-400">
+            <span className="text-xs font-semibold uppercase tracking-wider text-coffee-300">
               Historial
             </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
+          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-white">
             {bitacora.length}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Registros disponibles
           </p>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div className="group relative overflow-hidden rounded-3xl border border-gray-200/80 bg-white p-5 shadow-sm hover:border-coffee-200 hover:shadow-md">
           <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-coffee-50 text-coffee-800 border border-coffee-100/60 transition-transform group-hover:scale-105">
               <Activity size={18} />
             </div>
 
-            <span className="h-2 w-2 rounded-full bg-blue-500" />
-          </div>
-
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
-            {registrosHoy}
-          </p>
-
-          <p className="mt-1 text-xs text-gray-500">
-            Acciones realizadas hoy
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShieldCheck size={18} />
-            </div>
-
-            <span className="text-xs font-medium text-gray-400">
-              Administradores
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Acciones Hoy
             </span>
           </div>
 
-          <p className="mt-4 font-display text-2xl font-bold text-gray-950">
-            {administradores}
+          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-gray-900">
+            {registrosHoy}
           </p>
+        </div>
 
-          <p className="mt-1 text-xs text-gray-500">
-            Con actividad registrada
+        <div className="group relative overflow-hidden rounded-3xl border border-gray-200/80 bg-white p-5 shadow-sm hover:border-coffee-200 hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-coffee-50 text-coffee-800 border border-coffee-100/60 transition-transform group-hover:scale-105">
+              <ShieldCheck size={18} />
+            </div>
+
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Admins Activos
+            </span>
+          </div>
+
+          <p className="mt-4 font-display text-3xl font-bold tracking-tight text-gray-900">
+            {administradores}
           </p>
         </div>
       </section>
