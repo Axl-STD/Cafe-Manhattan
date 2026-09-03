@@ -224,7 +224,7 @@ export default function Administradores() {
 
         const { data } =
           await api.get(
-            '/admin/administradores'
+            '/admin/admins'
           );
 
         setAdministradores(
@@ -798,6 +798,7 @@ export default function Administradores() {
           titulo="Total"
           valor={resumen.total}
           icono={Users}
+          destacado={true}
         />
 
         <ResumenCard
@@ -1509,26 +1510,50 @@ function ResumenCard({
   titulo,
   valor,
   icono: Icon,
+  destacado = false,
 }: {
   titulo: string;
   valor: number;
   icono: LucideIcon;
+  destacado?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-      <div className="mb-5 flex items-center justify-between">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-500">
+    <div
+      className={`group relative overflow-hidden rounded-3xl p-5 transition-all shadow-sm ${
+        destacado
+          ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+          : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+            destacado
+              ? 'bg-white/10 text-white'
+              : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+          }`}
+        >
           <Icon size={18} />
         </div>
 
-        <span className="text-xs text-gray-400">
+        <span
+          className={`text-xs font-semibold uppercase tracking-wider ${
+            destacado ? 'text-coffee-300' : 'text-gray-400'
+          }`}
+        >
           {titulo}
         </span>
       </div>
 
-      <p className="font-display text-3xl font-bold text-gray-950">
-        {valor}
-      </p>
+      <div className="mt-4 flex items-baseline justify-between">
+        <p
+          className={`font-display text-3xl font-bold tracking-tight ${
+            destacado ? 'text-white' : 'text-gray-900'
+          }`}
+        >
+          {valor}
+        </p>
+      </div>
     </div>
   );
 }

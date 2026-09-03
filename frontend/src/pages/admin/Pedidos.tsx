@@ -491,7 +491,7 @@ export default function Pedidos() {
             icon: Clock3,
 
             badge:
-              'border-amber-200 bg-amber-50 text-amber-700',
+              'border-amber-200/80 bg-amber-50/80 text-amber-800',
           };
 
         case 'En preparación':
@@ -502,7 +502,7 @@ export default function Pedidos() {
             icon: Package,
 
             badge:
-              'border-blue-200 bg-blue-50 text-blue-700',
+              'border-coffee-200 bg-coffee-50 text-coffee-800',
           };
 
         case 'En camino':
@@ -513,7 +513,7 @@ export default function Pedidos() {
             icon: Truck,
 
             badge:
-              'border-coffee-200 bg-coffee-50 text-coffee-700',
+              'border-coffee-300 bg-coffee-100/80 text-coffee-900',
           };
 
         case 'Entregado':
@@ -525,7 +525,7 @@ export default function Pedidos() {
               CheckCircle2,
 
             badge:
-              'border-emerald-200 bg-emerald-50 text-emerald-700',
+              'border-emerald-200/80 bg-emerald-50/80 text-emerald-800',
           };
 
         case 'Cancelado':
@@ -537,7 +537,7 @@ export default function Pedidos() {
               XCircle,
 
             badge:
-              'border-red-200 bg-red-50 text-red-700',
+              'border-stone-300 bg-stone-100 text-stone-700',
           };
 
         default:
@@ -839,14 +839,12 @@ export default function Pedidos() {
           icon={
             <Clock3
               size={18}
-              className="text-amber-600"
             />
           }
           active={
             filtroEstado ===
             'Pendiente'
           }
-          activeClass="border-amber-300 bg-amber-50"
           onClick={() =>
             setFiltroEstado(
               'Pendiente'
@@ -862,14 +860,12 @@ export default function Pedidos() {
           icon={
             <Package
               size={18}
-              className="text-blue-600"
             />
           }
           active={
             filtroEstado ===
             'En preparación'
           }
-          activeClass="border-blue-300 bg-blue-50"
           onClick={() =>
             setFiltroEstado(
               'En preparación'
@@ -885,14 +881,12 @@ export default function Pedidos() {
           icon={
             <Truck
               size={18}
-              className="text-coffee-600"
             />
           }
           active={
             filtroEstado ===
             'En camino'
           }
-          activeClass="border-coffee-300 bg-coffee-50"
           onClick={() =>
             setFiltroEstado(
               'En camino'
@@ -908,14 +902,12 @@ export default function Pedidos() {
           icon={
             <CheckCircle2
               size={18}
-              className="text-emerald-600"
             />
           }
           active={
             filtroEstado ===
             'Entregado'
           }
-          activeClass="border-emerald-300 bg-emerald-50"
           onClick={() =>
             setFiltroEstado(
               'Entregado'
@@ -1779,37 +1771,52 @@ function ResumenPedido({
   value,
   icon,
   active,
-  activeClass,
   onClick,
 }: {
   label: string;
   value: number;
   icon: ReactNode;
   active: boolean;
-  activeClass: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-2xl border p-4 text-left transition-all ${
+      className={`group relative overflow-hidden rounded-3xl p-5 text-left transition-all cursor-pointer shadow-sm ${
         active
-          ? activeClass
-          : 'border-gray-200 bg-white hover:border-gray-300'
+          ? 'bg-coffee-950 text-white shadow-xl ring-2 ring-coffee-800'
+          : 'border border-gray-200/80 bg-white hover:border-coffee-200 hover:shadow-md'
       }`}
     >
       <div className="flex items-center justify-between">
-        {icon}
-
-        <span className="text-xs text-gray-400">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${
+            active
+              ? 'bg-white/10 text-white'
+              : 'bg-coffee-50 text-coffee-800 border border-coffee-100/60'
+          }`}
+        >
+          {icon}
+        </div>
+        <span
+          className={`text-xs font-semibold uppercase tracking-wider ${
+            active ? 'text-coffee-300' : 'text-gray-400'
+          }`}
+        >
           {label}
         </span>
       </div>
 
-      <p className="mt-4 font-display text-2xl font-bold text-gray-950">
-        {value}
-      </p>
+      <div className="mt-4 flex items-baseline justify-between">
+        <p
+          className={`font-display text-3xl font-bold tracking-tight ${
+            active ? 'text-white' : 'text-gray-900'
+          }`}
+        >
+          {value}
+        </p>
+      </div>
     </button>
   );
 }
