@@ -165,10 +165,15 @@ export default function Pedidos() {
     });
   };
 
+  const [recargando, setRecargando] = useState(false);
+
   const cargarPedidos =
     async () => {
       try {
-        setCargando(true);
+        if (pedidos.length === 0) {
+          setCargando(true);
+        }
+        setRecargando(true);
         setMensaje(null);
 
         const { data } =
@@ -195,6 +200,7 @@ export default function Pedidos() {
         );
       } finally {
         setCargando(false);
+        setRecargando(false);
       }
     };
 
@@ -684,6 +690,13 @@ export default function Pedidos() {
             pedido.estado ===
             'Entregado'
         ).length,
+
+      cancelados:
+        pedidos.filter(
+          (pedido) =>
+            pedido.estado ===
+            'Cancelado'
+        ).length,
     }),
     [pedidos]
   );
@@ -724,6 +737,12 @@ export default function Pedidos() {
       cantidad:
         resumen.entregados,
     },
+    {
+      label: 'Cancelados',
+      value: 'Cancelado',
+      cantidad:
+        resumen.cancelados,
+    },
   ];
 
   /* =======================================================
@@ -757,13 +776,13 @@ export default function Pedidos() {
           onClick={() =>
             void cargarPedidos()
           }
-          disabled={cargando}
+          disabled={recargando || cargando}
           className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             size={16}
             className={
-              cargando
+              recargando || cargando
                 ? 'animate-spin'
                 : ''
             }
