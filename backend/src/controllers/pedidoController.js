@@ -121,7 +121,9 @@ async function crear(req, res, next) {
     const totalSinCanjes = detalle
       .filter((d) => !d.es_canje)
       .reduce((sum, d) => sum + Number(d.precio_unitario) * d.cantidad, 0);
-    const puntosGanados = calcularPuntosGanados(Math.max(totalSinCanjes - descuento, 0));
+    // Los puntos ganados se calculan sobre el subtotal de productos (totalSinCanjes),
+    // para que aplicar un cupón/promoción de descuento no penalice ni reduzca los puntos del cliente.
+    const puntosGanados = calcularPuntosGanados(totalSinCanjes);
 
     // ── CREAR PEDIDO (con fallbacks si faltan columnas en la BD) ─────────────
     let pedidoRows;
