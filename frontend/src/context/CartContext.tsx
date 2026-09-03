@@ -72,11 +72,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
           });
           localStorage.removeItem('manhattan_pending_reward');
         } catch (e) {
-          console.error('Error processing pending reward', e);
-          localStorage.removeItem('manhattan_pending_reward');
         }
       }
     }
+  }, [usuario]);
+
   useEffect(() => {
     const handleClearCart = () => {
       setItems([]);
