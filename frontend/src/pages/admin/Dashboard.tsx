@@ -287,7 +287,7 @@ export default function AdminDashboard() {
       datos[0] || { dia: 1, cantidad: 0 }
     );
 
-    const promedioDiario = (totalMes / (ahora.getDate() || 1)).toFixed(1);
+    const promedioDiario = Math.round(totalMes / Math.max(1, ahora.getDate()));
 
     const nombreMes = ahora.toLocaleDateString('es-GT', {
       month: 'long',
@@ -490,7 +490,7 @@ export default function AdminDashboard() {
         <section className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-coffee-50 text-coffee-800 border border-coffee-100/60">
                   <TrendingUp size={18} />
                 </div>
@@ -510,12 +510,12 @@ export default function AdminDashboard() {
                 Total del mes:&nbsp;<strong className="font-bold text-coffee-950">{estadisticasMes.totalMes} pedidos</strong>
               </span>
 
-              <span className="inline-flex items-center rounded-xl border border-gray-200 bg-stone-50/80 px-3 py-1.5 font-medium text-gray-700">
-                Promedio:&nbsp;<strong className="font-semibold text-gray-900">{estadisticasMes.promedioDiario}/día</strong>
+              <span className="inline-flex items-center rounded-xl border border-gray-200/80 bg-stone-50 px-3 py-1.5 font-medium text-gray-700">
+                Promedio:&nbsp;<strong className="font-semibold text-gray-900">{estadisticasMes.promedioDiario} pedidos/día</strong>
               </span>
 
-              <span className="inline-flex items-center rounded-xl border border-gray-200 bg-stone-50/80 px-3 py-1.5 font-medium text-gray-700">
-                Día pico:&nbsp;<strong className="font-semibold text-gray-900">Día {estadisticasMes.diaPeak.dia} ({estadisticasMes.diaPeak.cantidad} p.)</strong>
+              <span className="inline-flex items-center rounded-xl border border-gray-200/80 bg-stone-50 px-3 py-1.5 font-medium text-gray-700">
+                Día pico:&nbsp;<strong className="font-semibold text-gray-900">Día {estadisticasMes.diaPeak.dia} ({estadisticasMes.diaPeak.cantidad} {estadisticasMes.diaPeak.cantidad === 1 ? 'pedido' : 'pedidos'})</strong>
               </span>
             </div>
           </div>
@@ -538,7 +538,7 @@ export default function AdminDashboard() {
                   >
                     {/* TOOLTIP */}
 
-                    <div className="pointer-events-none absolute -top-10 opacity-0 transition-all group-hover:opacity-100 group-hover:-top-12 z-30 whitespace-nowrap rounded-xl bg-coffee-950 px-3 py-1.5 text-xs font-semibold text-white shadow-xl">
+                    <div className="pointer-events-none absolute -top-10 opacity-0 transition-all group-hover:opacity-100 group-hover:-top-12 z-30 whitespace-nowrap rounded-xl bg-gray-950 px-3 py-1.5 text-xs font-semibold text-white shadow-2xl">
                       Día {item.dia}: {item.cantidad}{' '}
                       {item.cantidad === 1 ? 'pedido' : 'pedidos'}
                     </div>
@@ -547,12 +547,12 @@ export default function AdminDashboard() {
 
                     <div
                       style={{ height: `${pct}%` }}
-                      className={`w-full max-w-[20px] sm:max-w-[26px] rounded-t-lg transition-all duration-300 group-hover:bg-coffee-600 ${
+                      className={`w-full max-w-[20px] sm:max-w-[26px] rounded-t-lg transition-all duration-300 ${
                         item.cantidad > 0
                           ? esHoy
-                            ? 'bg-coffee-800 ring-2 ring-coffee-400'
-                            : 'bg-coffee-950/85'
-                          : 'bg-gray-100'
+                            ? 'bg-gradient-to-t from-coffee-950 to-coffee-700 ring-2 ring-coffee-400 shadow-md'
+                            : 'bg-gradient-to-t from-coffee-900 to-coffee-800 hover:from-coffee-700 hover:to-coffee-600 shadow-sm'
+                          : 'bg-stone-100 hover:bg-stone-200/80'
                       }`}
                     />
                   </div>
@@ -568,7 +568,7 @@ export default function AdminDashboard() {
                   key={item.dia}
                   className={`flex-1 text-center ${
                     item.dia === new Date().getDate()
-                      ? 'font-bold text-coffee-900 scale-110'
+                      ? 'font-bold text-coffee-900'
                       : ''
                   }`}
                 >
