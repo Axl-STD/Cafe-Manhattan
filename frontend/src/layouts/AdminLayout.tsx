@@ -70,7 +70,7 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notificacionesOpen, setNotificacionesOpen] = useState(false);
-  const [mostrarBienvenida, setMostrarBienvenida] = useState(true);
+  const [indiceTitulo, setIndiceTitulo] = useState(0);
   const [animandoTitulo, setAnimandoTitulo] = useState(false);
 
   const [pedidosRecientes, setPedidosRecientes] =
@@ -79,19 +79,19 @@ export default function AdminLayout() {
   const notificacionesRef = useRef<HTMLDivElement>(null);
 
   /* =======================================================
-     TRANSICIÓN DE TÍTULO AL INGRESAR Y NAVEGAR
+     ROTACIÓN CONTINUA DE TÍTULO CADA 5 SEGUNDOS
   ======================================================= */
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const interval = setInterval(() => {
       setAnimandoTitulo(true);
       setTimeout(() => {
-        setMostrarBienvenida(false);
+        setIndiceTitulo((prev) => (prev === 0 ? 1 : 0));
         setAnimandoTitulo(false);
       }, 300);
-    }, 2200);
+    }, 5000);
 
-    return () => clearTimeout(timer);
+    return () => clearInterval(interval);
   }, []);
 
   const obtenerTituloModulo = (path: string) => {
@@ -533,7 +533,7 @@ export default function AdminLayout() {
                   : 'opacity-100 translate-y-0'
               }`}
             >
-              {mostrarBienvenida
+              {indiceTitulo === 0
                 ? 'Sistema de Gestión Cafetería Manhattan'
                 : obtenerTituloModulo(location.pathname)}
             </span>

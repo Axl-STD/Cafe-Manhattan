@@ -378,16 +378,9 @@ export default function Usuarios() {
 
   return (
     <div className="space-y-6">
-      {/* =================================================
-          ENCABEZADO
-      ================================================= */}
+      {/* ENCABEZADO Y ACCIONES */}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="admin-page-title">
-            Clientes Registrados
-          </h1>
-        </div>
+      <div className="flex items-center justify-end">
 
         <button
           type="button"

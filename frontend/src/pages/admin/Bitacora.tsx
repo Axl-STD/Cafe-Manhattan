@@ -194,17 +194,8 @@ export default function AdminBitacora() {
 
   return (
     <div className="space-y-6">
-      {/* Encabezado */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Seguridad y control
-          </p>
-
-          <h1 className="admin-page-title">
-            Bitácora del Sistema
-          </h1>
-        </div>
+      {/* Encabezado y acciones */}
+      <div className="flex items-center justify-end">
 
         <button
           type="button"

@@ -345,20 +345,9 @@ export default function Categorias() {
 
   return (
     <div className="space-y-6">
-      {/* =================================================
-          ENCABEZADO
-      ================================================= */}
+      {/* ENCABEZADO Y ACCIONES */}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-coffee-600">
-            Organización del menú
-          </p>
-
-          <h1 className="admin-page-title">
-            Gestión de Categorías
-          </h1>
-        </div>
+      <div className="flex items-center justify-end">
 
         {puedeGestionar && (
           <button

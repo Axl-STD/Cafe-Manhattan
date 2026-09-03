@@ -723,18 +723,9 @@ export default function Administradores() {
 
   return (
     <div className="space-y-6">
-      {/* ENCABEZADO */}
+      {/* ENCABEZADO Y ACCIONES */}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-coffee-600">
-            Administración
-          </p>
-
-          <h1 className="font-display text-3xl font-bold tracking-tight text-gray-950">
-            Usuarios administrativos
-          </h1>
-        </div>
+      <div className="flex items-center justify-end">
 
         <button
           type="button"
