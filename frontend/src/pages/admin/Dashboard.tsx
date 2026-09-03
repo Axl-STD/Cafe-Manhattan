@@ -495,14 +495,10 @@ export default function AdminDashboard() {
                   <TrendingUp size={18} />
                 </div>
 
-                <h2 className="text-lg font-bold text-gray-950">
-                  Pedidos por día en el mes
+                <h2 className="text-lg font-bold text-gray-950 capitalize">
+                  Pedidos durante el mes de {estadisticasMes.nombreMes}
                 </h2>
               </div>
-
-              <p className="mt-1 text-xs text-gray-400 capitalize">
-                Estadísticas de {estadisticasMes.nombreMes}
-              </p>
             </div>
 
             <div className="flex flex-wrap gap-2 text-xs">
@@ -529,7 +525,6 @@ export default function AdminDashboard() {
                   6,
                   (item.cantidad / estadisticasMes.maxCantidad) * 100
                 );
-                const esHoy = item.dia === new Date().getDate();
 
                 return (
                   <div
@@ -547,11 +542,9 @@ export default function AdminDashboard() {
 
                     <div
                       style={{ height: `${pct}%` }}
-                      className={`w-full max-w-[20px] sm:max-w-[26px] rounded-t-lg transition-all duration-300 ${
+                      className={`w-full max-w-[20px] sm:max-w-[26px] rounded-t-lg transition-all duration-200 ${
                         item.cantidad > 0
-                          ? esHoy
-                            ? 'bg-gradient-to-t from-coffee-950 to-coffee-700 ring-2 ring-coffee-400 shadow-md'
-                            : 'bg-gradient-to-t from-coffee-900 to-coffee-800 hover:from-coffee-700 hover:to-coffee-600 shadow-sm'
+                          ? 'bg-coffee-900 hover:bg-coffee-700'
                           : 'bg-stone-100 hover:bg-stone-200/80'
                       }`}
                     />
