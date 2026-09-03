@@ -33,7 +33,6 @@ export default function Login() {
         } else {
           navigate('/', { replace: true });
         }
-        }
       }
     } catch (err: any) {
       const msg = err.response?.data?.error || err.response?.data?.message;
