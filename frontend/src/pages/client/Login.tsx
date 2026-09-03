@@ -38,7 +38,12 @@ export default function Login() {
         }
       }
     } catch (err: any) {
-      setError(err.response?.data?.error || err.response?.data?.message || 'Ocurrió un error al iniciar sesión. Verifica tus credenciales.');
+      const msg = err.response?.data?.error || err.response?.data?.message;
+      if (err.response?.status === 401 || msg === 'Credenciales inválidas') {
+        setError('Usuario o contraseña incorrectos');
+      } else {
+        setError(msg || 'Usuario o contraseña incorrectos');
+      }
     } finally {
       setCargando(false);
     }
@@ -71,8 +76,8 @@ export default function Login() {
         </div>
 
         {error && (
-          <div className="bg-red-50/90 backdrop-blur-md text-red-600 p-4 rounded-2xl flex items-start gap-3 mb-6 border border-red-200 text-xs font-medium animate-slide-up shadow-2xs">
-            <AlertCircle size={18} className="mt-0.5 flex-shrink-0" />
+          <div className="bg-[#382320]/5 backdrop-blur-md text-[#382320] p-4 rounded-2xl flex items-center gap-3 mb-6 border border-[#382320]/15 text-xs font-semibold animate-slide-up shadow-2xs">
+            <AlertCircle size={18} className="text-[#8c6756] flex-shrink-0" />
             <p>{error}</p>
           </div>
         )}

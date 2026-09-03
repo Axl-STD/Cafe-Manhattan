@@ -51,10 +51,10 @@ async function validarUbicacion(req, res, next) {
       }
     }
 
-    // Cobertura total para UVG Campus Sur y Santa Lucía Cotzumalguapa (hasta 50 km)
-    if (!esValido && (distSantaLucia <= 50 || distUvg <= 50)) {
+    // Cobertura ampliada para UVG Campus Sur y Santa Lucía Cotzumalguapa (hasta 100 km)
+    if (!esValido && (distSantaLucia <= 100 || distUvg <= 100)) {
       esValido = true;
-      nombreZona = distUvg <= 5 ? 'UVG Campus Sur' : 'Santa Lucía Cotzumalguapa';
+      nombreZona = distUvg <= 25 ? 'UVG Campus Sur' : 'Santa Lucía Cotzumalguapa';
       distanciaFinal = Math.min(distSantaLucia, distUvg);
     }
 

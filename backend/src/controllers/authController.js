@@ -45,13 +45,13 @@ async function login(req, res, next) {
       [email]
     );
     const usuario = rows[0];
-    if (!usuario) return res.status(401).json({ error: 'Credenciales inválidas' });
+    if (!usuario) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
 
     // Cuenta desactivada → rechazar acceso
     if (!usuario.activo) return res.status(403).json({ error: 'Cuenta desactivada. Contacta al administrador.' });
 
     const ok = await bcrypt.compare(password, usuario.password_hash);
-    if (!ok) return res.status(401).json({ error: 'Credenciales inválidas' });
+    if (!ok) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
 
     const permisos = PERMISOS[usuario.rol] || [];
     const token = sign({ id: usuario.id, rol: usuario.rol, email: usuario.email, permisos });

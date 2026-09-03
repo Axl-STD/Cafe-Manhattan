@@ -24,7 +24,7 @@ async function crear(req, res, next) {
       const dentroDeAlgunaZona = zonas.some(
         (z) => distanciaKm(Number(direccion_lat), Number(direccion_lng), Number(z.lat_centro), Number(z.lng_centro)) <= Number(z.radio_km)
       );
-      if (zonas.length > 0 && !dentroDeAlgunaZona && distSantaLucia > 50 && distUvg > 50) {
+      if (zonas.length > 0 && !dentroDeAlgunaZona && distSantaLucia > 100 && distUvg > 100) {
         return res.status(400).json({ error: 'La ubicación está fuera de la zona de entrega disponible' });
       }
     }
