@@ -18,7 +18,7 @@ async function register(req, res, next) {
     const existe = await db.query('SELECT id FROM usuarios WHERE email = $1', [email]);
     if (existe.rows.length > 0) return res.status(409).json({ error: 'El correo ya está registrado' });
 
-    const hash = await bcrypt.hash(password, 12);
+    const hash = await bcrypt.hash(password, 10);
     const { rows } = await db.query(
       `INSERT INTO usuarios (nombre, email, password_hash, telefono, rol)
        VALUES ($1,$2,$3,$4,'cliente') RETURNING id, nombre, email, rol, puntos, activo`,
@@ -40,9 +40,14 @@ async function register(req, res, next) {
 async function login(req, res, next) {
   try {
     const { email, password } = req.body;
+    if (!email || !password || !String(email).trim() || !String(password).trim()) {
+      return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
+    }
+
+    const emailLimpio = String(email).trim().toLowerCase();
     const { rows } = await db.query(
       'SELECT id, nombre, email, telefono, password_hash, rol, puntos, activo FROM usuarios WHERE email = $1',
-      [email]
+      [emailLimpio]
     );
     const usuario = rows[0];
     if (!usuario) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
@@ -50,7 +55,7 @@ async function login(req, res, next) {
     // Cuenta desactivada → rechazar acceso
     if (!usuario.activo) return res.status(403).json({ error: 'Cuenta desactivada. Contacta al administrador.' });
 
-    const ok = await bcrypt.compare(password, usuario.password_hash);
+    const ok = await bcrypt.compare(String(password), usuario.password_hash);
     if (!ok) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
 
     const permisos = PERMISOS[usuario.rol] || [];

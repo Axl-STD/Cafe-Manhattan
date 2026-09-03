@@ -23,6 +23,7 @@ export default function RewardCards({ puntosUsuario }: Props) {
     const [recompensas, setRecompensas] = useState<Recompensa[]>([]);
     const [mostrarAlerta, setMostrarAlerta] = useState(false);
     const [exitoToast, setExitoToast] = useState<string | null>(null);
+    const [errorToast, setErrorToast] = useState<string | null>(null);
     const [expandidos, setExpandidos] = useState<{ [key: number]: boolean }>({});
 
     useEffect(() => {
@@ -34,6 +35,8 @@ export default function RewardCards({ puntosUsuario }: Props) {
     const toggleExpandir = (id: number) => {
         setExpandidos(prev => ({ ...prev, [id]: !prev[id] }));
     };
+
+    const tieneProductosNormales = items.some(i => !i.es_canje && i.cantidad > 0);
 
     const puntosUsadosEnCarrito = items
         .filter(i => i.es_canje)
@@ -49,13 +52,18 @@ export default function RewardCards({ puntosUsuario }: Props) {
             return;
         }
 
+        if (!tieneProductosNormales) {
+            window.location.href = '/menu';
+            return;
+        }
+
         if (puntosDisponiblesReales < puntosReq) return;
 
         const nombreProd = recompensa.nombre_producto || recompensa.nombre || 'Producto Recompensa';
         const recId = recompensa.recompensa_id || recompensa.id;
         const prodId = recompensa.producto_id || recompensa.id;
 
-        agregarAlCarrito({
+        const agregado = agregarAlCarrito({
             id: Number(prodId),
             nombre: `${nombreProd} (Canje)`,
             precio: 0.01,
@@ -66,8 +74,10 @@ export default function RewardCards({ puntosUsuario }: Props) {
             puntos_requeridos: puntosReq
         });
 
-        setExitoToast(`¡${nombreProd} agregada a tu carrito!`);
-        setTimeout(() => setExitoToast(null), 3500);
+        if (agregado) {
+            setExitoToast(`¡${nombreProd} agregada a tu carrito!`);
+            setTimeout(() => setExitoToast(null), 3500);
+        }
     };
 
     return (
@@ -134,23 +144,25 @@ export default function RewardCards({ puntosUsuario }: Props) {
                         </div>
 
                         <button
-                            disabled={(usuario && !desbloqueada) || estaAgotada}
+                            disabled={(usuario && tieneProductosNormales && !desbloqueada) || estaAgotada}
                             onClick={() => handleCanjear(recompensa)}
-                            className={`w-full py-4 rounded-2xl transition-all font-extrabold text-xs uppercase tracking-wider shadow-xs cursor-pointer ${
+                            className={`w-full py-3.5 px-3 rounded-2xl transition-all font-extrabold text-[11px] sm:text-xs uppercase tracking-wider shadow-xs cursor-pointer ${
                                 estaAgotada
                                     ? "bg-stone-100 text-stone-500 cursor-not-allowed border border-stone-200"
-                                    : (!usuario || desbloqueada)
-                                        ? "bg-[#382320] hover:bg-[#4e362e] text-white shadow-md active:scale-95 border border-[#4e362e]"
-                                        : "bg-white/60 text-stone-400 cursor-not-allowed border border-white/80"
+                                    : (usuario && tieneProductosNormales && !desbloqueada)
+                                        ? "bg-white/60 text-stone-400 cursor-not-allowed border border-white/80"
+                                        : "bg-[#382320] hover:bg-[#4e362e] text-white shadow-md active:scale-95 border border-[#4e362e]"
                             }`}
                         >
                             {estaAgotada
                                 ? "NO DISPONIBLE"
-                                : desbloqueada
-                                    ? "CANJEAR RECOMPENSA"
-                                    : !usuario 
-                                        ? "INICIA SESIÓN PARA CANJEAR"
-                                        : "SIGUE COMPRANDO PARA ACUMULAR PUNTOS"}
+                                : !usuario 
+                                    ? "INICIA SESIÓN PARA CANJEAR"
+                                    : !tieneProductosNormales
+                                        ? "AGREGA PRODUCTOS AL CARRITO"
+                                        : desbloqueada
+                                            ? "CANJEAR RECOMPENSA"
+                                            : "SIGUE COMPRANDO PARA ACUMULAR PUNTOS"}
                         </button>
                     </div>
                 );
@@ -202,6 +214,16 @@ export default function RewardCards({ puntosUsuario }: Props) {
                     <span>{exitoToast}</span>
                     <Link to="/carrito" className="ml-2 bg-white text-[#382320] px-3 py-1.5 rounded-xl text-xs font-black hover:bg-stone-100 transition-colors uppercase">
                         Ver Carrito
+                    </Link>
+                </div>
+            )}
+
+            {/* Toast de Error si no hay productos normales */}
+            {errorToast && (
+                <div className="fixed bottom-6 right-6 z-50 bg-red-900/90 text-white px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-md border border-red-700 flex items-center gap-3 animate-slide-up font-extrabold text-sm max-w-md">
+                    <span>{errorToast}</span>
+                    <Link to="/menu" className="ml-2 bg-white text-red-900 px-3 py-1.5 rounded-xl text-xs font-black hover:bg-stone-100 transition-colors uppercase whitespace-nowrap">
+                        Ir al Menú
                     </Link>
                 </div>
             )}

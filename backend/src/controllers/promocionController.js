@@ -2,20 +2,18 @@ const db = require('../config/db');
 
 async function listarVigentes(req, res, next) {
   try {
-    let { rows } = await db.query(
-      `SELECT * FROM promociones WHERE activo = true
-       AND (fecha_inicio IS NULL OR fecha_inicio <= CURRENT_DATE)
-       AND (fecha_fin IS NULL OR fecha_fin >= CURRENT_DATE)
-       ORDER BY id DESC`
-    ).catch(async () => {
-      return await db.query(`SELECT * FROM promociones WHERE activo = true ORDER BY id DESC`);
-    });
-
-    if (rows.length === 0) {
-      rows = [
-        { id: 1, nombre: 'Promoción Especial Manhattan 15% OFF', descripcion: 'Obtén 15% de descuento en el total de tu consumo.', descuento_porcentaje: 15, activo: true },
-        { id: 2, nombre: 'Descuento Manhattan 10% OFF', descripcion: 'Descuento del 10% disponible para tu pedido.', descuento_porcentaje: 10, activo: true }
-      ];
+    let rows;
+    try {
+      const result = await db.query(
+        `SELECT * FROM promociones WHERE activo = true
+         AND (fecha_inicio IS NULL OR fecha_inicio <= CURRENT_DATE)
+         AND (fecha_fin IS NULL OR fecha_fin >= CURRENT_DATE)
+         ORDER BY id DESC`
+      );
+      rows = result.rows;
+    } catch {
+      const fallbackResult = await db.query(`SELECT * FROM promociones WHERE activo = true ORDER BY id DESC`);
+      rows = fallbackResult.rows;
     }
 
     if (!req.user) {

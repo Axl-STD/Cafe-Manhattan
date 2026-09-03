@@ -13,10 +13,19 @@ export default function Home() {
   useEffect(() => {
     if (!promoHomeMostrada) {
       api.get('/promociones').then(res => {
-        if (res.data.length > 0) {
-          setPromociones(res.data);
-          setMostrarPromo(true);
-          promoHomeMostrada = true;
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          const activas = res.data.filter((p: any) => {
+            if (p.activo === false || p.activo === 0 || p.activo === '0') return false;
+            const hoy = new Date();
+            if (p.fecha_inicio && new Date(p.fecha_inicio) > hoy) return false;
+            if (p.fecha_fin && new Date(p.fecha_fin) < hoy) return false;
+            return true;
+          });
+          if (activas.length > 0) {
+            setPromociones(activas);
+            setMostrarPromo(true);
+            promoHomeMostrada = true;
+          }
         }
       }).catch(err => console.error("Error al obtener promociones:", err));
     }

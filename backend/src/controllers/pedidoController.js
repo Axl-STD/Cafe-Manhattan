@@ -13,6 +13,11 @@ async function crear(req, res, next) {
       return res.status(400).json({ error: 'El pedido debe contener al menos un producto' });
     }
 
+    const tieneProductoNormal = items.some(i => !i.es_canje);
+    if (!tieneProductoNormal) {
+      return res.status(400).json({ error: 'Debes agregar al menos un producto del menú al pedido además de las recompensas' });
+    }
+
     // Tarea 2D.3: si se envían coordenadas en vez de (o junto a) direccion_id,
     // validarlas contra las zonas de entrega configuradas antes de continuar.
     if (direccion_lat != null && direccion_lng != null) {
@@ -228,10 +233,30 @@ async function revertirPedido(client, pedido) {
     await client.query('UPDATE productos SET stock = stock + $1 WHERE id = $2', [d.cantidad, d.producto_id]);
   }
 
-  // 2. Revertir puntos: quitar los ganados, devolver los canjeados
-  const ajustePuntos = Number(pedido.puntos_canjeados) - Number(pedido.puntos_ganados);
+  // 2. Revertir puntos: quitar los ganados, devolver los canjeados y abonar reembolso si pagó con tarjeta
+  const canjeados = Number(pedido.puntos_canjeados || 0);
+  const ganados = Number(pedido.puntos_ganados || 0);
+  let puntosReembolsoTarjeta = 0;
+
+  if (pedido.metodo_pago === 'tarjeta' && Number(pedido.total) > 0) {
+    // 1 pto = Q0.10 de descuento -> Q1.00 pagado con tarjeta equivale a 10 puntos abonados a su saldo
+    puntosReembolsoTarjeta = Math.round(Number(pedido.total) * 10);
+  }
+
+  const ajustePuntos = canjeados - ganados + puntosReembolsoTarjeta;
+
   if (ajustePuntos !== 0) {
-    await client.query('UPDATE usuarios SET puntos = puntos + $1 WHERE id = $2', [ajustePuntos, pedido.usuario_id]);
+    await client.query(
+      'UPDATE usuarios SET puntos = GREATEST(0, puntos + $1) WHERE id = $2',
+      [ajustePuntos, pedido.usuario_id]
+    );
+  }
+  if (puntosReembolsoTarjeta > 0) {
+    await client.query(
+      `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
+       VALUES ($1,'REFUND',$2,'CARD_REFUND_ORDER',$3)`,
+      [pedido.usuario_id, puntosReembolsoTarjeta, pedido.id]
+    );
   }
   if (Number(pedido.puntos_ganados) > 0) {
     await client.query(

@@ -166,13 +166,6 @@ export default function ProfileInfo({ abrirModalDirecto }: ProfileInfoProps = {}
                         <Edit2 size={16} />
                         Editar Perfil
                     </button>
-                    <button 
-                        onClick={() => setMostrarModal(true)}
-                        className="flex items-center gap-2 bg-stone-100 hover:bg-stone-200 text-[#382320] border border-stone-200/80 px-6 py-3 rounded-2xl transition-all text-sm font-bold cursor-pointer shadow-2xs whitespace-nowrap active:scale-95"
-                    >
-                        <Key size={16} />
-                        Contraseña
-                    </button>
                 </div>
             </div>
 

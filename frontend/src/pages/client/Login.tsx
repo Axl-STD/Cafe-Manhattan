@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import logo from '../../assets/images/logo2.png';
 
 export default function Login() {
@@ -12,6 +13,7 @@ export default function Login() {
   const [cargando, setCargando] = useState(false);
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { aplicarPromocion } = useCart();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,6 +25,18 @@ export default function Login() {
       
       if (respuesta.data.token && respuesta.data.usuario) {
         login(respuesta.data.token, respuesta.data.usuario);
+
+        const promoPendiente = sessionStorage.getItem('promo_pendiente');
+        if (promoPendiente) {
+          try {
+            const promoObj = JSON.parse(promoPendiente);
+            aplicarPromocion(promoObj);
+            sessionStorage.removeItem('promo_pendiente');
+          } catch (pErr) {
+            console.error("Error al aplicar promoción pendiente:", pErr);
+          }
+        }
+
         const rolNormalizado = (respuesta.data.usuario.rol || '').toLowerCase();
         const tipoNormalizado = (respuesta.data.usuario.tipo || '').toLowerCase();
         const esAdmin = tipoNormalizado === 'admin' ||
@@ -31,7 +45,7 @@ export default function Login() {
         if (esAdmin) {
           navigate('/admin/dashboard', { replace: true });
         } else {
-          navigate('/', { replace: true });
+          navigate('/menu', { replace: true });
         }
       }
     } catch (err: any) {
@@ -124,12 +138,6 @@ export default function Login() {
             </label>
           </div>
           
-          <div className="flex justify-end pt-1">
-            <a href="#" className="text-xs text-[#8c6756] font-extrabold hover:underline transition-colors">
-              ¿Olvidaste tu contraseña?
-            </a>
-          </div>
-
           <button 
             type="submit" 
             disabled={cargando}
