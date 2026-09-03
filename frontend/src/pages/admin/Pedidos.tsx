@@ -1262,8 +1262,14 @@ export default function Pedidos() {
       ================================================= */}
 
       {modalAbierto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-fade-in"
+          onClick={() => setModalAbierto(false)}
+        >
+          <div 
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* HEADER */}
 
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
@@ -1287,7 +1293,7 @@ export default function Pedidos() {
                     false
                   )
                 }
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700 cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X size={20} />
@@ -1336,10 +1342,25 @@ export default function Pedidos() {
                       </p>
 
                       {pedidoDetalle.direccion_referencia && (
-                        <p className="mt-1 text-xs font-bold text-coffee-700 bg-coffee-50 border border-coffee-200/60 rounded-lg p-2">
+                        <p className="mt-1.5 text-xs font-bold text-coffee-700 bg-coffee-50 border border-coffee-200/60 rounded-lg p-2">
                           Referencia: {pedidoDetalle.direccion_referencia}
                         </p>
                       )}
+
+                      {/* Botón Abrir Ubicación en Google Maps */}
+                      <a
+                        href={
+                          pedidoDetalle.direccion_lat != null && pedidoDetalle.direccion_lng != null
+                            ? `https://www.google.com/maps?q=${pedidoDetalle.direccion_lat},${pedidoDetalle.direccion_lng}`
+                            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pedidoDetalle.direccion_referencia || pedidoDetalle.direccion || 'UVG Campus Sur, Santa Lucia Cotzumalguapa, Guatemala')}`
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-coffee-100/80 hover:bg-coffee-200 px-3 py-1.5 text-xs font-bold text-coffee-800 transition-all cursor-pointer border border-coffee-200 shadow-2xs"
+                      >
+                        <MapPin size={14} className="text-coffee-700" />
+                        Ver en Google Maps ↗
+                      </a>
 
                       {(pedidoDetalle.municipio || pedidoDetalle.zona) && (
                         <p className="mt-1 text-xs text-gray-500">

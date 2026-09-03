@@ -349,6 +349,22 @@ export default function AdminPedidoDetalle() {
                   />
                 )}
 
+              <div className="pt-1">
+                <a
+                  href={
+                    pedido.direccion_lat != null && pedido.direccion_lng != null
+                      ? `https://www.google.com/maps?q=${pedido.direccion_lat},${pedido.direccion_lng}`
+                      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pedido.direccion_referencia || pedido.direccion || 'UVG Campus Sur, Santa Lucia Cotzumalguapa, Guatemala')}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-coffee-100/90 hover:bg-coffee-200 px-4 py-2.5 text-xs font-extrabold text-coffee-800 transition-all cursor-pointer border border-coffee-200 shadow-2xs"
+                >
+                  <MapPin size={16} className="text-coffee-700" />
+                  Abrir Ubicación en Google Maps ↗
+                </a>
+              </div>
+
               <InfoItem
                 icon={CalendarDays}
                 label="Fecha del pedido"
