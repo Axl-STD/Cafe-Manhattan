@@ -8,20 +8,28 @@ import { Lock, ShoppingBag } from "lucide-react";
 import api from "../../api/axios";
 
 export default function Recompensas() {
-    const { usuario } = useAuth();
-    const [puntos, setPuntos] = useState<number>(() => usuario?.puntos ?? 0);
-    const [cargandoPuntos, setCargandoPuntos] = useState<boolean>(!usuario?.puntos);
+    const { usuario, actualizarUsuario } = useAuth();
+    const [puntos, setPuntos] = useState<number>(0);
+    const [cargandoPuntos, setCargandoPuntos] = useState<boolean>(true);
 
     useEffect(() => {
         if (usuario) {
+            setCargandoPuntos(true);
             api.get('/cliente/perfil')
-                .then(res => setPuntos(res.data.puntos ?? usuario.puntos ?? 0))
-                .catch(err => console.error("Error obteniendo puntos", err))
+                .then(res => {
+                    const freshPuntos = Number(res.data.puntos ?? 0);
+                    setPuntos(freshPuntos);
+                    actualizarUsuario({ puntos: freshPuntos });
+                })
+                .catch(err => {
+                    console.error("Error obteniendo puntos", err);
+                    setPuntos(usuario.puntos ?? 0);
+                })
                 .finally(() => setCargandoPuntos(false));
         } else {
             setCargandoPuntos(false);
         }
-    }, [usuario]);
+    }, [usuario?.id]);
 
     return (
         <div className="flex-grow py-12 px-4 sm:px-6 lg:px-8 text-[#382320] min-h-[85vh] animate-fade-in relative">

@@ -30,7 +30,10 @@ export default function Login() {
         if (promoPendiente) {
           try {
             const promoObj = JSON.parse(promoPendiente);
-            aplicarPromocion(promoObj);
+            const res = await aplicarPromocion(promoObj);
+            if (!res.exito) {
+              alert(res.mensaje || 'Lo sentimos, ya utilizaste este cupón');
+            }
             sessionStorage.removeItem('promo_pendiente');
           } catch (pErr) {
             console.error("Error al aplicar promoción pendiente:", pErr);

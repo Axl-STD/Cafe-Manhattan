@@ -61,4 +61,21 @@ async function actualizar(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { listarVigentes, listarAdmin, crear, actualizar };
+async function validarUso(req, res, next) {
+  try {
+    const promoId = req.params.id;
+    if (!req.user) {
+      return res.json({ valido: true });
+    }
+    const { rows: usos } = await db.query(
+      'SELECT id FROM uso_promociones WHERE usuario_id = $1 AND promocion_id = $2',
+      [req.user.id, promoId]
+    );
+    if (usos.length > 0) {
+      return res.status(400).json({ error: 'Lo sentimos, ya utilizaste este cupón' });
+    }
+    res.json({ valido: true });
+  } catch (err) { next(err); }
+}
+
+module.exports = { listarVigentes, listarAdmin, crear, actualizar, validarUso };

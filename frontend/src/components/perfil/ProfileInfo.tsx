@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Mail, Phone, MapPin, Key, X, CheckCircle, Edit2, Trash2, Save } from "lucide-react";
+import { Mail, Phone, MapPin, Key, X, CheckCircle, Edit2, Trash2, Save, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../api/axios";
 
@@ -14,6 +14,10 @@ export default function ProfileInfo({ abrirModalDirecto }: ProfileInfoProps = {}
     const [passwordActual, setPasswordActual] = useState("");
     const [nuevaPassword, setNuevaPassword] = useState("");
     const [confirmarPassword, setConfirmarPassword] = useState("");
+
+    const [verPasswordActual, setVerPasswordActual] = useState(false);
+    const [verNuevaPassword, setVerNuevaPassword] = useState(false);
+    const [verConfirmarPassword, setVerConfirmarPassword] = useState(false);
     
     const [editEmail, setEditEmail] = useState("");
     const [editNombre, setEditNombre] = useState("");
@@ -303,33 +307,63 @@ export default function ProfileInfo({ abrirModalDirecto }: ProfileInfoProps = {}
                                 )}
                                 <div>
                                     <label className="block text-sm font-bold text-[#382320] mb-1.5">Contraseña Actual</label>
-                                    <input 
-                                        type="password" 
-                                        required 
-                                        value={passwordActual}
-                                        onChange={(e) => setPasswordActual(e.target.value)}
-                                        className="w-full bg-slate-50 border border-slate-200 text-[#382320] rounded-2xl px-4 py-3.5 focus:outline-none focus:border-[#8c6756] focus:ring-2 focus:ring-[#8c6756]/30 transition-all font-medium" 
-                                    />
+                                    <div className="relative">
+                                        <input 
+                                            type={verPasswordActual ? "text" : "password"} 
+                                            required 
+                                            value={passwordActual}
+                                            onChange={(e) => setPasswordActual(e.target.value)}
+                                            className="w-full bg-slate-50 border border-slate-200 text-[#382320] rounded-2xl px-4 py-3.5 pr-12 focus:outline-none focus:border-[#8c6756] focus:ring-2 focus:ring-[#8c6756]/30 transition-all font-medium" 
+                                        />
+                                        <button 
+                                            type="button"
+                                            onClick={() => setVerPasswordActual(!verPasswordActual)}
+                                            className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#382320] transition-colors p-1"
+                                            aria-label="Ver contraseña"
+                                        >
+                                            {verPasswordActual ? <EyeOff size={18} /> : <Eye size={18} />}
+                                        </button>
+                                    </div>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-bold text-[#382320] mb-1.5">Nueva Contraseña</label>
-                                    <input 
-                                        type="password" 
-                                        required 
-                                        value={nuevaPassword}
-                                        onChange={(e) => setNuevaPassword(e.target.value)}
-                                        className="w-full bg-slate-50 border border-slate-200 text-[#382320] rounded-2xl px-4 py-3.5 focus:outline-none focus:border-[#8c6756] focus:ring-2 focus:ring-[#8c6756]/30 transition-all font-medium" 
-                                    />
+                                    <div className="relative">
+                                        <input 
+                                            type={verNuevaPassword ? "text" : "password"} 
+                                            required 
+                                            value={nuevaPassword}
+                                            onChange={(e) => setNuevaPassword(e.target.value)}
+                                            className="w-full bg-slate-50 border border-slate-200 text-[#382320] rounded-2xl px-4 py-3.5 pr-12 focus:outline-none focus:border-[#8c6756] focus:ring-2 focus:ring-[#8c6756]/30 transition-all font-medium" 
+                                        />
+                                        <button 
+                                            type="button"
+                                            onClick={() => setVerNuevaPassword(!verNuevaPassword)}
+                                            className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#382320] transition-colors p-1"
+                                            aria-label="Ver nueva contraseña"
+                                        >
+                                            {verNuevaPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                        </button>
+                                    </div>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-bold text-[#382320] mb-1.5">Confirmar Nueva Contraseña</label>
-                                    <input 
-                                        type="password" 
-                                        required 
-                                        value={confirmarPassword}
-                                        onChange={(e) => setConfirmarPassword(e.target.value)}
-                                        className="w-full bg-slate-50 border border-slate-200 text-[#382320] rounded-2xl px-4 py-3.5 focus:outline-none focus:border-[#8c6756] focus:ring-2 focus:ring-[#8c6756]/30 transition-all font-medium" 
-                                    />
+                                    <div className="relative">
+                                        <input 
+                                            type={verConfirmarPassword ? "text" : "password"} 
+                                            required 
+                                            value={confirmarPassword}
+                                            onChange={(e) => setConfirmarPassword(e.target.value)}
+                                            className="w-full bg-slate-50 border border-slate-200 text-[#382320] rounded-2xl px-4 py-3.5 pr-12 focus:outline-none focus:border-[#8c6756] focus:ring-2 focus:ring-[#8c6756]/30 transition-all font-medium" 
+                                        />
+                                        <button 
+                                            type="button"
+                                            onClick={() => setVerConfirmarPassword(!verConfirmarPassword)}
+                                            className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#382320] transition-colors p-1"
+                                            aria-label="Ver confirmación de contraseña"
+                                        >
+                                            {verConfirmarPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                        </button>
+                                    </div>
                                 </div>
                                 <button 
                                     type="submit" 

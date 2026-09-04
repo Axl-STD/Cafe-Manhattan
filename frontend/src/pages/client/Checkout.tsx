@@ -278,7 +278,9 @@ export default function Checkout() {
         items: items.map(i => ({
           producto_id: Number(i.id),
           cantidad: Number(i.cantidad),
-          es_canje: !!i.es_canje
+          es_canje: !!i.es_canje,
+          recompensa_id: i.recompensa_id ? Number(i.recompensa_id) : undefined,
+          puntos_requeridos: i.puntos_requeridos ? Number(i.puntos_requeridos) : undefined
         })),
         metodo_pago: metodoPago,
         tarjeta: metodoPago === 'tarjeta' ? { numero, cvv: cvc, vencimiento: expiracion } : undefined

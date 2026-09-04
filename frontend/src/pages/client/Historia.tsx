@@ -9,21 +9,21 @@ export default function Historia() {
         <div className="bg-white/80 backdrop-blur-2xl rounded-[2.5rem] border border-white/80 p-8 sm:p-12 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.06)] text-[#382320] mb-8 animate-slide-up">
           
           <div className="flex items-center gap-2 text-[#8c6756] font-extrabold text-xs uppercase tracking-widest mb-3">
-            <MapPin size={16} /> Guatemala, Centroamérica
+            <MapPin size={16} /> Santa Lucía Cotzumalguapa, Guatemala
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#382320] mb-8 font-display tracking-tight">
-            El Comienzo de Todo
+            Nuestra Historia
           </h2>
 
           <div className="space-y-6 text-stone-600 leading-relaxed text-base font-medium mb-10">
             <p>
-              Fundada en la <strong className="text-[#382320]">Ciudad de Guatemala</strong>, Cafetería Manhattan nació del profundo amor por el café de especialidad y la visión de brindar a nuestra comunidad un espacio acogedor donde compartir momentos memorables alrededor de una taza perfecta.
+              Nacida del profundo amor por el café de especialidad, <strong className="text-[#382320]">Cafetería Manhattan</strong> tiene su casa y sucursal en <strong className="text-[#382320]">Santa Lucía Cotzumalguapa</strong>.
             </p>
             <p>
-              Nuestra travesía comenzó recorriendo las fincas cafetaleras más distinguidas del país, seleccionando minuciosamente granos cultivados en microclimas privilegiados de tierras volcánicas. Cada grano que utilizamos es cosechado a mano y tostado artesanalmente para resaltar sus notas de sabor más puras y características.
+              Brindamos servicio y entrega a domicilio en <strong className="text-[#382320]">Santa Lucía Cotzumalguapa</strong>, permitiendo que cada taza de café recién preparado y cada platillo artesanal lleguen rápidamente con la mejor calidad a tu puerta.
             </p>
             <p>
-              A lo largo de los años, nos hemos dedicado a perfeccionar cada método de extracción, combinando técnicas tradicionales de barismo con un enfoque moderno. Nuestro compromiso se refleja en el esmero constante por ofrecer bebidas excepcionales y un servicio cálido que hace sentir a cada visitante como en casa.
+              Nuestra travesía comenzó recorriendo las fincas cafetaleras más distinguidas de tierras volcánicas guatemaltecas, seleccionando minuciosamente granos de estricta altura. Cada grano es cosechado a mano y tostado artesanalmente para resaltar sus notas más puras. Combinamos técnicas tradicionales de barismo con un servicio cálido que hace sentir a cada cliente como en casa.
             </p>
           </div>
 
