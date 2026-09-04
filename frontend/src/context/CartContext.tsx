@@ -1,5 +1,6 @@
 import { useAuth } from './AuthContext';
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import api from '../api/axios';
 
 export interface ProductoCarrito {
   id: number;
@@ -26,7 +27,7 @@ interface CartState {
   actualizarCantidad: (id: number, cantidad: number, maxStock?: number, es_canje?: boolean) => void;
   limpiarCarrito: () => void;
   promocionAplicada: PromocionAplicada | null;
-  aplicarPromocion: (promo: PromocionAplicada) => void;
+  aplicarPromocion: (promo: PromocionAplicada) => Promise<{ exito: boolean; mensaje?: string }>;
   removerPromocion: () => void;
   subtotal: number;
   descuentoPromocion: number;
@@ -189,8 +190,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const aplicarPromocion = (promo: PromocionAplicada) => {
-    setPromocionAplicada(promo);
+  const aplicarPromocion = async (promo: PromocionAplicada): Promise<{ exito: boolean; mensaje?: string }> => {
+    try {
+      if (promo.id) {
+        await api.get(`/promociones/validar/${promo.id}`);
+      }
+      setPromocionAplicada(promo);
+      return { exito: true };
+    } catch (err: any) {
+      const msg = err.response?.data?.error || 'Lo sentimos, ya utilizaste este cupón';
+      return { exito: false, mensaje: msg };
+    }
   };
 
   const removerPromocion = () => {

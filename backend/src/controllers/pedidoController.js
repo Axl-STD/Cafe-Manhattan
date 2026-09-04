@@ -26,10 +26,11 @@ async function crear(req, res, next) {
       );
       const distSantaLucia = distanciaKm(Number(direccion_lat), Number(direccion_lng), 14.3333, -91.0333);
       const distUvg = distanciaKm(Number(direccion_lat), Number(direccion_lng), 14.3267, -91.0267);
+      const distEscuintla = distanciaKm(Number(direccion_lat), Number(direccion_lng), 14.3050, -90.7850);
       const dentroDeAlgunaZona = zonas.some(
         (z) => distanciaKm(Number(direccion_lat), Number(direccion_lng), Number(z.lat_centro), Number(z.lng_centro)) <= Number(z.radio_km)
       );
-      if (zonas.length > 0 && !dentroDeAlgunaZona && distSantaLucia > 100 && distUvg > 100) {
+      if (zonas.length > 0 && !dentroDeAlgunaZona && distSantaLucia > 100 && distUvg > 100 && distEscuintla > 100) {
         return res.status(400).json({ error: 'La ubicación está fuera de la zona de entrega disponible' });
       }
     }
@@ -78,6 +79,34 @@ async function crear(req, res, next) {
 
     const tieneItemsCanje = items.some(i => i.es_canje);
 
+    // Si hay ítems de canje de recompensa, calcular la suma exacta de puntos de las recompensas canjeadas
+    if (tieneItemsCanje) {
+      for (const item of items) {
+        if (item.es_canje) {
+          let reqPts = Number(item.puntos_requeridos || 0);
+          if (reqPts === 0 && item.recompensa_id) {
+            const { rows: recR } = await client.query(
+              'SELECT puntos_requeridos FROM recompensas WHERE id = $1',
+              [item.recompensa_id]
+            );
+            if (recR[0]) reqPts = Number(recR[0].puntos_requeridos || 0);
+          }
+          if (reqPts === 0 && item.producto_id) {
+            const { rows: recR } = await client.query(
+              'SELECT puntos_requeridos FROM recompensas WHERE producto_id = $1 AND es_activo = true ORDER BY puntos_requeridos DESC LIMIT 1',
+              [item.producto_id]
+            );
+            if (recR[0]) reqPts = Number(recR[0].puntos_requeridos || 0);
+          }
+          puntosCanjeados += reqPts * (Number(item.cantidad) || 1);
+        }
+      }
+    }
+
+    if (puntosCanjeados === 0 && puntos_a_canjear && Number(puntos_a_canjear) > 0) {
+      puntosCanjeados = Number(puntos_a_canjear);
+    }
+
     if (promocion_id) {
       // Tarea 8: verificar que el cliente no haya usado ya este cupón
       const { rows: usoRows } = await client.query(
@@ -99,8 +128,7 @@ async function crear(req, res, next) {
       descuento = subtotal * (Number(descuento_porcentaje) / 100);
     } else if (descuento_monto && Number(descuento_monto) > 0) {
       descuento = Math.min(Number(descuento_monto), subtotal);
-    } else if (!tieneItemsCanje && puntos_a_canjear && puntos_a_canjear > 0) {
-      puntosCanjeados = puntos_a_canjear;
+    } else if (!tieneItemsCanje && puntosCanjeados > 0) {
       descuento = Math.min(valorDescuentoPorPuntos(puntosCanjeados), subtotal);
     }
 
@@ -121,7 +149,9 @@ async function crear(req, res, next) {
     const totalSinCanjes = detalle
       .filter((d) => !d.es_canje)
       .reduce((sum, d) => sum + Number(d.precio_unitario) * d.cantidad, 0);
-    const puntosGanados = calcularPuntosGanados(Math.max(totalSinCanjes - descuento, 0));
+    // Los puntos ganados se calculan sobre el subtotal de productos (totalSinCanjes),
+    // para que aplicar un cupón/promoción de descuento no penalice ni reduzca los puntos del cliente.
+    const puntosGanados = calcularPuntosGanados(totalSinCanjes);
 
     // ── CREAR PEDIDO (con fallbacks si faltan columnas en la BD) ─────────────
     let pedidoRows;
@@ -226,21 +256,37 @@ async function crear(req, res, next) {
 async function revertirPedido(client, pedido) {
   // 1. Devolver stock de cada ítem (incluye ítems de canje: el producto también sale de inventario)
   const detalle = await client.query(
-    'SELECT producto_id, cantidad FROM pedido_detalle WHERE pedido_id = $1',
+    'SELECT producto_id, cantidad, es_canje FROM pedido_detalle WHERE pedido_id = $1',
     [pedido.id]
   );
   for (const d of detalle.rows) {
     await client.query('UPDATE productos SET stock = stock + $1 WHERE id = $2', [d.cantidad, d.producto_id]);
   }
 
-  // 2. Revertir puntos: quitar los ganados, devolver los canjeados y abonar reembolso si pagó con tarjeta
-  const canjeados = Number(pedido.puntos_canjeados || 0);
+  // 2. Determinar puntos canjeados (si en la tabla pedidos era 0 pero hay ítems de canje, buscar el costo)
+  let canjeados = Number(pedido.puntos_canjeados || 0);
+  const tieneCanje = detalle.rows.some(d => d.es_canje);
+  if (canjeados === 0 && tieneCanje) {
+    for (const d of detalle.rows) {
+      if (d.es_canje) {
+        const { rows: recRows } = await client.query(
+          'SELECT puntos_requeridos FROM recompensas WHERE producto_id = $1 LIMIT 1',
+          [d.producto_id]
+        );
+        if (recRows[0]) {
+          canjeados += Number(recRows[0].puntos_requeridos || 0) * Number(d.cantidad || 1);
+        }
+      }
+    }
+  }
+
   const ganados = Number(pedido.puntos_ganados || 0);
   let puntosReembolsoTarjeta = 0;
 
-  if (pedido.metodo_pago === 'tarjeta' && Number(pedido.total) > 0) {
-    // 1 pto = Q0.10 de descuento -> Q1.00 pagado con tarjeta equivale a 10 puntos abonados a su saldo
-    puntosReembolsoTarjeta = Math.round(Number(pedido.total) * 10);
+  const esTarjeta = String(pedido.metodo_pago || '').toLowerCase().includes('tarjeta');
+  if (esTarjeta && Number(pedido.total) > 0) {
+    // Regla global: Q1 = 1 punto. El reembolso con tarjeta devuelve 1 punto por cada Quetzal pagado.
+    puntosReembolsoTarjeta = Math.round(Number(pedido.total));
   }
 
   const ajustePuntos = canjeados - ganados + puntosReembolsoTarjeta;
@@ -254,22 +300,22 @@ async function revertirPedido(client, pedido) {
   if (puntosReembolsoTarjeta > 0) {
     await client.query(
       `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
-       VALUES ($1,'REFUND',$2,'CARD_REFUND_ORDER',$3)`,
+       VALUES ($1,'ADJUSTMENT',$2,'CARD_REFUND_ORDER',$3)`,
       [pedido.usuario_id, puntosReembolsoTarjeta, pedido.id]
     );
   }
-  if (Number(pedido.puntos_ganados) > 0) {
+  if (ganados > 0) {
     await client.query(
       `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
        VALUES ($1,'ADJUSTMENT',$2,'ORDER_CANCEL',$3)`,
-      [pedido.usuario_id, -pedido.puntos_ganados, pedido.id]
+      [pedido.usuario_id, -ganados, pedido.id]
     );
   }
-  if (Number(pedido.puntos_canjeados) > 0) {
+  if (canjeados > 0) {
     await client.query(
       `INSERT INTO transaccion_puntos (cliente_id, tipo, puntos, referencia_tipo, referencia_id)
        VALUES ($1,'ADJUSTMENT',$2,'ORDER_CANCEL',$3)`,
-      [pedido.usuario_id, pedido.puntos_canjeados, pedido.id]
+      [pedido.usuario_id, canjeados, pedido.id]
     );
   }
 

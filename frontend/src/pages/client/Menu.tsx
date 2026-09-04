@@ -231,7 +231,15 @@ export default function Menu() {
                       </div>
 
                       {/* Botones profesionales de tienda */}
-                      {estaAplicada ? (
+                      {promo.is_applied ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="w-full py-2.5 rounded-xl font-extrabold text-[11px] uppercase tracking-wider bg-stone-200/80 text-stone-500 border border-stone-300/60 cursor-not-allowed text-center"
+                        >
+                          UTILIZADO
+                        </button>
+                      ) : estaAplicada ? (
                         <button
                           type="button"
                           onClick={() => removerPromocion()}

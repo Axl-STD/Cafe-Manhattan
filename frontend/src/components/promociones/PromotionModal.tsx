@@ -35,16 +35,18 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
   const nextPromo = (e: React.MouseEvent) => {
     e.stopPropagation();
     setMensajeAplicado(false);
+    setErrorPromo(null);
     setCurrentIndex((prev) => (prev + 1) % promociones.length);
   };
   
   const prevPromo = (e: React.MouseEvent) => {
     e.stopPropagation();
     setMensajeAplicado(false);
+    setErrorPromo(null);
     setCurrentIndex((prev) => (prev - 1 + promociones.length) % promociones.length);
   };
 
-  const handleBotonAccion = () => {
+  const handleBotonAccion = async () => {
     if (!usuario) {
       sessionStorage.setItem('promo_pendiente', JSON.stringify({
         id: promoActual.id,
@@ -56,11 +58,15 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
       return;
     }
 
-    aplicarPromocion({
+    if (promoActual.is_applied) return;
+
+    const res = await aplicarPromocion({
       id: promoActual.id,
       nombre: promoActual.nombre,
       descuento_porcentaje: Number(promoActual.descuento_porcentaje || 0)
     });
+
+    if (!res.exito) return;
 
     setMensajeAplicado(true);
     setTimeout(() => {
@@ -131,13 +137,22 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            {/* Botón Principal: ¡APLICAR! o "INICIA SESIÓN PARA APLICAR DESCUENTO" si no hay sesión */}
-            <button
-              onClick={handleBotonAccion}
-              className="w-full py-3 px-4 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl flex items-center justify-center transition-all active:scale-95 cursor-pointer border border-[#4e362e] text-center"
-            >
-              <span>{usuario ? '¡APLICAR!' : 'INICIA SESIÓN PARA APLICAR DESCUENTO'}</span>
-            </button>
+            {/* Botón Principal: UTILIZADO (disabled), ¡APLICAR! o "INICIA SESIÓN PARA APLICAR DESCUENTO" */}
+            {promoActual.is_applied ? (
+              <button
+                disabled
+                className="w-full py-3 px-4 bg-stone-200/80 text-stone-500 font-extrabold text-xs uppercase tracking-wider rounded-2xl flex items-center justify-center border border-stone-300/60 cursor-not-allowed text-center"
+              >
+                <span>UTILIZADO</span>
+              </button>
+            ) : (
+              <button
+                onClick={handleBotonAccion}
+                className="w-full py-3 px-4 bg-[#382320] hover:bg-[#4e362e] text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl flex items-center justify-center transition-all active:scale-95 cursor-pointer border border-[#4e362e] text-center"
+              >
+                <span>{usuario ? '¡APLICAR!' : 'INICIA SESIÓN PARA APLICAR DESCUENTO'}</span>
+              </button>
+            )}
 
             <button
               onClick={() => {

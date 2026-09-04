@@ -1,3 +1,4 @@
+const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 
 async function perfil(req, res, next) {
@@ -126,4 +127,31 @@ async function actualizarPerfil(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { perfil, agregarDireccion, actualizarDireccion, eliminarDireccion, puntos, actualizarPerfil };
+// PATCH/PUT /api/cliente/perfil/password — Cambiar contraseña
+async function cambiarPassword(req, res, next) {
+  try {
+    const { passwordActual, nuevaPassword } = req.body;
+    if (!passwordActual || !nuevaPassword) {
+      return res.status(400).json({ error: 'Debes ingresar tu contraseña actual y la nueva' });
+    }
+
+    if (nuevaPassword.length < 6) {
+      return res.status(400).json({ error: 'La nueva contraseña debe tener al menos 6 caracteres' });
+    }
+
+    const { rows } = await db.query('SELECT password_hash FROM usuarios WHERE id = $1', [req.user.id]);
+    if (!rows[0]) return res.status(404).json({ error: 'Usuario no encontrado' });
+
+    const coincide = await bcrypt.compare(passwordActual, rows[0].password_hash);
+    if (!coincide) {
+      return res.status(400).json({ error: 'La contraseña actual es incorrecta' });
+    }
+
+    const nuevoHash = await bcrypt.hash(nuevaPassword, 10);
+    await db.query('UPDATE usuarios SET password_hash = $1 WHERE id = $2', [nuevoHash, req.user.id]);
+
+    res.json({ mensaje: 'Contraseña actualizada correctamente' });
+  } catch (err) { next(err); }
+}
+
+module.exports = { perfil, agregarDireccion, actualizarDireccion, eliminarDireccion, puntos, actualizarPerfil, cambiarPassword };
