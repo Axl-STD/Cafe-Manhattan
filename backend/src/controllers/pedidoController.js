@@ -26,12 +26,11 @@ async function crear(req, res, next) {
       );
       const distSantaLucia = distanciaKm(Number(direccion_lat), Number(direccion_lng), 14.3333, -91.0333);
       const distUvg = distanciaKm(Number(direccion_lat), Number(direccion_lng), 14.3267, -91.0267);
-      const distEscuintla = distanciaKm(Number(direccion_lat), Number(direccion_lng), 14.3050, -90.7850);
       const dentroDeAlgunaZona = zonas.some(
         (z) => distanciaKm(Number(direccion_lat), Number(direccion_lng), Number(z.lat_centro), Number(z.lng_centro)) <= Number(z.radio_km)
       );
-      if (zonas.length > 0 && !dentroDeAlgunaZona && distSantaLucia > 100 && distUvg > 100 && distEscuintla > 100) {
-        return res.status(400).json({ error: 'La ubicación está fuera de la zona de entrega disponible' });
+      if (zonas.length > 0 && !dentroDeAlgunaZona && distSantaLucia > 25 && distUvg > 25) {
+        return res.status(400).json({ error: 'La ubicación está fuera de la zona de entrega disponible en Santa Lucía Cotzumalguapa' });
       }
     }
 

@@ -95,6 +95,32 @@ export default function Carrito() {
 
   const hayItemsAgotados = itemsConErrorStock.length > 0;
 
+  const handleProcederCheckout = async () => {
+    if (navigator.permissions && navigator.permissions.query) {
+      try {
+        const status = await navigator.permissions.query({ name: 'geolocation' });
+        if (status.state === 'granted') {
+          try {
+            const pos = await new Promise<GeolocationPosition>((res, rej) =>
+              navigator.geolocation.getCurrentPosition(res, rej, { timeout: 5000, maximumAge: 300000 })
+            );
+            sessionStorage.setItem('checkout_lat', String(pos.coords.latitude));
+            sessionStorage.setItem('checkout_lng', String(pos.coords.longitude));
+          } catch {
+            sessionStorage.removeItem('checkout_lat');
+            sessionStorage.removeItem('checkout_lng');
+          }
+          navigate('/checkout');
+          return;
+        }
+      } catch {
+        // Fallback si la API de permisos no es compatible
+      }
+    }
+
+    setMostrarModalGps(true);
+  };
+
   if (items.length === 0) {
     return (
       <div className="flex-grow bg-[#FAF6F0] flex flex-col items-center justify-center py-24 px-4 animate-fade-in text-[#382320]">
@@ -326,7 +352,7 @@ export default function Carrito() {
                 </button>
               ) : (
                 <button
-                  onClick={() => setMostrarModalGps(true)}
+                  onClick={handleProcederCheckout}
                   className="w-full bg-[#36221c] hover:bg-black text-white font-bold text-lg py-4 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 flex items-center justify-center gap-2 group active:scale-95 cursor-pointer"
                 >
                   Proceder al Checkout <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
