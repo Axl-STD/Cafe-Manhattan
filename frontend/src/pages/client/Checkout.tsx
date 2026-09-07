@@ -76,10 +76,13 @@ export default function Checkout() {
         const dirs = res.data.direcciones || [];
         setDirecciones(dirs);
         if (dirs.length > 0) {
-          const principal = dirs.find((d: any) => d.es_principal);
-          setDireccionSeleccionada(principal ? principal.id : dirs[0].id);
+          const principal = dirs.find((d: any) => d.es_principal) || dirs[0];
+          setDireccionSeleccionada(principal.id);
+          setDireccionReferencia(principal.direccion || '');
+          setUsarUbicacionActual(false);
         } else {
           setMostrandoNuevaDireccion(true);
+          setUsarUbicacionActual(true);
         }
       })
       .catch(err => console.error("Error obteniendo perfil:", err))
@@ -92,7 +95,7 @@ export default function Checkout() {
       })
       .catch(err => console.error("Error obteniendo recompensas", err));
 
-    // Tomar y validar ubicación en tiempo real en todo momento al entrar a Checkout
+    // Validar ubicación GPS de forma opcional sin forzarla sobre direcciones guardadas
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -102,7 +105,6 @@ export default function Checkout() {
           setGpsLng(numLng);
           sessionStorage.setItem('checkout_lat', String(numLat));
           sessionStorage.setItem('checkout_lng', String(numLng));
-          setUsarUbicacionActual(true);
           setValidandoZona(true);
           api.post('/validate-location', { lat: numLat, lng: numLng })
             .then(res => {
@@ -118,17 +120,16 @@ export default function Checkout() {
             .finally(() => setValidandoZona(false));
         },
         (err) => {
-          console.error("Error consultando geolocalización en tiempo real:", err);
+          console.error("Error consultando geolocalización:", err);
           const lat = sessionStorage.getItem('checkout_lat');
           const lng = sessionStorage.getItem('checkout_lng');
           if (lat && lng) {
             setGpsLat(parseFloat(lat));
             setGpsLng(parseFloat(lng));
-            setUsarUbicacionActual(true);
           }
           setZonaValida(true);
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
       );
     } else {
       setZonaValida(true);
@@ -168,14 +169,8 @@ export default function Checkout() {
       return;
     }
     
-    // Tarea 2D.5: no permitir pago si zona no está validada
-    if (validandoZona || zonaValida === false) return;
-
-    // Tarea 2D.6: si eligió usar GPS, pasar dirId=null y coordenadas
-    if (usarUbicacionActual && gpsLat && gpsLng) {
-      iniciarProcesoDePago(undefined, gpsLat, gpsLng);
-      return;
-    }
+    const targetLat = gpsLat || (sessionStorage.getItem('checkout_lat') ? parseFloat(sessionStorage.getItem('checkout_lat')!) : undefined);
+    const targetLng = gpsLng || (sessionStorage.getItem('checkout_lng') ? parseFloat(sessionStorage.getItem('checkout_lng')!) : undefined);
 
     let dirId = direccionSeleccionada;
 
@@ -193,12 +188,7 @@ export default function Checkout() {
       }
     }
 
-    if (!dirId) {
-      setModalMensaje("Por favor selecciona o ingresa una dirección de envío para poder procesar tu compra.");
-      return;
-    }
-    
-    iniciarProcesoDePago(dirId);
+    iniciarProcesoDePago(dirId || undefined, targetLat, targetLng);
   };
 
   const reproducirSonidoMastercard = () => {

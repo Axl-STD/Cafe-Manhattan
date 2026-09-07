@@ -42,7 +42,7 @@ async function validarUbicacion(req, res, next) {
 
     let esValido = false;
     let nombreZona = 'Santa Lucía Cotzumalguapa';
-    let distanciaFinal = Math.min(distSantaLucia, distUvg, distEscuintla);
+    let distanciaFinal = Math.min(distSantaLucia, distUvg);
 
     if (zonas && zonas.length > 0) {
       for (const z of zonas) {
@@ -56,24 +56,22 @@ async function validarUbicacion(req, res, next) {
       }
     }
 
-    // Cobertura interna para Escuintla (municipio y alrededores) y Santa Lucía Cotzumalguapa
-    if (!esValido && (distSantaLucia <= 100 || distUvg <= 100 || distEscuintla <= 100)) {
+    // Cobertura de entrega para Santa Lucía Cotzumalguapa y UVG Campus Sur (hasta 25 km)
+    if (!esValido && (distSantaLucia <= 25 || distUvg <= 25)) {
       esValido = true;
-      if (distEscuintla <= 50) {
-        nombreZona = 'Escuintla';
-      } else if (distUvg <= 25) {
+      if (distUvg <= 25) {
         nombreZona = 'UVG Campus Sur';
       } else {
         nombreZona = 'Santa Lucía Cotzumalguapa';
       }
-      distanciaFinal = Math.min(distSantaLucia, distUvg, distEscuintla);
+      distanciaFinal = Math.min(distSantaLucia, distUvg);
     }
 
     res.json({
       valido: esValido,
       zona: nombreZona,
       distancia_km: Number(distanciaFinal.toFixed(2)),
-      mensaje: esValido ? 'Ubicación dentro de la zona de entrega' : 'Ubicación fuera del área de cobertura disponible',
+      mensaje: esValido ? 'Ubicación dentro de la zona de entrega en Santa Lucía Cotzumalguapa' : 'Ubicación fuera del área de cobertura disponible en Santa Lucía Cotzumalguapa',
     });
   } catch (err) { next(err); }
 }
