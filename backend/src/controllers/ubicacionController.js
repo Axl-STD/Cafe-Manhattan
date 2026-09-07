@@ -28,14 +28,17 @@ async function validarUbicacion(req, res, next) {
       'SELECT nombre, lat_centro, lng_centro, radio_km FROM zonas_entrega WHERE activo = true'
     );
 
-    // Coordenadas de Santa Lucía Cotzumalguapa y UVG Campus Sur
+    // Coordenadas de Santa Lucía Cotzumalguapa, UVG Campus Sur y Escuintla Cabecera
     const SANTA_LUCIA_LAT = 14.3333;
     const SANTA_LUCIA_LNG = -91.0333;
     const UVG_CAMPUS_SUR_LAT = 14.3267;
     const UVG_CAMPUS_SUR_LNG = -91.0267;
+    const ESCUINTLA_CABECERA_LAT = 14.3050;
+    const ESCUINTLA_CABECERA_LNG = -90.7850;
 
     const distSantaLucia = distanciaKm(lat, lng, SANTA_LUCIA_LAT, SANTA_LUCIA_LNG);
     const distUvg = distanciaKm(lat, lng, UVG_CAMPUS_SUR_LAT, UVG_CAMPUS_SUR_LNG);
+    const distEscuintla = distanciaKm(lat, lng, ESCUINTLA_CABECERA_LAT, ESCUINTLA_CABECERA_LNG);
 
     let esValido = false;
     let nombreZona = 'Santa Lucía Cotzumalguapa';
