@@ -49,6 +49,9 @@ interface PedidoDetalleCompleto extends Pedido {
   email: string;
   telefono?: string;
   direccion: string;
+  direccion_referencia?: string;
+  direccion_lat?: number;
+  direccion_lng?: number;
   municipio?: string;
   zona?: string;
   detalle: DetalleItem[];
@@ -151,8 +154,45 @@ export default function Pedidos() {
      CARGA
   ======================================================= */
 
+  const cargarPedidosSilencioso = async () => {
+    try {
+      const { data } = await api.get('/admin/pedidos');
+      if (Array.isArray(data)) {
+        setPedidos(data);
+      }
+    } catch (err) {
+      console.error('Error actualizando lista de pedidos:', err);
+    }
+  };
+
   useEffect(() => {
     void cargarPedidos();
+
+    // Actualización automática periódica cada 6 segundos para recibir nuevos pedidos
+    const interval = setInterval(() => {
+      void cargarPedidosSilencioso();
+    }, 6000);
+
+    const handleNuevoPedido = () => {
+      void cargarPedidosSilencioso();
+    };
+
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'manhattan_nuevo_pedido_ts') {
+        void cargarPedidosSilencioso();
+      }
+    };
+
+    window.addEventListener('nuevo_pedido_realizado', handleNuevoPedido);
+    window.addEventListener('nuevo_pedido', handleNuevoPedido);
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('nuevo_pedido_realizado', handleNuevoPedido);
+      window.removeEventListener('nuevo_pedido', handleNuevoPedido);
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   const mostrarMensaje = (
@@ -781,6 +821,22 @@ export default function Pedidos() {
 
   return (
     <div className="space-y-6">
+      {/* BARRA DE ACCIONES / ACTUALIZAR */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 sm:px-6 rounded-2xl border border-gray-100 shadow-xs">
+        <div>
+          <p className="text-xs sm:text-sm text-stone-500 font-medium">Administración y monitoreo de pedidos en tiempo real</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void cargarPedidos()}
+          disabled={recargando}
+          className="flex items-center justify-center gap-2 rounded-xl bg-[#382320] hover:bg-[#4e362e] active:scale-95 text-white px-5 py-2.5 text-xs font-extrabold transition-all shadow-sm flex-shrink-0 cursor-pointer border border-[#4e362e] disabled:opacity-50"
+        >
+          <RefreshCw size={15} className={recargando ? 'animate-spin' : ''} />
+          <span>{recargando ? 'Actualizando...' : 'Actualizar Pedidos'}</span>
+        </button>
+      </div>
+
       {/* MODO CONSULTA */}
 
       {!puedeCambiarEstado && (
@@ -911,23 +967,35 @@ export default function Pedidos() {
         {/* FILTROS */}
 
         <div className="flex flex-col gap-4 border-b border-gray-100 p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full max-w-md">
-            <Search
-              size={17}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-            />
+          <div className="flex items-center gap-2.5 w-full max-w-lg">
+            <div className="relative flex-grow">
+              <Search
+                size={17}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              />
 
-            <input
-              type="search"
-              value={busqueda}
-              onChange={(event) =>
-                setBusqueda(
-                  event.target.value
-                )
-              }
-              placeholder="Buscar por cliente o ID..."
-              className="admin-search pl-10"
-            />
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(event) =>
+                  setBusqueda(
+                    event.target.value
+                  )
+                }
+                placeholder="Buscar por cliente o ID..."
+                className="admin-search pl-10 w-full"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => void cargarPedidos()}
+              disabled={recargando}
+              title="Actualizar lista de pedidos"
+              className="flex items-center gap-1.5 rounded-xl bg-[#382320] hover:bg-[#4e362e] active:scale-95 text-white px-3.5 py-2 text-xs font-extrabold transition-all shadow-xs flex-shrink-0 cursor-pointer border border-[#4e362e] disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={recargando ? 'animate-spin' : ''} />
+              <span>{recargando ? 'Cargando...' : 'Actualizar'}</span>
+            </button>
           </div>
 
           <div className="admin-scrollbar flex gap-2 overflow-x-auto pb-1 lg:pb-0">

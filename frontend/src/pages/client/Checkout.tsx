@@ -169,8 +169,44 @@ export default function Checkout() {
       return;
     }
     
-    const targetLat = gpsLat || (sessionStorage.getItem('checkout_lat') ? parseFloat(sessionStorage.getItem('checkout_lat')!) : undefined);
-    const targetLng = gpsLng || (sessionStorage.getItem('checkout_lng') ? parseFloat(sessionStorage.getItem('checkout_lng')!) : undefined);
+    // Validar permiso de ubicación obligatorio antes de realizar/enviar el pedido
+    if (navigator.permissions && navigator.permissions.query) {
+      try {
+        const permStatus = await navigator.permissions.query({ name: 'geolocation' });
+        if (permStatus.state === 'denied') {
+          setModalMensaje("Permite el acceso a tu ubicación para realizar el pedido.");
+          return;
+        }
+      } catch (err) {
+        console.error("Error consultando estado de permisos de ubicación:", err);
+      }
+    }
+
+    let targetLat = gpsLat || (sessionStorage.getItem('checkout_lat') ? parseFloat(sessionStorage.getItem('checkout_lat')!) : undefined);
+    let targetLng = gpsLng || (sessionStorage.getItem('checkout_lng') ? parseFloat(sessionStorage.getItem('checkout_lng')!) : undefined);
+
+    // Si aún no se cuentan con las coordenadas de ubicación, solicitar acceso a la ubicación
+    if (!targetLat || !targetLng) {
+      try {
+        const pos = await new Promise<GeolocationPosition>((res, rej) =>
+          navigator.geolocation.getCurrentPosition(res, rej, { timeout: 6000, maximumAge: 0 })
+        );
+        targetLat = pos.coords.latitude;
+        targetLng = pos.coords.longitude;
+        setGpsLat(targetLat);
+        setGpsLng(targetLng);
+        sessionStorage.setItem('checkout_lat', String(targetLat));
+        sessionStorage.setItem('checkout_lng', String(targetLng));
+      } catch (err) {
+        setModalMensaje("Permite el acceso a tu ubicación para realizar el pedido.");
+        return;
+      }
+    }
+
+    if (!targetLat || !targetLng) {
+      setModalMensaje("Permite el acceso a tu ubicación para realizar el pedido.");
+      return;
+    }
 
     let dirId = direccionSeleccionada;
 
@@ -301,6 +337,11 @@ export default function Checkout() {
 
       const res = await api.post('/pedidos', payload);
       window.dispatchEvent(new Event('stockUpdated'));
+      window.dispatchEvent(new CustomEvent('nuevo_pedido_realizado', { detail: res.data }));
+      window.dispatchEvent(new Event('nuevo_pedido'));
+      try {
+        localStorage.setItem('manhattan_nuevo_pedido_ts', String(Date.now()));
+      } catch {}
       // Limpiar GPS al confirmar pedido
       sessionStorage.removeItem('checkout_lat');
       sessionStorage.removeItem('checkout_lng');
@@ -522,16 +563,69 @@ export default function Checkout() {
             </h2>
 
             <div className="mb-10 space-y-6">
-              {/* Indicador sutil y limpio de Ubicación actual */}
-              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-[#382320]">
-                <div className="flex items-center gap-2.5">
-                  <MapPin size={18} className="text-[#8c6756]" />
-                  <span className="font-bold text-xs uppercase tracking-wider text-[#382320]">Ubicación actual</span>
+              {/* Indicador de Ubicación actual o Solicitud de Permiso */}
+              {!(gpsLat || sessionStorage.getItem('checkout_lat')) ? (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="text-amber-700 flex-shrink-0" size={18} />
+                    <span className="font-bold text-xs">Permite el acceso a tu ubicación para realizar el pedido</span>
+                  </div>
+                  {mensajeZona && (
+                    <p className="text-xs text-red-700 font-semibold">{mensajeZona}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setValidandoZona(true);
+                      setMensajeZona('');
+
+                      if (!('geolocation' in navigator)) {
+                        setMensajeZona('Tu navegador no admite geolocalización.');
+                        setValidandoZona(false);
+                        return;
+                      }
+
+                      navigator.geolocation.getCurrentPosition(
+                        (pos) => {
+                          const numLat = pos.coords.latitude;
+                          const numLng = pos.coords.longitude;
+                          setGpsLat(numLat);
+                          setGpsLng(numLng);
+                          sessionStorage.setItem('checkout_lat', String(numLat));
+                          sessionStorage.setItem('checkout_lng', String(numLng));
+                          setZonaValida(true);
+                          setValidandoZona(false);
+                        },
+                        (err) => {
+                          console.error("Error en checkout geolocalización:", err);
+                          setValidandoZona(false);
+                          sessionStorage.removeItem('checkout_lat');
+                          sessionStorage.removeItem('checkout_lng');
+                          setMensajeZona('Por favor concede el permiso de ubicación a tu navegador para realizar el pedido.');
+                        }
+                      );
+                    }}
+                    disabled={validandoZona}
+                    className="w-full py-3 bg-[#382320] hover:bg-black text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-2 border border-[#4e362e]"
+                  >
+                    {validandoZona ? (
+                      <><Loader2 size={16} className="animate-spin" /> Concediendo permiso...</>
+                    ) : (
+                      <>Conceder permiso</>
+                    )}
+                  </button>
                 </div>
-                <span className="bg-[#382320] text-white text-[10px] px-2.5 py-1 rounded-full font-extrabold uppercase tracking-wider">
-                  Activa
-                </span>
-              </div>
+              ) : (
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-[#382320]">
+                  <div className="flex items-center gap-2.5">
+                    <MapPin size={18} className="text-[#8c6756]" />
+                    <span className="font-bold text-xs uppercase tracking-wider text-[#382320]">Ubicación actual</span>
+                  </div>
+                  <span className="bg-[#382320] text-white text-[10px] px-2.5 py-1 rounded-full font-extrabold uppercase tracking-wider">
+                    Activa
+                  </span>
+                </div>
+              )}
 
               {/* DIRECCIÓN DE REFERENCIA (Con mayor énfasis) */}
               <div className="pt-2">

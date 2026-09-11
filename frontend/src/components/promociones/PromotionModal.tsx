@@ -35,14 +35,12 @@ export default function PromotionModal({ promociones = [], isOpen, onClose }: Pr
   const nextPromo = (e: React.MouseEvent) => {
     e.stopPropagation();
     setMensajeAplicado(false);
-    setErrorPromo(null);
     setCurrentIndex((prev) => (prev + 1) % promociones.length);
   };
   
   const prevPromo = (e: React.MouseEvent) => {
     e.stopPropagation();
     setMensajeAplicado(false);
-    setErrorPromo(null);
     setCurrentIndex((prev) => (prev - 1 + promociones.length) % promociones.length);
   };
 

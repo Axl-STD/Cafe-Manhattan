@@ -33,7 +33,11 @@ export default function AdminLogin() {
       });
 
       login(data.token, data.usuario);
-      navigate("/admin/dashboard");
+      if (data.usuario?.rol === 'pedidos') {
+        navigate("/admin/pedidos");
+      } else {
+        navigate("/admin/dashboard");
+      }
       
     } catch (err: any) {
       setError(err.response?.data?.error || "Error al iniciar sesión.");
