@@ -67,23 +67,38 @@ export default function Menu() {
   const [modalStockInfo, setModalStockInfo] = useState<{ nombre: string; stock: number } | null>(null);
   const { agregarAlCarrito, actualizarCantidad, removerDelCarrito, items, promocionAplicada, aplicarPromocion, removerPromocion } = useCart();
 
-  const categorias = [
-    'Todos',
-    'Bebidas Calientes',
-    'Bebidas Frías',
-    'Postres',
-    'Panes',
-    'Promociones'
-  ];
+  const [categorias, setCategorias] = useState<string[]>(() => {
+    try {
+      const cached = localStorage.getItem('manhattan_menu_categorias');
+      return cached ? JSON.parse(cached) : [
+        'Todos',
+        'Bebidas Calientes',
+        'Bebidas Frías',
+        'Postres',
+        'Panes',
+        'Promociones'
+      ];
+    } catch {
+      return [
+        'Todos',
+        'Bebidas Calientes',
+        'Bebidas Frías',
+        'Postres',
+        'Panes',
+        'Promociones'
+      ];
+    }
+  });
 
   useEffect(() => {
     let montado = true;
 
     const obtenerDatos = async () => {
       try {
-        const [resProductos, resPromos] = await Promise.all([
+        const [resProductos, resPromos, resCategorias] = await Promise.all([
           api.get('/productos'),
-          api.get('/promociones')
+          api.get('/promociones'),
+          api.get('/categorias').catch(() => ({ data: [] }))
         ]);
         if (montado) {
           const prodsConStock = (resProductos.data || []).map((p: any) => ({
@@ -92,12 +107,28 @@ export default function Menu() {
           }));
           setProductos(prodsConStock);
           setPromociones(resPromos.data || []);
+
+          // Construcción dinámica de la lista de categorías (incluyendo nuevas creadas en BD/productos)
+          const baseCats = ['Bebidas Calientes', 'Bebidas Frías', 'Postres', 'Panes'];
+          const catsBD = Array.isArray(resCategorias.data)
+            ? resCategorias.data.map((c: any) => c.nombre).filter(Boolean)
+            : [];
+          const catsProds = prodsConStock.map((p: any) => p.categoria).filter(Boolean);
+
+          const nuevasCats = Array.from(new Set([...catsBD, ...catsProds])).filter(
+            (c: string) => !baseCats.includes(c) && c !== 'Todos' && c !== 'Promociones'
+          );
+
+          const listaCompletaCats = ['Todos', ...baseCats, ...nuevasCats, 'Promociones'];
+          setCategorias(listaCompletaCats);
+
           setCargando(false);
           
           // Guardar en caché para carga instantánea en próximas visitas
           try {
             localStorage.setItem('manhattan_menu_productos', JSON.stringify(prodsConStock));
             localStorage.setItem('manhattan_menu_promociones', JSON.stringify(resPromos.data || []));
+            localStorage.setItem('manhattan_menu_categorias', JSON.stringify(listaCompletaCats));
           } catch (e) {
             console.error("Error guardando caché del menú", e);
           }

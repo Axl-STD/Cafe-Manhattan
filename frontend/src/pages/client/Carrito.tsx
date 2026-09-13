@@ -25,6 +25,7 @@ export default function Carrito() {
   const [buscandoEnvio, setBuscandoEnvio] = useState(false);
   const [validandoGps, setValidandoGps] = useState(false);
   const [mostrarModalGps, setMostrarModalGps] = useState(false);
+  const [errorGpsMsg, setErrorGpsMsg] = useState<string | null>(null);
 
   const [puntosDisponibles, setPuntosDisponibles] = useState<number>(0);
   const [recompensas, setRecompensas] = useState<any[]>([]);
@@ -95,30 +96,39 @@ export default function Carrito() {
 
   const hayItemsAgotados = itemsConErrorStock.length > 0;
 
-  const handleProcederCheckout = async () => {
-    if (navigator.permissions && navigator.permissions.query) {
-      try {
-        const status = await navigator.permissions.query({ name: 'geolocation' });
-        if (status.state === 'granted') {
-          try {
-            const pos = await new Promise<GeolocationPosition>((res, rej) =>
-              navigator.geolocation.getCurrentPosition(res, rej, { timeout: 5000, maximumAge: 300000 })
-            );
-            sessionStorage.setItem('checkout_lat', String(pos.coords.latitude));
-            sessionStorage.setItem('checkout_lng', String(pos.coords.longitude));
-          } catch {
-            sessionStorage.removeItem('checkout_lat');
-            sessionStorage.removeItem('checkout_lng');
-          }
-          navigate('/checkout');
-          return;
-        }
-      } catch {
-        // Fallback si la API de permisos no es compatible
-      }
+  const handleProcederCheckout = () => {
+    setErrorGpsMsg(null);
+
+    // Si ya tenemos coordenadas guardadas de esta sesión
+    const savedLat = sessionStorage.getItem('checkout_lat');
+    const savedLng = sessionStorage.getItem('checkout_lng');
+    if (savedLat && savedLng) {
+      navigate('/checkout');
+      return;
     }
 
-    setMostrarModalGps(true);
+    if (!('geolocation' in navigator)) {
+      navigate('/checkout');
+      return;
+    }
+
+    setValidandoGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        sessionStorage.setItem('checkout_lat', String(pos.coords.latitude));
+        sessionStorage.setItem('checkout_lng', String(pos.coords.longitude));
+        setValidandoGps(false);
+        setMostrarModalGps(false);
+        navigate('/checkout');
+      },
+      (err) => {
+        console.error("Error solicitando geolocalización nativa:", err);
+        setValidandoGps(false);
+        sessionStorage.removeItem('checkout_lat');
+        sessionStorage.removeItem('checkout_lng');
+        setMostrarModalGps(true);
+      }
+    );
   };
 
   if (items.length === 0) {
@@ -427,38 +437,55 @@ export default function Carrito() {
             </div>
 
             <h3 className="text-2xl font-extrabold text-[#382320] mb-3 font-display tracking-tight">
-              Permiso de Ubicación
+              Permiso de Ubicación Requerido
             </h3>
 
-            <p className="text-stone-600 text-xs font-medium leading-relaxed mb-6">
-              Permite el acceso a tu ubicación actual para poder realizar tu pedido y verificar la entrega.
+            <p className="text-stone-600 font-medium text-sm leading-relaxed mb-4">
+              Permite el acceso a tu ubicación para realizar el pedido.
             </p>
 
+            {errorGpsMsg && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-800 text-xs font-medium rounded-xl text-left leading-relaxed">
+                {errorGpsMsg}
+              </div>
+            )}
+
             <button 
+              type="button"
               disabled={validandoGps}
-              onClick={async () => {
+              onClick={() => {
                 setValidandoGps(true);
-                try {
-                  const pos = await new Promise<GeolocationPosition>((res, rej) =>
-                    navigator.geolocation.getCurrentPosition(res, rej, { timeout: 10000 })
-                  );
-                  sessionStorage.setItem('checkout_lat', String(pos.coords.latitude));
-                  sessionStorage.setItem('checkout_lng', String(pos.coords.longitude));
-                } catch {
-                  sessionStorage.removeItem('checkout_lat');
-                  sessionStorage.removeItem('checkout_lng');
-                } finally {
+                setErrorGpsMsg(null);
+
+                if (!('geolocation' in navigator)) {
+                  setErrorGpsMsg('Tu navegador no admite geolocalización.');
                   setValidandoGps(false);
-                  setMostrarModalGps(false);
-                  navigate('/checkout');
+                  return;
                 }
+
+                navigator.geolocation.getCurrentPosition(
+                  (pos) => {
+                    sessionStorage.setItem('checkout_lat', String(pos.coords.latitude));
+                    sessionStorage.setItem('checkout_lng', String(pos.coords.longitude));
+                    setValidandoGps(false);
+                    setMostrarModalGps(false);
+                    navigate('/checkout');
+                  },
+                  (err) => {
+                    console.error("Error geolocalización en carrito:", err);
+                    setValidandoGps(false);
+                    sessionStorage.removeItem('checkout_lat');
+                    sessionStorage.removeItem('checkout_lng');
+                    setErrorGpsMsg('Por favor concede el permiso de ubicación a tu navegador para realizar el pedido.');
+                  }
+                );
               }}
-              className="w-full py-4 bg-[#382320] hover:bg-black text-white font-extrabold text-sm rounded-2xl transition-all shadow-lg active:scale-95 cursor-pointer flex items-center justify-center gap-2 border border-[#4e362e]"
+              className="w-full py-4 bg-[#382320] hover:bg-black text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl transition-all shadow-lg active:scale-95 cursor-pointer flex items-center justify-center gap-2 border border-[#4e362e]"
             >
               {validandoGps ? (
-                <><Loader2 size={18} className="animate-spin" /> Obteniendo ubicación...</>
+                <><Loader2 size={18} className="animate-spin" /> Concediendo permiso...</>
               ) : (
-                <>Aceptar y Continuar</>
+                <>Conceder permiso</>
               )}
             </button>
           </div>

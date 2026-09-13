@@ -5,7 +5,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 
 import {
   AlertCircle,
@@ -42,6 +42,11 @@ export default function AdminDashboard() {
     usuario,
     tienePermiso,
   } = useAuth();
+
+  // Si el usuario tiene el rol 'pedidos' o no tiene permiso de ver dashboard, redirigir al módulo de pedidos
+  if (usuario?.rol === 'pedidos' || !tienePermiso('ver_dashboard')) {
+    return <Navigate to="/admin/pedidos" replace />;
+  }
 
   const [stats, setStats] =
     useState<DashboardStats | null>(
@@ -102,9 +107,52 @@ export default function AdminDashboard() {
       }
     };
 
+  const cargarDashboardSilencioso = async () => {
+    try {
+      const promises: Promise<any>[] = [api.get('/admin/dashboard')];
+      if (puedeVerPedidos) {
+        promises.push(api.get('/admin/pedidos'));
+      }
+      const res = await Promise.allSettled(promises);
+      if (res[0].status === 'fulfilled') {
+        setStats(res[0].value.data);
+      }
+      if (res[1] && res[1].status === 'fulfilled' && Array.isArray(res[1].value.data)) {
+        setPedidosMes(res[1].value.data);
+      }
+    } catch (e) {
+      console.error('Error actualizando dashboard silenciosamente:', e);
+    }
+  };
+
   useEffect(() => {
     void cargarDashboard();
-  }, []);
+
+    const interval = setInterval(() => {
+      void cargarDashboardSilencioso();
+    }, 8000);
+
+    const handleNuevoPedido = () => {
+      void cargarDashboardSilencioso();
+    };
+
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'manhattan_nuevo_pedido_ts') {
+        void cargarDashboardSilencioso();
+      }
+    };
+
+    window.addEventListener('nuevo_pedido_realizado', handleNuevoPedido);
+    window.addEventListener('nuevo_pedido', handleNuevoPedido);
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('nuevo_pedido_realizado', handleNuevoPedido);
+      window.removeEventListener('nuevo_pedido', handleNuevoPedido);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [puedeVerPedidos]);
 
   const pendientes =
     stats?.pedidos_pendientes ??

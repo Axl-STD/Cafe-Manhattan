@@ -187,6 +187,16 @@ export default function AdminLayout() {
   }, [location.pathname]);
 
   /* =======================================================
+  /* Redireccionar al módulo de pedidos si el usuario no tiene permiso de ver dashboard (ej. rol pedidos) */
+  useEffect(() => {
+    if (usuario && (usuario.rol === 'pedidos' || !tienePermiso('ver_dashboard'))) {
+      if (location.pathname === '/admin' || location.pathname === '/admin/dashboard' || location.pathname === '/admin/') {
+        navigate('/admin/pedidos', { replace: true });
+      }
+    }
+  }, [usuario, location.pathname, tienePermiso, navigate]);
+
+  /* =======================================================
      NAVEGACIÓN SEGÚN PERMISOS
   ======================================================= */
 
@@ -195,6 +205,7 @@ export default function AdminLayout() {
       name: 'Dashboard',
       path: '/admin/dashboard',
       icon: LayoutDashboard,
+      permiso: 'ver_dashboard',
     },
     {
       name: 'Pedidos',
