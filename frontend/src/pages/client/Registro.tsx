@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { User, Mail, Lock, AlertCircle, Phone, MapPin, ArrowRight } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
-import logo from '../../assets/images/logo2.png';
+import logo from '../../assets/images/logobl.png';
 
 export default function Registro() {
   const [nombre, setNombre] = useState('');

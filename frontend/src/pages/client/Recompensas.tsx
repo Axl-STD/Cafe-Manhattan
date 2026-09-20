@@ -43,8 +43,9 @@ export default function Recompensas() {
                         <div className="absolute inset-0 pointer-events-none">
                             <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[80%] h-32 bg-[#8c6756]/10 rounded-full blur-[60px]"></div>
                         </div>
-                        <div className="relative z-10">
-                            <div className="w-16 h-16 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center text-[#8c6756] mb-4 shadow-sm border border-white/80">
+                        <div className="relative z-10 flex flex-col items-center">
+                            {/* mx-auto añadido aquí */}
+                            <div className="w-16 h-16 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center text-[#8c6756] mx-auto mb-4 shadow-sm border border-white/80">
                                 <Lock size={32} />
                             </div>
                             <h2 className="text-3xl font-extrabold text-[#382320] font-display mb-3">Inicia sesión para acumular puntos</h2>

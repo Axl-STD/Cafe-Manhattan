@@ -4,7 +4,7 @@ import { Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
-import logo from '../../assets/images/logo2.png';
+import logo from '../../assets/images/logobl.png';
 
 export default function Login() {
   const [email, setEmail] = useState('');
